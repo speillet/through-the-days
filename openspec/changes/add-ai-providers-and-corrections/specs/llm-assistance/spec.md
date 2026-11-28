@@ -4,7 +4,7 @@
 
 Offer bounded, user-requested assistance with respectful evidence-based disagreement, transparent authorship, exact consent, and a dependable manual fallback across all in-app LLM surfaces.
 
-Sources: README_THROUGH_THE_DAYS.md §§0, 18.3, 18.5–18.7, 20 cases 19–20, 23 and 36; confirmed decision D-008. This shared policy applies to CBT, journal questions, generated interpretations and every other local or remote in-app LLM assistant.
+Sources: README_THROUGH_THE_DAYS.md §§0, 18.3, 18.5–18.7, 20 cases 19–20, 23, 36 and 37; confirmed decisions D-008, D-018 and D-019. This shared policy applies to writing corrections, CBT, journal questions, generated interpretations and every other in-app LLM assistant. Every assistant runs through a provider the person connects with their own key (ai-providers); there is no local model (D-018).
 
 ## ADDED Requirements
 
@@ -24,7 +24,12 @@ The system SHALL keep AI off by default and start assistance only on user reques
 
 ### Requirement: Per-request remote consent
 
-Before each remote request, the system SHALL preview the exact excerpts and fields to be sent, allow removals, and require explicit consent for that request.
+Before each remote request, the system SHALL preview the provider, the model and the exact excerpts and fields to be sent, allow removals, and require explicit consent for that request.
+
+#### Scenario: Preview contents
+
+- **WHEN** the send preview opens
+- **THEN** it names the provider and the model and shows exactly the text and fields that will leave the Mac.
 
 #### Scenario: Consent cancelled
 
@@ -36,23 +41,33 @@ Before each remote request, the system SHALL preview the exact excerpts and fiel
 - **WHEN** the person approved a previous request
 - **THEN** a new request still requires its own preview and consent.
 
-### Requirement: Local and manual fallback
+### Requirement: Manual fallback
 
-The system SHALL retain manual worksheets when a model is absent, times out, fails, or is cancelled, and SHALL support optional local operation after required model files are downloaded.
+The system SHALL keep writing, notes and manual worksheets usable when no provider is connected and when a request times out, fails, is refused or is cancelled.
 
 #### Scenario: Provider failure
 
 - **WHEN** a provider request fails or is cancelled
-- **THEN** the person's answers remain intact and the manual exercise is usable.
+- **THEN** the person's text and answers remain intact, and writing and the manual exercise stay usable.
+
+#### Scenario: No connection
+
+- **WHEN** the Mac is offline
+- **THEN** AI actions report that the provider cannot be reached, and every manual flow works as usual.
 
 ### Requirement: Validated English suggestions
 
-The system SHALL validate structured suggestions, reject unexpected fields, enforce English first-party output, and show a deterministic English fallback for invalid output.
+The system SHALL validate structured suggestions, reject unexpected fields, enforce English first-party output while keeping the person's own text in its language, and show a deterministic English fallback for invalid output.
 
 #### Scenario: Malformed or non-English output
 
 - **WHEN** a provider returns invalid structure, extra properties, or unsupported first-party output language
 - **THEN** the response is rejected and the fallback remains English.
+
+#### Scenario: Corrected text in its own language
+
+- **WHEN** a correction of French text is returned in French
+- **THEN** it is accepted as the person's language, while labels and messages around it stay English.
 
 ### Requirement: User control and bounded reflection
 
@@ -89,12 +104,12 @@ The system SHALL retain only technical request metadata by default and SHALL per
 
 ### Requirement: English adapter instructions
 
-Every first-party prompt used by a local or remote adapter SHALL explicitly instruct English model output and SHALL retain a prompt version without translating user-authored source excerpts.
+Every first-party prompt used by a provider adapter SHALL explicitly instruct English for first-party output, keep the person's own text in its original language, and retain a prompt version, without translating user-authored source excerpts.
 
-#### Scenario: Local and remote request construction
+#### Scenario: Request construction
 
 - **WHEN** each supported adapter constructs a request from a synthetic non-English excerpt
-- **THEN** its first-party prompt explicitly requests English output, identifies the prompt version, and preserves the excerpt's original words.
+- **THEN** its first-party prompt explicitly requests English for first-party output, identifies the prompt version, and preserves the excerpt's original words.
 
 ### Requirement: Untrusted source content
 
@@ -160,12 +175,17 @@ The assistant SHALL distinguish observations, interpretations and uncertainty, a
 
 ### Requirement: Shared stance instructions and evaluation
 
-Each assistant surface and supported local/remote adapter SHALL use versioned instructions for respectful evidence-calibrated challenge and pass synthetic stance checks before enabling a model or prompt version. Checks SHALL cover blind agreement, unwarranted contradiction, uncertainty, respectful correction and self-correction.
+Each assistant surface that answers, questions or interprets the person's content, with each supported provider and model, SHALL use versioned instructions for respectful evidence-calibrated challenge and pass synthetic stance checks before a model or prompt version is enabled. Checks SHALL cover blind agreement, unwarranted contradiction, uncertainty, respectful correction and self-correction.
 
 #### Scenario: Shared policy in every surface
 
-- **WHEN** CBT, Ask My Journal, or another in-app assistant constructs a local or remote request
+- **WHEN** CBT, Ask My Journal, or another in-app assistant that interprets content constructs a request
 - **THEN** its first-party instructions include the shared stance without widening consent, source scope, or record-mutation permissions.
+
+#### Scenario: Writing corrections
+
+- **WHEN** the writing-corrections surface constructs a request
+- **THEN** it uses its own versioned correction instructions and correction cases, offers no interpretation of the content, and stays under the same consent, source and mutation limits.
 
 #### Scenario: Model or prompt change
 

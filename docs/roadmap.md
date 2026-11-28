@@ -39,16 +39,18 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 
 **Acceptance:** Today, Calendar and Book View show the same saved data; selecting a timeline date opens the correct day.
 
-### Phase 3 — Deterministic CBT, then optional LLM
+### Phase 3 — Deterministic CBT, then optional AI
 
 - [ ] Seven-step **thought record** available without AI and saved after each step.
 - [ ] Extend behavioural activation/action plans into optional experiments: prediction, feasible step, optional single review reminder, observed outcome and lesson. No AI is necessary.
-- [ ] Optional local Ollama adapter, versioned prompts, schema-validated JSON, guardrails against diagnosis and reassurance loops.
-- [ ] Remote LLM only with **per-request consent** and control of exactly what is transmitted.
+- [ ] Optional AI through providers the person connects with their own API key, kept in Keychain: Claude first, then OpenAI, then OpenRouter, each with a tested model chosen in Settings (D-018). No local model.
+- [ ] Requested spelling, grammar and punctuation corrections in Today's writing, Weekly Review notes and worksheet answers; the person accepts or rejects each correction (D-019).
+- [ ] CBT suggestions through the same providers: versioned prompts, schema-validated JSON, guardrails against diagnosis and reassurance loops.
+- [ ] Every request only with **per-request consent** and an exact preview of what is transmitted.
 - [ ] Test with synthetic material, including high-distress and repetitive-rumination scenarios.
-- [ ] Validate **English CBT questions and English LLM responses**.
+- [ ] Validate **English CBT questions and English LLM responses**; corrected text keeps its own language.
 
-**Acceptance:** Worksheets work offline without an LLM; the LLM never rewrites journal entries or changes scores automatically.
+**Acceptance:** Worksheets and writing work offline without a provider; the LLM never rewrites journal entries or changes scores automatically, and a correction changes text only when the person accepts it.
 
 ### Phase 4 — Tags, keywords and goal counters
 
@@ -94,7 +96,8 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 | 1 | [build-offline-journal](../openspec/changes/build-offline-journal/proposal.md) (implemented; acceptance open) | Phases 0–1: writing, check-in, durable storage, trash, backup and restore before real use |
 | 1a | [confirm-native-macos-checks](../openspec/changes/confirm-native-macos-checks/proposal.md) | Manual native checks of milestone 1: VoiceOver, real-key keyboard navigation, full screen, native dialogs and Keychain, offline launch, exFAT drive, sleep past midnight |
 | 2 | [add-journal-reading](../openspec/changes/add-journal-reading/proposal.md) (implemented; acceptance open) | Phase 2: calendar, book, timeline, local search, Weekly Review and The Path So Far |
-| 3 | [add-cbt-companion](../openspec/changes/add-cbt-companion/proposal.md) | Phase 3: manual worksheets and experiments, then optional AI; extended templates are P2 |
+| 3 | [add-cbt-companion](../openspec/changes/add-cbt-companion/proposal.md) | Phase 3: manual worksheets and experiments, then CBT suggestions through 3a's providers; extended templates are P2 |
+| 3a | [add-ai-providers-and-corrections](../openspec/changes/add-ai-providers-and-corrections/proposal.md) | Phase 3: providers with the person's own key, the shared llm-assistance policy and writing corrections; can ship before CBT suggestions |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
 | 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |

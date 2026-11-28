@@ -22,11 +22,11 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 16 | Auditable counts, denominators, methods, reindexing | 4 | [keyword-analysis](../openspec/changes/add-personal-exploration/specs/keyword-analysis/spec.md) — Separate denominators |
 | 17 | Independent goals, retained history, visibility, units | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
 | 18 | Offline resumable manual thought record | 3, before AI | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Offline thought record |
-| 19 | Bounded requested AI without silent mutation | 3, after manual worksheets | [llm-assistance](../openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md) — User control and bounded reflection |
-| 20 | Source identity, per-request consent, approved exports | 3, 5, and 6 | [llm-assistance](../openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md) — Per-request remote consent |
+| 19 | Bounded requested AI without silent mutation | 3: corrections in 3a, CBT after manual worksheets | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — User control and bounded reflection |
+| 20 | Source identity, per-request consent, approved exports | 3, 5, and 6 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Per-request remote consent |
 | 21 | English UI even on a French Mac | 1, then each added surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — English first-party content |
 | 22 | Multilingual original text and Unicode search | 1; search in 2; import in 5 | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Faithful user text |
-| 23 | English AI prompts, output validation, and fallbacks | 3; original copy in 1 | [llm-assistance](../openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md) — Validated English suggestions |
+| 23 | English AI prompts, output validation, and fallbacks | 3; original copy in 1 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Validated English suggestions |
 | 24 | Depth switching retains one entry | 1; worksheets in 3 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — Writing depth preserves entry identity |
 | 25 | Independent nullable progress and unchanged completion | 1 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — Optional perceived progress |
 | 26 | Explicit multiple wins and no double counting | 1 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — User-owned small wins |
@@ -38,8 +38,9 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 32 | Gentle view preserves data and integrity warnings | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
 | 33 | Independent clearing and source-deletion propagation | 1, then each derivative feature | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Independent derived-data control |
 | 34 | Selected private formats and idempotent round trip | 6 | [private-data-portability](../openspec/changes/ship-macos-and-approved-exports/specs/private-data-portability/spec.md) — Versioned identity-preserving round trip |
-| 35 | Untrusted source instructions and opt-in payload retention | 3; questions in 4.1 | [llm-assistance](../openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md) — Untrusted source content |
-| 36 | Supportive correction, calibrated disagreement, and self-correction | 3, then every affected assistant surface | [llm-assistance](../openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md) — Compassionate evidence-based challenge; Calibrated respectful disagreement; Shared stance instructions and evaluation |
+| 35 | Untrusted source instructions and opt-in payload retention | 3; questions in 4.1 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Untrusted source content |
+| 36 | Supportive correction, calibrated disagreement, and self-correction | 3, then every affected assistant surface | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Compassionate evidence-based challenge; Calibrated respectful disagreement; Shared stance instructions and evaluation |
+| 37 | Requested corrections with exact consent, mechanical changes only and per-correction review | 3 (3a) | [writing-corrections](../openspec/changes/add-ai-providers-and-corrections/specs/writing-corrections/spec.md) — Spelling, grammar and punctuation only; Each correction reviewed by the person |
 
 ## Coverage requiring more than one capability
 
@@ -56,6 +57,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 - Case 30 additionally uses personal-memory — Verified dated evidence for Looking Back and pinned source cards.
 - Case 34 also covers private-data-portability — Explicit private export selection and Portability does not widen sharing.
 - Case 35 also uses llm-assistance — Explicit private-payload retention and English adapter instructions.
+- Case 37 also uses writing-corrections — Requested corrections on three surfaces and Corrected text stays the person's own, llm-assistance — Per-request remote consent, and ai-providers — Keys only in Keychain and Off until the person connects a provider.
 
 ## Additional interview acceptance cases
 

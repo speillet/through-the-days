@@ -10,7 +10,7 @@ Development builds use a separate com.throughthedays.app.dev data folder or TTD_
 
 All product copy, prompts, fixtures, and repository documentation use English. Preserve user-authored text in its original language. Keep personal records and secrets outside the repository; use synthetic test data.
 
-For any in-app LLM assistant, follow the shared [llm-assistance policy](openspec/changes/add-cbt-companion/specs/llm-assistance/spec.md): compassionate evidence-based challenge, calibrated uncertainty, justified agreement, and self-correction. Empathy does not imply endorsing an unsupported conclusion.
+For any in-app LLM assistant, follow the shared [llm-assistance policy](openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md): compassionate evidence-based challenge, calibrated uncertainty, justified agreement, and self-correction. Empathy does not imply endorsing an unsupported conclusion.
 
 ## Specifications
 

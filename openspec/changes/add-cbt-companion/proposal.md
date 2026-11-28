@@ -7,7 +7,7 @@ The person can choose a structured reflection or manageable action without depen
 ## What Changes
 
 - Deliver milestone 3 (product-roadmap phase 3): manual exercises and experiments first, then optional AI; expanded templates belong to the separate expand-cbt-exercise-library P2 change.
-- Ship manual exercises first; add an optional local model only after manual workflows work. Keep source authorship, consent, and user control visible.
+- Ship manual exercises first; add optional CBT suggestions only after manual workflows work, through the providers the person connects with their own key (add-ai-providers-and-corrections, D-018). Keep source authorship, consent, and user control visible.
 - Require supportive, non-sycophantic dialogue across every in-app LLM: challenge evidenced errors, calibrate uncertainty, and correct respectfully rather than agreeing to please (D-008).
 - Keep the proposal and its tasks visibly unimplemented until verification.
 
@@ -16,7 +16,8 @@ The person can choose a structured reflection or manageable action without depen
 ### New Capabilities
 
 - cbt-worksheets: Offline exercises and existing action plans extended with predictions, observed outcomes, lessons, and neutral review.
-- llm-assistance: Shared local/remote consent, privacy and evidence-calibrated, compassionate challenge for every in-app assistant.
+
+The shared llm-assistance policy moved to add-ai-providers-and-corrections, whose writing corrections ship first; CBT suggestions follow it.
 
 ### Modified Capabilities
 
@@ -24,7 +25,7 @@ The person can choose a structured reflection or manageable action without depen
 
 ## Impact
 
-Dependencies: build-offline-journal; add-journal-reading is the preceding product milestone.
+Dependencies: build-offline-journal; add-journal-reading is the preceding product milestone. CBT suggestions depend on add-ai-providers-and-corrections for providers, keys, model choice and the shared policy.
 
 Sources: README_THROUGH_THE_DAYS.md §§18–20 and 13 phase 3; appendix INT-03/09 (§§5, 11) and §13.4.
 

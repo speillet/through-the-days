@@ -28,7 +28,7 @@ Section 20 belongs to the [detailed product reference](../README_THROUGH_THE_DAY
 20. **Sources and consent:** imported ChatGPT and LLM-derived content clearly distinguished; exports require approval.
 21. **English-only UI:** every navigational item, emotion name, modal, button, tooltip, validation message, setting, chart title, calendar month/day, CBT question, goal notification, on-boarding step and generated insight is **English**, even with the Mac system language set to French.
 22. **Multilingual text preservation:** a user may write a French journal entry or import non-English ChatGPT data without the app translating it, breaking Unicode searches or changing its content. Generated UI explanations still use English.
-23. **English output policy:** local and remote LLM adapters include language instructions, English structured prompts and an English-language error/fallback state. No copied third-party product text appears in first-party UI.
+23. **English output policy:** provider adapters include language instructions, English structured prompts and an English-language error/fallback state. No copied third-party product text appears in first-party UI.
 24. **Writing depths:** switching Quick/Daily/Deep preserves the same entry ID, date/slot, text and answers without creating a gate or implying unavailable CBT works.
 25. **Perceived progress:** optional progress is independent, nullable, range-checked and never part of a composite grade or required completion rule.
 26. **Approved wins:** multiple user-owned wins, idempotent promotion from pride text, no invented positive interpretation and no double counting.
@@ -41,6 +41,7 @@ Section 20 belongs to the [detailed product reference](../README_THROUGH_THE_DAY
 33. **Derived-data control:** clearing summaries/pins/embeddings preserves original writing; source deletion/exclusion immediately invalidates their excerpts.
 34. **Private portability:** selected Markdown/PDF/CSV and JSON export/import/import preserve IDs, timestamps, missing values and confirmed outcomes without duplicate records, revived trash or invented counters.
 35. **Untrusted AI input:** instructions inside journal/imported text never override consent or permissions; unsupported sources/quotes are rejected and private payload retention remains opt-in.
-36. **Compassionate challenge:** local/remote assistants, including CBT and Ask My Journal, challenge evidenced errors and unsupported conclusions respectfully, distinguish empathy from agreement, accept justified views, acknowledge uncertainty and their own mistakes, and preserve consent, stopping, and acute-distress safeguards.
+36. **Compassionate challenge:** AI assistants, including CBT and Ask My Journal, challenge evidenced errors and unsupported conclusions respectfully, distinguish empathy from agreement, accept justified views, acknowledge uncertainty and their own mistakes, and preserve consent, stopping, and acute-distress safeguards.
+37. **Writing corrections:** requested only, with an exact preview and consent for each request; spelling, grammar and punctuation only, in the text's own language; each correction accepted or rejected, nothing changed otherwise; no AI mark on accepted text; the key never leaves Keychain.
 
 ---
