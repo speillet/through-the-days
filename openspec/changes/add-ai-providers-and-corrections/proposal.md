@@ -28,10 +28,10 @@ None. Today's editor and Weekly Review notes gain a requested action; accepted c
 
 Dependencies: build-offline-journal and add-journal-reading (editor, Weekly Review notes). Corrections of worksheet answers need add-cbt-companion's manual worksheets; add-cbt-companion's CBT suggestions depend on this change.
 
-Sources: D-018 and D-019 (29 November 2026); D-008; README_THROUGH_THE_DAYS.md §§0, 4.4, 18.3 and 18.5; acceptance cases 19, 20, 23, 35, 36 and 37; [ADR 0004](../../../docs/adr/0004-use-remote-ai-providers-with-the-persons-own-key.md).
+Sources: D-018, D-019 and D-020 (29 November 2026); D-008; README_THROUGH_THE_DAYS.md §§0, 4.4, 18.3 and 18.5; acceptance cases 19, 20, 23, 35, 36 and 37; [ADR 0004](../../../docs/adr/0004-use-remote-ai-providers-with-the-persons-own-key.md).
 
 Out of scope: rewording for style or clarity, translation, automatic or background corrections, corrections of titles, reflection answers, actions or wins, local models, and an app-managed provider account. Requests are billed to the person's own key.
 
-Open decisions: O-005 keeps two questions. Context and cost limits are needed before enabling the first provider. Crisis-resource behavior is needed before CBT suggestions, including whether a correction request on text that indicates an acute crisis should also show crisis-support guidance.
+Open decisions: O-005 keeps crisis-resource behavior, needed before CBT suggestions, including whether a correction request on text that indicates an acute crisis should also show crisis-support guidance. D-020 settles context and cost limits: one field per request, its length shown in the preview, no app spending cap.
 
 Status: planning draft derived from the recorded user decisions; no application implementation is claimed.

@@ -12,6 +12,7 @@ Status: draft design. Confirmed user decisions are listed first; everything unde
 
 - D-018 (29 November 2026): remote providers with the person's own API key in macOS Keychain, Claude first, then OpenAI, then OpenRouter; no local model; a tested model chosen in Settings, with Claude Opus 5.5 as Claude's default. See [ADR 0004](../../../docs/adr/0004-use-remote-ai-providers-with-the-persons-own-key.md).
 - D-019 (29 November 2026): requested spelling, grammar and punctuation corrections only, on Today's writing, Weekly Review notes and CBT worksheet answers; an exact preview and consent for every request; each correction accepted or rejected; accepted corrections leave the text the person's own, with no AI mark.
+- D-020 (29 November 2026): one field per request; the preview shows its length; no app spending cap, since the person's key is billed.
 - D-008 and llm-assistance: off by default, per-request consent, untrusted content, validated output, metadata-only retention. AGENTS.md: user-authored text keeps its original language.
 
 ### Proposed implementation approach
@@ -32,7 +33,7 @@ Status: draft design. Confirmed user decisions are listed first; everything unde
 
 **Evaluation.** Versioned correction cases with synthetic text: English, French and mixed-language entries; Thai and Japanese text; formatted runs; a correct but plain sentence; embedded instructions; a hard day described; long entries. They run against each provider, model and prompt version before that version is offered, and results are recorded without private payloads. CI uses recorded synthetic responses and never calls a live provider. The stance cases for surfaces that interpret content (CBT, Ask My Journal) are defined here and gate those surfaces, not corrections.
 
-**Limits.** Each request carries one field. Context and cost limits remain open under O-005; until then the preview shows the length of what is sent, and the app sets no spending cap of its own.
+**Limits.** Each request carries one field and the preview shows its length (D-020). The app sets no spending cap; a field longer than the model's context is refused before sending, with an English message.
 
 ### Verification interfaces
 
@@ -48,4 +49,4 @@ Add `llm_requests` with a journal schema migration, tested against the prior sup
 
 ## Decision gates
 
-Resolve O-005's context and cost limits before enabling the first provider. Resolve its crisis-resource behavior before CBT suggestions, including whether a correction request on text that indicates an acute crisis shows crisis-support guidance.
+D-020 settles context and cost limits. Resolve O-005's crisis-resource behavior before CBT suggestions, including whether a correction request on text that indicates an acute crisis shows crisis-support guidance.

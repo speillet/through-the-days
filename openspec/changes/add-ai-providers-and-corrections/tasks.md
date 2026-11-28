@@ -1,6 +1,6 @@
 # Tasks for AI providers and writing corrections
 
-Status: phase-3 draft; no tasks are complete. D-018 and D-019 fix providers, model choice and correction behavior. O-005's context and cost limits gate enabling the first provider. Worksheet-answer corrections wait for add-cbt-companion's manual worksheets.
+Status: phase-3 draft; no tasks are complete. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Worksheet-answer corrections wait for add-cbt-companion's manual worksheets.
 
 ## 1. Shared policy and evaluation
 
