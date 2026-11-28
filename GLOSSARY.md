@@ -78,6 +78,14 @@ A guided CBT worksheet about a specific situation, thoughts, evidence, an altern
 **AI suggestion**:
 Model-authored content offered for review, separate from the person's own words.
 
+**AI provider**:
+An AI service the person connects with their own key to use optional assistance; no journal feature depends on it.
+_Avoid_: Local model, coach.
+
+**Writing correction**:
+A requested change to spelling, grammar or punctuation in the person's own text. It applies only when the person accepts it, and the corrected text remains theirs.
+_Avoid_: Rewrite, improvement.
+
 **Approved export**:
 A specific selection of aggregate information that the person has previewed and authorised to leave the private journal.
 

@@ -25,7 +25,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
 | Derived analytics | **DuckDB** (optional) | Local queries and reports; never the journal's primary source of truth |
 | Charts | Recharts, ECharts or Visx; select at prototype stage | Trends, timelines, word counts and goal progress |
 | CBT engine | Versioned guided worksheets + deterministic logic | Seven-step thought records work **without AI** |
-| Optional LLM coach | **Ollama locally**; remote provider only with explicit opt-in | Optional Socratic questions and structured summaries |
+| Optional AI assistance | Remote providers with the person's own API key in Keychain: **Claude**, then OpenAI, then OpenRouter (D-018); no local model | Requested writing corrections, then optional Socratic questions and structured summaries |
 | Blog export | **Hugo**, manually reviewed | Export selected aggregates, never private journal text by default |
 
 **Practical decision:** start with a genuinely working macOS **Tauri + SQLite** app, without bundling Python. The Python pipeline begins as an independent local CLI and can become a packaged sidecar only after verifying distribution, code signing/notarisation, and correct operation outside the development environment. Avoid multiple sources of truth for journal data.
@@ -64,7 +64,7 @@ Use a dedicated macOS app data directory, resolved with Tauri's runtime path API
 - `analytics.duckdb`: derived statistics and imported conversations if analytics is enabled.
 - `backups/`: local backups with a **documented encryption policy**.
 - **Never** store private content in the Git repository.
-- LLM analysis is **off by default**. Local Ollama receives only the selected input. A remote provider requires **consent for each request**, a preview of the exact content to be sent and an option to remove fields.
+- LLM analysis is **off by default** and needs a provider key saved in Keychain. Each request requires **consent for that request**, a preview of the provider, model and exact content to be sent, and an option to remove fields. Requests leave from the native shell, never from the renderer.
 
 For the first personal MVP, rely on macOS session/disk protections for the live store and describe ordinary SQLite as unencrypted by the application; do not assume FileVault is enabled. A separate application vault password is out of this initial scope. API secrets belong in macOS Keychain.
 
@@ -120,7 +120,7 @@ Constraints: enforce uniqueness of `(entry_date, slot)` for **active** entries, 
 - `tracked_goals`, `goal_events`, `goal_periods`, `goal_milestones`: independent counters, reduction goals, milestones and non-destructive history.
 - `keyword_definitions`, `keyword_matches`, `analysis_runs`: versioned dictionaries and auditable occurrences.
 - `cbt_sessions`, `cbt_answers`, `cbt_action_plans`: saved exercises and plans; extend existing plans with prediction, effort, schedule/time zone, observation, lesson, explicit review status, and audit history rather than adding a parallel experiment table.
-- `llm_requests`: **technical metadata only by default** (consent, model, timestamp, prompt version); do not retain private prompts or responses unless explicitly opted in.
+- `llm_requests`: **technical metadata only by default** (surface, provider, model, consent, timestamp, prompt version, outcome); never the key, and no private prompts or responses unless explicitly opted in.
 - `journal_revisions` (later): recover previous edited versions.
 - `app_settings`: English locale, theme, suggested writing times/depths, time zone, reduced motion, Gentle view, display preferences and sources.
 - `import_runs`: source hashes, parser version, statuses and import bookkeeping.
@@ -393,6 +393,8 @@ interface CbtSession {
 | `get_goal_snapshot` | Compute counters based on date convention | Explicit units and time zone |
 | `start_cbt_session` / `save_cbt_step` | Persist guided CBT worksheets | Must work without LLM |
 | `suggest_cbt_next_step` | Optional LLM support | Consent, schema validation, no automatic changes |
+| `request_corrections` | Requested spelling, grammar and punctuation corrections for one field | Per-request consent, validated corrections, nothing applied until accepted (D-019) |
+| `save_provider_key` / `remove_provider_key` | Provider key in Keychain and model choice | Key never returned to the renderer, logged or backed up (D-018) |
 
 Milestone 1 delivers the journal commands defined in `apps/desktop/src/api/types.ts` and `apps/desktop/src-tauri/src/commands.rs`: entries (`entries_on`, `save_entry`, `list_entries`), trash, preferences, backups, restore, protected migration, startup retry and erasure. The reading branch adds search_entries, reading_report, weekly review/notes/summary commands and milestone list/save/delete commands. Shared Rust queries provide timeline ranges and metric denominators, replacing the conceptual get_timeline name. Schema 3 persists weekly notes and private milestones with protected migration and encrypted backup/restore validation. Literal-token FTS5 search is rebuilt in memory from active saved entries. Other conceptual commands belong to later milestones.
 

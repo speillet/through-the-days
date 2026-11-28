@@ -13,17 +13,17 @@ Status: phase-3 draft; no tasks are complete. Manual worksheets and experiments 
 - [ ] 2.2 Add auditable corrections and one optional review reminder; verify original timestamps, Skip, Gentle view, and derived-view invalidation after deletion. Include slice tests and documentation before enabling AI.
 - [ ] 2.3 Extend Weekly Review with separate started/completed worksheet counts and explicit experiment outcomes; verify Not yet stays unknown, source permissions and deletion invalidate summaries, authored notes survive, and wins are not duplicated. Include slice tests and documentation.
 
-## 3. Shared AI boundary and optional local assistance
+## 3. CBT suggestions through the shared AI boundary
 
-- [ ] 3.1 Specify bounded contracts, consent previews, and verified country-aware support behavior; exercise prompt-like instructions in synthetic sources and verify unchanged permissions and no arbitrary actions.
-- [ ] 3.2 Define shared versioned stance instructions and synthetic acceptance cases before enabling an adapter; verify evidence-backed correction, no blind agreement, uncertainty, justified agreement, self-correction, respectful tone, and preserved consent/source permissions across affected surfaces.
-- [ ] 3.3 Add opt-in local assistance only after the manual experiment flow works; verify offline operation after model download, the shared stance cases, at most two suggestions, and no journal mutation. Include adapter tests and documentation.
+- [ ] 3.1 Specify bounded CBT suggestion contracts, consent previews, and verified country-aware support behavior; exercise prompt-like instructions in synthetic sources and verify unchanged permissions and no arbitrary actions.
+- [ ] 3.2 Apply the shared stance instructions and cases from add-ai-providers-and-corrections to CBT suggestions before enabling them; verify evidence-backed correction, no blind agreement, uncertainty, justified agreement, self-correction, respectful tone, and preserved consent/source permissions.
+- [ ] 3.3 Add opt-in CBT suggestions through the connected provider only after the manual experiment flow works; verify the shared stance cases, at most two suggestions, and no journal mutation. Include tests and documentation.
 
-## 4. Optional remote adapter and integration
+## 4. Integration with the providers
 
-- [ ] 4.1 Add a remote adapter only with per-request preview/consent and Keychain credentials; verify each request requires fresh consent and document exact shared fields.
+- [ ] 4.1 Reuse add-ai-providers-and-corrections' keys, model choice and per-request preview/consent; verify each CBT request requires fresh consent and document exact shared fields.
 - [ ] 4.2 Verify cancellation, malformed output, loop prevention, English prompts/fallbacks, metadata-only default retention, and absence of silent mutations using synthetic request/response fixtures.
-- [ ] 4.3 Run the shared stance cases for each supported local/remote model and affected assistant surface; record model/prompt versions and results, and repeat the cases before enabling a changed version.
+- [ ] 4.3 Run the shared stance cases for each offered model and affected assistant surface; record model/prompt versions and results, and repeat the cases before enabling a changed version.
 
 ## Workflow follow-up
 

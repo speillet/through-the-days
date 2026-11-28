@@ -224,6 +224,7 @@ All sample names, values and counters are **fictional**. Empty dates must remain
 - During rereading, select a word or phrase and choose **“Explore this word over time”** to open lexical and semantic statistics.
 - Autosave status **“Saving…” / “Saved” / “Couldn't save”**; crash recovery and draft restoration.
 - No unsolicited AI rewriting or generated journal text.
+- **Optional writing corrections (D-019):** with a provider connected, the person can ask for spelling, grammar and punctuation corrections of Today's writing, Weekly Review notes or a CBT worksheet answer. Each request shows exactly what will be sent and needs consent; each correction is accepted or rejected; the text keeps its language and stays the person's own, with no AI mark.
 
 ---
 
@@ -649,8 +650,8 @@ Thought Record:
 ### 18.5. Providers, privacy and user control
 
 - **No-AI mode (always available):** all guided CBT worksheets run locally and manually.
-- **Optional local AI:** user installs Ollama and selects a model. Verify offline functionality **after the model has been downloaded**. Do not promise clinical reliability comparable to a human professional.
-- **Optional remote API:** provider configuration and credentials in macOS Keychain; **consent before each send**, with a preview showing exactly which excerpts and fields will leave the device. Never transmit the whole diary by default.
+- **Providers with the person's own key (D-018):** Claude first, then OpenAI, then OpenRouter, each with a tested model chosen in Settings (default Claude Opus 5.5 for Claude). The key stays in macOS Keychain. There is no local model. Do not promise clinical reliability comparable to a human professional.
+- **Consent before each send:** the provider and model are named, with a preview showing exactly which excerpts and fields will leave the device. Never transmit the whole diary by default.
 - **Minimal context:** active entry and current exercise answers. Prior entries are included only if explicitly selected.
 - **Structured output:** validate a JSON object such as `question`, `step`, `optional_reframe`, `suggested_action`, `warnings`, `source_excerpt_ids` with a strict schema. Reject unexpected properties and escape rendered text. Retain model output only if the user chooses.
 - **Prompt versioning:** enforce English output, the shared compassionate and non-sycophantic stance, clear separation of facts/hypotheses, no diagnosis, permission to stop, and **no encouragement of rumination loops**. Before enabling a model/prompt version, run synthetic cases for evidence-based correction, blind agreement, unjustified contradiction, uncertainty, and self-correction on every affected assistant surface; JSON validity alone is insufficient.
@@ -711,7 +712,7 @@ You are implementing **Through the Days** using this specification. Deliver a wo
 ### Next tasks, in this order
 
 1. Calendar + Book View + mini timeline, deterministic Weekly Review and initial The Path So Far layers.
-2. Manual seven-step CBT worksheets, then optional local LLM coach.
+2. Manual seven-step CBT worksheets; AI providers with the person's own key and writing corrections; then optional CBT suggestions.
 3. Manual tags + exact and normalised keyword statistics.
 4. Counters and goals with non-destructive histories, milestones and visibility settings.
 5. P2 source-backed exploration and expanded manual templates, then optional ChatGPT import; private portability and approved Hugo aggregates remain separate.
