@@ -90,7 +90,7 @@ Each backup folder has a registry, `.through-the-days-backups.json`. It lists th
 
 The registry holds no journal content: only file names, times and digests. It is replaced atomically (temporary file, flush, rename, folder flush).
 
-A registry with another version, unknown fields or invalid JSON, a registry larger than 1 MiB, or anything but a regular file where the registry belongs (a directory, a symbolic link, a named pipe or a device), is refused with the `backupRegistry` error, and nothing is deleted. New backups to that folder fail before a snapshot is taken, and listing reports the same error. To recover, choose a different folder. Backups in the old folder remain restorable with the file picker, but they are no longer listed or pruned. A registry that the folder does not let the app read at all is reported as `backupFolder` instead.
+A registry with another version, unknown fields or invalid JSON, a registry larger than 1 MiB, or anything but a regular file where the registry belongs (a directory, a symbolic link, a named pipe or a device), is refused with the `backupRegistry` error, and nothing is deleted. New backups to that folder fail before their snapshot is encrypted, with no key derivation and no file written, and listing reports the same error. To recover, choose a different folder. Backups in the old folder remain restorable with the file picker, but they are no longer listed or pruned. A registry that the folder does not let the app read at all is reported as `backupFolder` instead.
 
 **Folders others can write to.** Another account, another computer sharing the drive or a sync client may be able to change the files in a backup folder. The app opens the registry, and the backups whose digest it checks, without following a symbolic link in their place and without waiting for a writer of a named pipe, and reads them only when they are regular files. It reads at most 1 MiB of registry. A file planted in their place therefore fails at once, instead of keeping the app waiting while it holds the journal or filling its memory. The desktop app copies a backup to restore with the same care (see [Destination](#destination)).
 
@@ -100,10 +100,10 @@ A registry with another version, unknown fields or invalid JSON, a registry larg
 
 Explicit backups, daily backups, pre-migration backups and the safety backup before a restore all follow the same steps:
 
-1. Check the passphrase rule, that the folder exists and is a folder (`backupFolder` otherwise), and that its registry can be read (`backupRegistry` or `backupFolder`). These checks come first, so a folder or registry problem never costs a snapshot, two key derivations and a written file.
+1. Check the passphrase rule, that the folder exists and is a folder (`backupFolder` otherwise), and that its registry can be read (`backupRegistry` or `backupFolder`). These checks come before the snapshot is encrypted, so a folder or registry problem never costs two key derivations and a written file.
 2. Remove regular files named `.ttd-incomplete-*` left by an interrupted earlier attempt. Directories, symbolic links and all other files are never touched.
 3. Create a new temporary file in the folder. A folder that refuses it, for example because it is read-only, fails here as `backupFolder`.
-4. Take the snapshot described above.
+4. Take the snapshot described above. The desktop app's explicit and daily backups take it before step 1 instead (see *Writing during a backup* below).
 5. Encrypt it into the temporary file and flush the file to permanent storage.
 6. Verify it: decrypt the temporary file, compare it byte for byte with the plaintext, then load and validate it exactly as a restore would, including the upgrade of an older schema.
 7. Compute the SHA-256 digest of the encrypted file.
@@ -112,6 +112,8 @@ Explicit backups, daily backups, pre-migration backups and the safety backup bef
 10. Prune older backups (see [Retention](#retention)).
 
 Success is reported, and the daily backup recorded, only after step 9. A failure in steps 1 to 9 leaves earlier backups untouched. A failure while pruning sets a retention warning but does not make the new backup fail.
+
+**Writing during a backup (desktop app).** For an explicit or a daily backup, the desktop app holds the journal only to take the snapshot, before step 1, and to record the result. The other steps run without it, so saving and reading go on while the backup is encrypted and verified, or while a slow or unresponsive drive keeps it waiting; the backup holds the journal as it was when the snapshot was taken. Counting and listing the folder's backups do not hold the journal either. Backups wait for each other, so two of them never write in a folder and its registry at once; the safety backup before a restore and the pre-migration backup wait too, and hold the journal throughout. A backup or a restore that waited reads the time when it starts, not when it was requested, so each backup is dated with the time it is made and counts for that journal date. A result is recorded only if the backup's folder and passphrase are still the chosen ones when it completes; otherwise the new settings stand and a due backup is made with them. Quitting the app during a backup stops it as a crash would (see [Failure handling](#failure-handling)). The desktop shell's tests in `apps/desktop/src-tauri/src/state/tests.rs` check this by holding a backup's folder accesses, as a stalled drive would.
 
 **Checking a folder.** `probe_backup_folder` checks that a folder can receive backups without making one: it writes and flushes a small file named `.ttd-incomplete-probe-*`, publishes it under a new name with the same exclusive rename and fallback as step 8, and removes it. Any failure is `backupFolder`, and nothing is left behind; a leftover from an interrupted check carries the temporary prefix, so the next backup removes it.
 
@@ -216,7 +218,7 @@ Choosing another folder leaves earlier backups where they are. Listing and pruni
 
 A daily backup is due when no backup has succeeded on the current journal date in the configured time zone, or in the default time zone while the stored display preferences cannot be read. The desktop app checks whether a backup is due while it is open, and at launch, which catches up after days when it was closed. A catch-up backup records the current state; it never reconstructs the missed days.
 
-When a backup is due but no folder is chosen or the passphrase is unavailable, the check reports which one is needed instead of failing. The desktop app shows backup as pending and writing continues. The date and time of the last success are recorded in the backup plan only after a backup was published and registered. In the desktop app, a failed attempt, whatever its cause, is reported in the backup status with its explanation.
+When a backup is due but no folder is chosen or the passphrase is unavailable, the check reports which one is needed instead of failing. The desktop app shows backup as pending and writing continues. Writing also continues while a due backup is being made (see [Publishing a backup](#publishing-a-backup)). The date and time of the last success are recorded in the backup plan only after a backup was published and registered. In the desktop app, a failed attempt, whatever its cause, is reported in the backup status with its explanation.
 
 ## Pre-migration backups
 
@@ -238,12 +240,12 @@ If the backup cannot be made, the journal stays at its earlier version, unchange
 | Backup with weakened table definitions | Its rows are restored into this build's schema; rows that break its constraints fail the restore. |
 | Backup interrupted by a crash or power loss | Only a `.ttd-incomplete-*` file can remain. It is never listed and is removed by the next backup; earlier backups are intact. |
 | Restore from the startup screen interrupted by a quit, crash or power loss (desktop app) | The next launch opens the journal as it was or the complete restored journal, never an empty one, and removes the staging files. |
-| Folder missing, not a folder or read-only | `backupFolder` before any snapshot; no success is recorded and earlier backups are intact. |
+| Folder missing, not a folder or read-only | `backupFolder` before the snapshot is encrypted, with no key derivation and no file written; no success is recorded and earlier backups are intact. |
 | File system without exclusive renames (exFAT) | Published with a plain rename to its new, unused name. |
 | Disk full | `backup`; no success is recorded and earlier backups are intact. |
 | Verification fails | The backup fails as a validation failure and its temporary file is removed. |
 | Registration fails | The published file is removed and the backup fails. |
-| Registry damaged or from a newer version | `backupRegistry` before any snapshot; listing reports the same error and nothing is deleted. |
+| Registry damaged or from a newer version | `backupRegistry` before the snapshot is encrypted, with no key derivation and no file written; listing reports the same error and nothing is deleted. |
 | Registry replaced by a symbolic link, a named pipe, a device or a file larger than 1 MiB | `backupRegistry` at once, without reading through it or waiting for a writer; nothing is deleted. |
 | Registered creation time before 1970 or after 9999 | The entry is not listed; pruning forgets it with a retention warning and leaves its file in place. |
 | Backup to restore replaced by a symbolic link, a named pipe or a device, or growing past 2 GiB while it is copied (desktop app) | The restore fails at once, leaves no copy behind and the journal is unchanged. A picked file may be a symbolic link to a regular file. |
@@ -314,6 +316,7 @@ The `journal-core` tests exercise this contract with real temporary SQLite datab
 | The backup just published is kept when the clock is behind; nothing is deleted and a warning is reported | `recovery.rs`: `a_backup_made_while_the_clock_is_behind_is_kept_and_nothing_is_deleted` |
 | Content deleted before a backup is not in it | `recovery.rs`: `backups_exclude_content_deleted_before_they_were_made` |
 | Daily schedule, catch-up and pending states; no success recorded on failure | `recovery.rs`: `daily_backups_catch_up_current_state_without_inventing_closed_days`, `failed_daily_backup_records_no_success` |
+| A snapshot published without the journal, after later writes, restores exactly the journal as it was when the snapshot was taken | `recovery.rs`: `a_snapshot_published_after_later_writes_restores_exactly_the_snapshot` |
 | Registry listing rules and damaged registries | `recovery.rs`: `listing_reports_only_registered_backups_that_still_exist` |
 | A registry that is a named pipe, a symbolic link or larger than 1 MiB is refused at once; entries with a creation time outside 1970 to 9999 are never listed or deleted, and do not stop pruning | `recovery.rs`: `a_named_pipe_in_place_of_the_registry_is_refused_without_waiting_for_a_writer`, `a_registry_replaced_by_a_symbolic_link_is_refused_and_never_followed`, `a_registry_larger_than_one_mebibyte_is_refused`, `backups_registered_with_an_impossible_creation_time_are_unlisted_and_never_pruned` |
 | The desktop app's copy before a restore refuses links in place of a registered backup, named pipes, devices and folders, and stops at its size limit | `apps/desktop/src-tauri/src/state/restore.rs`: `the_private_copy_follows_a_link_only_for_a_picked_file`, `the_private_copy_refuses_a_named_pipe_without_waiting_for_a_writer`, `the_private_copy_refuses_devices_and_folders`, `the_private_copy_stops_at_its_size_limit` |

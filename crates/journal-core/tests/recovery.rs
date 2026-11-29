@@ -222,6 +222,45 @@ fn failed_daily_backup_records_no_success() {
     assert_eq!(plan, unavailable);
 }
 
+/// local-data-protection — Daily backups with launch catch-up / Writing during a backup: a
+/// snapshot is published without the journal while writing goes on, and the backup restores
+/// exactly the journal as it was when the snapshot was taken.
+#[test]
+fn a_snapshot_published_after_later_writes_restores_exactly_the_snapshot() {
+    let directory = tempfile::tempdir().unwrap();
+    let folder = backup_folder(directory.path());
+    let journal = Journal::open(&directory.path().join("journal.sqlite")).unwrap();
+    let mut morning = Entry::draft("2026-11-22", Slot::Morning);
+    morning.document = document("Synthetic morning written before the snapshot.");
+    let morning = journal.save(morning).unwrap();
+    let snapshot = journal.backup_snapshot().unwrap();
+    // A folder that cannot receive it fails, and the same snapshot can still be published.
+    let unplugged = directory.path().join("unplugged synthetic drive");
+    assert_eq!(
+        snapshot.publish(&unplugged, PASSPHRASE, NOW).unwrap_err(),
+        Error::BackupFolder
+    );
+
+    let publishing = {
+        let folder = folder.clone();
+        std::thread::spawn(move || snapshot.publish(&folder, PASSPHRASE, NOW))
+    };
+    let mut edited = morning.clone();
+    edited.document = document("Synthetic edit saved while the backup is published.");
+    journal.save(edited).unwrap();
+    let mut evening = Entry::draft("2026-11-22", Slot::Evening);
+    evening.document = document("Synthetic evening saved while the backup is published.");
+    let evening = journal.save(evening).unwrap();
+    journal.trash(&evening.id, evening.revision, NOW).unwrap();
+    let backup = publishing.join().unwrap().unwrap();
+
+    assert_eq!(listed_names(&folder), vec![file_name(&backup.path)]);
+    let mut restored = Journal::open(&directory.path().join("restored.sqlite")).unwrap();
+    restored.restore_from(&backup.path, PASSPHRASE).unwrap();
+    assert_eq!(restored.list().unwrap(), vec![morning]);
+    assert!(restored.trash_items().unwrap().is_empty());
+}
+
 /// local-data-protection — Safe restore / Clean restore of a backup made at an older supported
 /// schema version (the pre-migration backup).
 #[test]

@@ -3,11 +3,14 @@
 //! [`Core`] owns the journal connection, the startup outcome and the device-local backup state.
 //! It knows nothing about Tauri or Keychain, so its behaviour is tested with temporary folders,
 //! synthetic journals and an in-memory secret store. [`AppState`] guards it with one lock: a
-//! command that needs the journal waits while a backup, restore or migration holds it.
+//! command that needs the journal waits while a restore or a migration holds it, including the
+//! backup that protects the journal first, and while a backup takes its snapshot.
 //!
-//! Work that waits on something outside the app never holds that lock. A Keychain operation can
-//! wait for the person to answer a macOS prompt, and checking a chosen backup folder writes to a
-//! drive that may be slow; journal commands, saves included, keep working meanwhile.
+//! Other work that waits on something outside the app never holds that lock. A Keychain
+//! operation can wait for the person to answer a macOS prompt, and the backup folder may be on a
+//! slow drive or a share that stops answering: checking a chosen folder, publishing a backup in
+//! it and counting or listing its backups run without the journal. Journal commands, saves
+//! included, keep working meanwhile. Backups wait for each other on a separate lock instead.
 
 mod backup;
 mod restore;
@@ -71,8 +74,9 @@ fn recover<T: ?Sized>(lock: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// The managed state: [`Core`] behind the lock every command takes, and the secret store.
 ///
-/// Locks are taken in the order `launch`, `secrets`, `core`, and a lock is never requested
-/// while a later one in that order is held. Keychain is never used while `core` is held.
+/// Locks are taken in the order `launch`, `secrets`, `backup`, `core`, and a lock is never
+/// requested while a later one in that order is held. Keychain is never used while `core` is
+/// held, and the backup folder is never used while `core` is held.
 pub struct AppState {
     /// Held by the launch while its startup outcome can still change, so the startup status is
     /// never reported before it is final.
@@ -85,6 +89,9 @@ pub struct AppState {
     secrets: Mutex<()>,
     /// The Keychain store.
     keychain: Box<dyn SecretStore>,
+    /// Held by every operation that publishes a backup, from its snapshot until its result is
+    /// recorded, so two backups never write in a backup folder and its registry at once.
+    backup: Mutex<()>,
     core: Mutex<Core>,
 }
 
@@ -102,6 +109,7 @@ impl AppState {
             launch: Mutex::new(()),
             secrets: Mutex::new(()),
             keychain,
+            backup: Mutex::new(()),
             core: Mutex::new(Core::new(paths)),
         }
     }
@@ -114,6 +122,11 @@ impl AppState {
     /// Waits for any other change to the Keychain item and the session passphrase.
     fn secrets(&self) -> MutexGuard<'_, ()> {
         recover(&self.secrets)
+    }
+
+    /// Waits until no other backup is being published.
+    fn backup(&self) -> MutexGuard<'_, ()> {
+        recover(&self.backup)
     }
 
     /// Prepares the session: [`Self::open_at_launch`], then [`Self::finish_launch`].
@@ -157,6 +170,11 @@ impl AppState {
         if let Some(generation) = pending.keychain_read {
             let remembered = self.keychain.read();
             let _changing = self.secrets();
+            // Only a journal that is not open can be upgraded with what was read, after a
+            // backup that waits for any other one. An open journal takes the passphrase without
+            // waiting for a backup being published, which its drive may hold up.
+            let unopened = self.lock().journal.is_none();
+            let _publishing = unopened.then(|| self.backup());
             self.lock().adopt_remembered(generation, remembered, now);
         }
     }
@@ -171,6 +189,8 @@ impl AppState {
     /// process holding the file, may have gone. Otherwise the status is returned unchanged.
     pub fn retry_startup(&self, now: DateTime<Utc>) -> StartupStatus {
         let _launch = recover(&self.launch);
+        // Opening again can find an older journal, which is upgraded after its backup.
+        let _publishing = self.backup();
         let mut core = self.lock();
         if matches!(
             core.startup.state,
@@ -179,6 +199,23 @@ impl AppState {
             core.open_journal(now);
         }
         core.startup_status()
+    }
+
+    /// Replaces the journal with a validated backup ([`Core::restore_backup`]) once no other
+    /// backup is being published, since a safety backup may be published first. The time is
+    /// read from `clock` then, so the safety backup and the trash purge use the time the
+    /// restore starts.
+    pub fn restore_backup(
+        &self,
+        source: RestoreSource,
+        passphrase: &str,
+        without_safety_backup: bool,
+        clock: impl FnOnce() -> DateTime<Utc>,
+    ) -> Result<RestoreOutcome, CommandError> {
+        let _publishing = self.backup();
+        let now = clock();
+        self.lock()
+            .restore_backup(source, passphrase, without_safety_backup, now)
     }
 
     /// Upgrades an older journal after its encrypted pre-migration backup (D-005, D-006).
@@ -223,6 +260,8 @@ impl AppState {
             (None, Some(session)) => self.keychain.store(session),
             (None, None) => Ok(()),
         };
+        // The pre-migration backup waits for any other backup being published.
+        let _publishing = self.backup();
         let mut core = self.lock();
         // A Keychain failure is recorded and shown by the backup status, and backup settings
         // that cannot be stored are recorded in diagnostics. Neither blocks the upgrade, which
@@ -280,7 +319,8 @@ pub struct Core {
     /// The backup passphrase for this session, typed or read from Keychain.
     passphrase: Option<Zeroizing<String>>,
     /// Changes whenever the session passphrase or the Keychain choice changes, so a Keychain
-    /// read that started earlier never replaces a newer choice.
+    /// read that started earlier never replaces a newer choice, and the result of a backup made
+    /// with an earlier passphrase is not recorded as the current one's.
     secret_generation: u64,
     /// The generation of the remembered passphrase's read started at launch, until it returns.
     launch_read: Option<u64>,

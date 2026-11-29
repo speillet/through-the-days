@@ -2,12 +2,20 @@
 //!
 //! The chosen folder, the Keychain choice and the last success live in the device-local backup
 //! plan. The passphrase lives in memory for the session and, when remembered, in Keychain.
+//!
+//! The backup folder may be on a slow drive or a share that stops answering, so the journal is
+//! never held while it is used. A backup holds the journal only to take its snapshot and to
+//! record its result; it is encrypted, written, verified and registered in the folder without
+//! it, while the backup lock keeps other backups waiting. Its result is recorded only if the
+//! folder and the passphrase it used are still the session's. The backups counted in the status
+//! and listed in settings are read after the journal is released.
 
 use super::{AppState, Core};
 use crate::{diagnostics, error::CommandError, keychain::KeychainError, paths};
 use chrono::{DateTime, TimeDelta, Utc};
 use journal_core::{
-    BackupRecord, DailyBackup, Error, list_backups, probe_backup_folder, validate_passphrase,
+    BackupInfo, BackupRecord, BackupSnapshot, Error, list_backups, probe_backup_folder,
+    validate_passphrase,
 };
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -125,7 +133,8 @@ impl AppState {
     /// folder and able to receive backups.
     ///
     /// The check writes, publishes and removes a small file, as a backup would, without holding
-    /// the journal. A refused folder leaves the backup settings unchanged.
+    /// the journal, and the backups in the folder are counted without it. A refused folder
+    /// leaves the backup settings unchanged.
     pub fn choose_backup_folder(
         &self,
         folder: PathBuf,
@@ -139,7 +148,8 @@ impl AppState {
             diagnostics::record("check backup folder", error.code());
             return Err(error.into());
         }
-        self.lock().set_backup_folder(folder, now)
+        let status = self.lock().set_backup_folder(folder, now)?;
+        Ok(status.counted())
     }
 
     /// Keeps a new passphrase for this session and remembers it in Keychain only when asked.
@@ -149,7 +159,8 @@ impl AppState {
     /// for this session and is recorded as not remembered, and the status returned says what
     /// Keychain did not do, including a passphrase remembered before that it may still hold.
     /// Backup settings that cannot be stored never undo the change either: the status returned
-    /// says they were not saved.
+    /// says they were not saved. The backups in the folder are counted once the journal is
+    /// released.
     pub fn set_backup_passphrase(
         &self,
         passphrase: Zeroizing<String>,
@@ -157,26 +168,33 @@ impl AppState {
         now: DateTime<Utc>,
     ) -> Result<BackupStatus, CommandError> {
         validate_passphrase(&passphrase)?;
-        let _changing = self.secrets();
-        let keychain = if remember {
-            self.keychain.store(&passphrase)
-        } else {
-            self.keychain.delete()
+        let (keychain_warning, settings_not_saved, status) = {
+            let _changing = self.secrets();
+            let keychain = if remember {
+                self.keychain.store(&passphrase)
+            } else {
+                self.keychain.delete()
+            };
+            let mut core = self.lock();
+            // Holding `secrets` kept the Keychain choice as it was before the operation.
+            let keychain_warning = if remember {
+                KeychainWarning::after_store(keychain, core.plan.remember)
+            } else {
+                KeychainWarning::after_delete(keychain)
+            };
+            let settings_not_saved = core
+                .adopt_passphrase(passphrase, remember, keychain)
+                .is_err();
+            (
+                keychain_warning,
+                settings_not_saved,
+                core.uncounted_status(now),
+            )
         };
-        let mut core = self.lock();
-        // Holding `secrets` kept the Keychain choice as it was before the operation.
-        let keychain_warning = if remember {
-            KeychainWarning::after_store(keychain, core.plan.remember)
-        } else {
-            KeychainWarning::after_delete(keychain)
-        };
-        let settings_not_saved = core
-            .adopt_passphrase(passphrase, remember, keychain)
-            .is_err();
         Ok(BackupStatus {
             keychain_warning,
             settings_not_saved,
-            ..core.backup_status(now)
+            ..status.counted()
         })
     }
 
@@ -189,23 +207,182 @@ impl AppState {
         &self,
         now: DateTime<Utc>,
     ) -> Result<BackupStatus, CommandError> {
-        let _changing = self.secrets();
-        let deleted = self.keychain.delete();
-        let mut core = self.lock();
-        let settings_not_saved = core.forget_passphrase(deleted).is_err();
+        let (keychain_warning, settings_not_saved, status) = {
+            let _changing = self.secrets();
+            let deleted = self.keychain.delete();
+            let mut core = self.lock();
+            let settings_not_saved = core.forget_passphrase(deleted).is_err();
+            (
+                KeychainWarning::after_delete(deleted),
+                settings_not_saved,
+                core.uncounted_status(now),
+            )
+        };
         Ok(BackupStatus {
-            keychain_warning: KeychainWarning::after_delete(deleted),
+            keychain_warning,
             settings_not_saved,
-            ..core.backup_status(now)
+            ..status.counted()
         })
+    }
+
+    /// The backup routine's state, with the backups in the folder counted once the journal is
+    /// released.
+    pub fn backup_status(&self, now: DateTime<Utc>) -> BackupStatus {
+        let status = self.lock().uncounted_status(now);
+        status.counted()
+    }
+
+    /// Backs up now, whatever the daily schedule says.
+    ///
+    /// The journal is held only to take the snapshot and to record the result: the backup is
+    /// published without it, while other backups wait. The time is read from `clock` once no
+    /// other backup is being published, so a backup that waited for another one is dated, and
+    /// counts for the journal date, when it starts.
+    pub fn backup_now(
+        &self,
+        clock: impl FnOnce() -> DateTime<Utc>,
+    ) -> Result<BackupStatus, CommandError> {
+        let status = {
+            let _publishing = self.backup();
+            let now = clock();
+            let pending = self.lock().start_backup(now)?;
+            let published = pending.publish(now);
+            self.lock().finish_backup(pending, published, now)?
+        };
+        Ok(status.counted())
+    }
+
+    /// Runs the daily backup when none succeeded today (D-007), holding the journal only as
+    /// [`Self::backup_now`] does. A missing folder or passphrase and a failed attempt are
+    /// reported in the status, not as errors. While the stored display preferences cannot be
+    /// read, today's date follows the defaults (D-016).
+    ///
+    /// After a failed attempt, the next automatic attempts wait [`AUTOMATIC_RETRY_DELAY`]
+    /// unless the folder or the passphrase changes, so a folder that keeps failing does not cost
+    /// a snapshot and two key derivations each time the app is focused. The status stays
+    /// `failed` with the last error meanwhile.
+    pub fn run_daily_backup(
+        &self,
+        clock: impl FnOnce() -> DateTime<Utc>,
+    ) -> Result<BackupStatus, CommandError> {
+        let status = {
+            let _publishing = self.backup();
+            let now = clock();
+            let pending = self.lock().start_daily_backup(now)?;
+            match pending {
+                Some(pending) => {
+                    let published = pending.publish(now);
+                    self.lock().finish_daily_backup(pending, published, now)
+                }
+                None => self.lock().uncounted_status(now),
+            }
+        };
+        Ok(status.counted())
+    }
+
+    /// Validated backups registered in the chosen folder, newest first, read without holding
+    /// the journal.
+    pub fn list_backups(&self) -> Result<Vec<BackupRecord>, CommandError> {
+        let folder = self.lock().backup_folder();
+        listed(folder.as_deref())
+    }
+}
+
+/// A backup status whose backups are still to be counted ([`Self::counted`]), which reads the
+/// backup folder, so the caller releases the journal first.
+pub(super) struct UncountedStatus {
+    status: BackupStatus,
+    folder: Option<PathBuf>,
+}
+
+impl UncountedStatus {
+    /// Counts the validated backups in the folder. A folder that cannot be listed counts none.
+    fn counted(mut self) -> BackupStatus {
+        self.status.backup_count = listed(self.folder.as_deref()).map_or(0, |all| all.len());
+        self.status
+    }
+}
+
+/// The validated backups of `folder`, newest first; none without a folder. The folder may be on
+/// a drive that is slow to answer, so callers hold no lock.
+fn listed(folder: Option<&Path>) -> Result<Vec<BackupRecord>, CommandError> {
+    let Some(folder) = folder else {
+        return Ok(Vec::new());
+    };
+    reach_backup_folder();
+    Ok(list_backups(folder)?)
+}
+
+/// A backup whose snapshot was taken while holding the journal, to be published without it.
+struct PendingBackup {
+    snapshot: BackupSnapshot,
+    folder: PathBuf,
+    passphrase: Zeroizing<String>,
+    /// The journal date the backup counts for.
+    date: String,
+    /// [`Core::secret_generation`] when the snapshot was taken.
+    generation: u64,
+}
+
+impl PendingBackup {
+    /// Encrypts, writes, verifies and registers the snapshot in the folder. Callers hold only
+    /// the backup lock, since the folder may be slow to answer.
+    fn publish(&self, now: DateTime<Utc>) -> Result<BackupInfo, Error> {
+        reach_backup_folder();
+        self.snapshot
+            .publish(&self.folder, &self.passphrase, now.timestamp())
+    }
+
+    /// Whether the session still uses the folder and the passphrase of this backup, so its
+    /// result describes the current settings.
+    fn is_current(&self, core: &Core) -> bool {
+        core.plan.folder.as_ref() == Some(&self.folder) && core.secret_generation == self.generation
+    }
+}
+
+/// Marks an access to the backup folder made without holding the journal, where a slow or
+/// unresponsive drive can keep the caller waiting. Tests pause there; otherwise this does
+/// nothing.
+fn reach_backup_folder() {
+    #[cfg(test)]
+    drive::reached();
+}
+
+/// Lets a test hold the backup folder accesses of an operation on its thread, as a stalled drive
+/// would.
+#[cfg(test)]
+pub(super) mod drive {
+    use std::cell::RefCell;
+
+    thread_local! {
+        static OBSERVER: RefCell<Option<Box<dyn FnMut()>>> = const { RefCell::new(None) };
+    }
+
+    /// Runs `operation` on this thread, calling `observer` before each access to the backup
+    /// folder that it makes without holding the journal.
+    pub fn observe<T>(observer: impl FnMut() + 'static, operation: impl FnOnce() -> T) -> T {
+        OBSERVER.with_borrow_mut(|current| *current = Some(Box::new(observer)));
+        let result = operation();
+        OBSERVER.with_borrow_mut(|current| *current = None);
+        result
+    }
+
+    pub(super) fn reached() {
+        OBSERVER.with_borrow_mut(|observer| {
+            if let Some(observer) = observer {
+                observer();
+            }
+        });
     }
 }
 
 impl Core {
-    pub fn backup_status(&self, now: DateTime<Utc>) -> BackupStatus {
+    /// The backup status, except the backups in the folder, which [`UncountedStatus::counted`]
+    /// counts once the journal is released.
+    pub(super) fn uncounted_status(&self, now: DateTime<Utc>) -> UncountedStatus {
         let folder = self.plan.folder.as_deref();
         let today = self.journal_today(now);
-        BackupStatus {
+        let status = BackupStatus {
             state: backup_state(
                 self.plan_unreadable,
                 folder.is_some(),
@@ -225,12 +402,15 @@ impl Core {
             last_success_at: self.plan.last_success_at,
             last_error: self.last_error.clone(),
             retention_warning: self.plan.retention_warning,
-            backup_count: folder
-                .map_or(0, |folder| list_backups(folder).map_or(0, |all| all.len())),
+            backup_count: 0,
+        };
+        UncountedStatus {
+            status,
+            folder: self.plan.folder.clone(),
         }
     }
 
-    /// The chosen backup folder, where the restore dialog starts.
+    /// The chosen backup folder, where the restore dialog starts and whose backups are listed.
     pub fn backup_folder(&self) -> Option<PathBuf> {
         self.plan.folder.clone()
     }
@@ -242,7 +422,7 @@ impl Core {
         &mut self,
         folder: PathBuf,
         now: DateTime<Utc>,
-    ) -> Result<BackupStatus, CommandError> {
+    ) -> Result<UncountedStatus, CommandError> {
         if self.plan_unreadable || self.plan.folder.as_ref() != Some(&folder) {
             let previous = self.plan.clone();
             self.plan.folder = Some(folder);
@@ -258,25 +438,53 @@ impl Core {
             self.last_error = None;
             self.automatic_failure_at = None;
         }
-        Ok(self.backup_status(now))
+        Ok(self.uncounted_status(now))
     }
 
-    /// Backs up now, whatever the daily schedule says.
-    pub fn backup_now(&mut self, now: DateTime<Utc>) -> Result<BackupStatus, CommandError> {
+    /// Takes the snapshot of an explicit backup into the chosen folder, with the session
+    /// passphrase. A snapshot that cannot be taken is the backup's failure.
+    fn start_backup(&mut self, now: DateTime<Utc>) -> Result<PendingBackup, CommandError> {
         let journal = self.journal()?;
         let (folder, passphrase) = self.backup_target()?;
+        let folder = folder.to_path_buf();
+        let passphrase = Zeroizing::new(passphrase.to_owned());
         // Display preferences that cannot be read never stop a backup (D-016): the journal date
         // follows the defaults that the interface shows meanwhile.
         let date = journal
             .preferences()
             .unwrap_or_default()
             .journal_date(now)?;
-        match journal.backup_to(folder, passphrase, now.timestamp()) {
-            Ok(saved) => {
-                self.record_success(date, saved.created_at, saved.retention_warning);
-                Ok(self.backup_status(now))
-            }
+        match journal.backup_snapshot() {
+            Ok(snapshot) => Ok(PendingBackup {
+                snapshot,
+                folder,
+                passphrase,
+                date,
+                generation: self.secret_generation,
+            }),
             Err(error) => Err(self.backup_failed(error)),
+        }
+    }
+
+    /// Records the outcome of an explicit backup and returns it. A backup whose folder or
+    /// passphrase changed while it was published describes settings no longer in use: its
+    /// outcome is returned without being recorded.
+    fn finish_backup(
+        &mut self,
+        pending: PendingBackup,
+        published: Result<BackupInfo, Error>,
+        now: DateTime<Utc>,
+    ) -> Result<UncountedStatus, CommandError> {
+        let current = pending.is_current(self);
+        match published {
+            Ok(saved) => {
+                if current {
+                    self.record_success(pending.date, saved.created_at, saved.retention_warning);
+                }
+                Ok(self.uncounted_status(now))
+            }
+            Err(error) if current => Err(self.backup_failed(error)),
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -302,43 +510,72 @@ impl Core {
         error
     }
 
-    /// Runs the daily backup when none succeeded today (D-007). A missing folder or passphrase
-    /// and a failed attempt are reported in the status, not as errors. While the stored display
-    /// preferences cannot be read, today's date follows the defaults (D-016).
-    ///
-    /// After a failed attempt, the next automatic attempts wait [`AUTOMATIC_RETRY_DELAY`]
-    /// unless the folder or the passphrase changes, so a folder that keeps failing does not cost
-    /// a snapshot and two key derivations each time the app is focused. The status stays
-    /// `failed` with the last error meanwhile.
-    pub fn run_daily_backup(&mut self, now: DateTime<Utc>) -> Result<BackupStatus, CommandError> {
+    /// Takes the snapshot of the daily backup when one is due and can be made: none succeeded on
+    /// today's journal date, automatic attempts are not paused, and a folder and the passphrase
+    /// are available. Otherwise there is nothing to publish.
+    fn start_daily_backup(
+        &mut self,
+        now: DateTime<Utc>,
+    ) -> Result<Option<PendingBackup>, CommandError> {
         let journal = self.journal()?;
         let preferences = journal.preferences().unwrap_or_default();
         if self.automatic_retry_paused(now) {
-            return Ok(self.backup_status(now));
+            return Ok(None);
         }
-        let mut plan = self.plan.clone();
-        let passphrase = self.passphrase.as_deref().map(String::as_str);
-        match journal.backup_if_due(&mut plan, passphrase, now, &preferences) {
-            Ok(DailyBackup::Saved) => {
-                self.plan = plan;
-                self.succeeded();
-            }
-            Ok(DailyBackup::NotDue | DailyBackup::NeedsFolder | DailyBackup::NeedsPassphrase) => {}
+        let date = match preferences.journal_date(now) {
+            Ok(date) => date,
             Err(error) => {
-                diagnostics::record("daily backup", error.code());
-                self.last_error = Some(error.into());
-                self.automatic_failure_at = Some(now);
+                self.daily_backup_failed(error, now);
+                return Ok(None);
+            }
+        };
+        if self.plan.last_success_date.as_ref() == Some(&date) {
+            return Ok(None);
+        }
+        let (Some(folder), Some(passphrase)) = (self.plan.folder.clone(), self.passphrase.clone())
+        else {
+            return Ok(None);
+        };
+        match self.journal()?.backup_snapshot() {
+            Ok(snapshot) => Ok(Some(PendingBackup {
+                snapshot,
+                folder,
+                passphrase,
+                date,
+                generation: self.secret_generation,
+            })),
+            Err(error) => {
+                self.daily_backup_failed(error, now);
+                Ok(None)
             }
         }
-        Ok(self.backup_status(now))
     }
 
-    /// Validated backups registered in the chosen folder, newest first.
-    pub fn list_backups(&self) -> Result<Vec<BackupRecord>, CommandError> {
-        match &self.plan.folder {
-            Some(folder) => Ok(list_backups(folder)?),
-            None => Ok(Vec::new()),
+    /// Records the outcome of a daily backup, unless its folder or passphrase changed while it
+    /// was published.
+    fn finish_daily_backup(
+        &mut self,
+        pending: PendingBackup,
+        published: Result<BackupInfo, Error>,
+        now: DateTime<Utc>,
+    ) -> UncountedStatus {
+        let current = pending.is_current(self);
+        match published {
+            Ok(saved) if current => {
+                self.record_success(pending.date, saved.created_at, saved.retention_warning);
+            }
+            Ok(_) => {}
+            Err(error) if current => self.daily_backup_failed(error, now),
+            Err(error) => diagnostics::record("daily backup", error.code()),
         }
+        self.uncounted_status(now)
+    }
+
+    /// A daily backup failed: the status shows the error, and automatic attempts pause.
+    fn daily_backup_failed(&mut self, error: Error, now: DateTime<Utc>) {
+        diagnostics::record("daily backup", error.code());
+        self.last_error = Some(error.into());
+        self.automatic_failure_at = Some(now);
     }
 
     /// Keeps `passphrase` for the session after Keychain stored or deleted the item with the

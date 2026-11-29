@@ -69,7 +69,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | D-004 | Privacy copy accurately describes the unencrypted application database and does not assume FileVault is enabled. |
 | D-005 | A fictional journal survives backup/clean restore; wrong passphrase, corruption, and interrupted writes preserve the current journal. |
 | D-006 | A clean supported Mac can restore with only the backup and its portable passphrase; Keychain storage is optional. |
-| D-007 | A due daily backup runs while active, catches up next launch, and reports pending rather than success when its credential is unavailable. |
+| D-007 | A due daily backup runs while active, catches up next launch, and reports pending rather than success when its credential is unavailable. Writing and reading stay usable while a backup runs, even on a slow backup drive. |
 
 ## Implementation evidence
 
