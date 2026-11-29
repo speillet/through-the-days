@@ -47,6 +47,29 @@ pub struct BackupInfo {
     pub retention_warning: bool,
 }
 
+/// A consistent copy of the journal taken for a backup ([`Journal::backup_snapshot`]), which
+/// [`Self::publish`] encrypts and publishes later without the journal.
+///
+/// The copy is the decrypted journal. It stays in memory and is wiped when dropped.
+pub struct BackupSnapshot(Zeroizing<Vec<u8>>);
+
+impl BackupSnapshot {
+    /// Publishes this snapshot as an encrypted, verified backup in `folder`, with the same steps
+    /// and errors as [`Journal::backup_to`], but without using the journal.
+    ///
+    /// The backup holds the journal as it was when the snapshot was taken: writes made since are
+    /// not in it. The folder and its registry are checked before the snapshot is encrypted.
+    pub fn publish(&self, folder: &Path, passphrase: &str, now: i64) -> Result<BackupInfo, Error> {
+        publish_with(
+            folder,
+            passphrase,
+            now,
+            || Ok(self.0.as_slice()),
+            exclusive_rename,
+        )
+    }
+}
+
 /// Checks the backup passphrase rule: at least 12 characters (Unicode scalar values).
 ///
 /// Only new backups apply it. Restoring accepts any passphrase, so a backup always stays
@@ -59,10 +82,21 @@ pub fn validate_passphrase(passphrase: &str) -> Result<(), Error> {
 }
 
 impl Journal {
+    /// Takes the consistent snapshot of the journal that a backup publishes.
+    ///
+    /// This is the only step of a backup that reads the journal. A caller that shares the
+    /// journal with other work can release it once the snapshot is taken, and publish the
+    /// snapshot with [`BackupSnapshot::publish`] while writing goes on.
+    pub fn backup_snapshot(&self) -> Result<BackupSnapshot, Error> {
+        backup_plaintext(&self.connection).map(BackupSnapshot)
+    }
+
     /// Publishes an encrypted, verified backup of the current journal in `folder`.
     ///
     /// The folder and its registry are checked before the snapshot is encrypted: an unavailable
-    /// folder is [`Error::BackupFolder`] and a damaged registry [`Error::BackupRegistry`].
+    /// folder is [`Error::BackupFolder`] and a damaged registry [`Error::BackupRegistry`]. The
+    /// journal is in use until the backup is registered; see [`Self::backup_snapshot`] to use it
+    /// only for the snapshot.
     pub fn backup_to(
         &self,
         folder: &Path,
@@ -157,9 +191,20 @@ fn publish_snapshot_with(
     now: i64,
     rename: impl FnOnce(NamedTempFile, &Path) -> Result<(), PersistError>,
 ) -> Result<BackupInfo, Error> {
+    publish_with(folder, passphrase, now, || backup_plaintext(source), rename)
+}
+
+/// Publishes the backup payload returned by `plaintext`, which runs once the folder is checked.
+fn publish_with<P: AsRef<[u8]>>(
+    folder: &Path,
+    passphrase: &str,
+    now: i64,
+    plaintext: impl FnOnce() -> Result<P, Error>,
+    rename: impl FnOnce(NamedTempFile, &Path) -> Result<(), PersistError>,
+) -> Result<BackupInfo, Error> {
     validate_passphrase(passphrase)?;
-    // Cheap checks first: an unavailable folder or a damaged registry must not cost a snapshot,
-    // two scrypt derivations and a written file on every attempt.
+    // Cheap checks first: an unavailable folder or a damaged registry must not cost two scrypt
+    // derivations and a written file on every attempt, nor a snapshot that is not taken yet.
     check_folder(folder)?;
     registry::read(folder)?;
     registry::remove_stale_temporaries(folder);
@@ -167,9 +212,10 @@ fn publish_snapshot_with(
         .prefix(TEMPORARY_PREFIX)
         .tempfile_in(folder)
         .map_err(|error| backup_folder_error(&error))?;
-    let plaintext = backup_plaintext(source)?;
-    encrypt_into(temporary.as_file_mut(), &plaintext, passphrase)?;
-    verify(temporary.path(), passphrase, &plaintext).map_err(|_| Error::BackupValidation)?;
+    let plaintext = plaintext()?;
+    let plaintext = plaintext.as_ref();
+    encrypt_into(temporary.as_file_mut(), plaintext, passphrase)?;
+    verify(temporary.path(), passphrase, plaintext).map_err(|_| Error::BackupValidation)?;
     let sha256 = registry::file_digest(temporary.path())?;
     let name = registry::new_backup_name(now);
     let path = folder.join(&name);

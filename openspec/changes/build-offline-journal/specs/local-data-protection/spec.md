@@ -174,7 +174,7 @@ The system SHALL store configured API credentials using macOS Keychain and SHALL
 
 ### Requirement: Daily backups with launch catch-up
 
-The system SHALL perform a daily encrypted local backup while active and catch up on the next launch after a missed day, without requiring an MVP background service or inventing historical snapshots.
+The system SHALL perform a daily encrypted local backup while active and catch up on the next launch after a missed day, without requiring an MVP background service or inventing historical snapshots. Journal writing and reading SHALL remain usable while a daily or explicit backup is made, however slowly the backup folder answers.
 
 #### Scenario: App active on a new day
 
@@ -195,6 +195,16 @@ The system SHALL perform a daily encrypted local backup while active and catch u
 
 - **WHEN** a due backup fails, for example because part of the journal cannot be read
 - **THEN** the backup status reports the failure and its cause instead of staying due, and journal writing remains available.
+
+#### Scenario: Writing during a backup
+
+- **WHEN** a daily or explicit backup is being made, including while its folder is slow or stops answering
+- **THEN** saving and reading entries continue without waiting for it, and the backup holds the journal as it was when the backup started.
+
+#### Scenario: Settings changed during a backup
+
+- **WHEN** the person chooses another backup folder, or changes or forgets the passphrase, while a backup is being made
+- **THEN** the new settings are kept and that backup's result is not recorded for them, so today's backup is still due with the new settings.
 
 ### Requirement: Recoverable pre-migration backup
 

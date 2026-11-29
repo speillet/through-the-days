@@ -67,7 +67,8 @@ impl Journal {
     ///
     /// The same check catches up at launch after closed days; it backs up the current state and
     /// never invents snapshots for missed days. `plan` records success only after the backup was
-    /// verified, published and registered; the caller stores it.
+    /// verified, published and registered; the caller stores it. As with [`Self::backup_to`], the
+    /// journal is in use until then.
     pub fn backup_if_due(
         &self,
         plan: &mut BackupPlan,
