@@ -1,0 +1,404 @@
+//! Optional AI assistance through a provider the person connects with their own key (D-018).
+//!
+//! The key lives only in macOS Keychain and in this process while it runs: no command returns
+//! it, and it is never written to the journal, backups, the settings file, the request records
+//! or diagnostics. Requests go from here, never from the renderer, over HTTPS to the provider's
+//! API host. Claude is the only provider so far; a model is offered only when it is available to
+//! the key and passed the app's correction evaluation ([`evaluations`]).
+//!
+//! Keychain and the network can both wait for a long time, so neither is used while the session
+//! lock is held. A key change bumps a generation; a check that started before it never applies
+//! its result.
+
+mod boundary;
+mod claude;
+mod evaluations;
+pub mod http;
+mod records;
+mod settings;
+#[cfg(test)]
+mod tests;
+
+use crate::{diagnostics, error::CommandError, keychain::SecretStore, paths};
+use boundary::{Outcome, Requests};
+use chrono::{DateTime, Utc};
+use claude::{DEFAULT_MODEL, MAX_MODEL_PAGES, ModelsPage};
+use http::Transport;
+use records::{Record, Surface};
+use serde::Serialize;
+pub use settings::KeyCheck;
+use settings::{AvailableModel, Settings};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+};
+use zeroize::Zeroizing;
+
+/// The only provider offered so far.
+const PROVIDER: &str = "claude";
+
+/// A model Settings offers: available to the key and tested.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfferedModel {
+    pub id: String,
+    pub name: String,
+}
+
+/// What Settings shows, as `AiStatus` in `apps/desktop/src/api/types.ts`. Never the key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiStatus {
+    pub provider: &'static str,
+    /// A key is saved in macOS Keychain.
+    pub key_saved: bool,
+    pub check: KeyCheck,
+    /// Tested models available to the key, from the last accepted check.
+    pub models: Vec<OfferedModel>,
+    pub selected_model: Option<String>,
+    /// The chosen model is no longer available or tested: the person must choose again.
+    pub model_unavailable: bool,
+    /// AI actions can be offered: a key that was not rejected and a tested model chosen.
+    pub ready: bool,
+}
+
+/// Files of the AI settings in the application data folder.
+struct Files {
+    data_dir: PathBuf,
+    settings: PathBuf,
+    records: PathBuf,
+}
+
+/// The session: the stored settings and, once read or saved, the key.
+struct Session {
+    settings: Settings,
+    key: Option<Zeroizing<String>>,
+    /// Changes with every key change, so a check that started earlier is discarded.
+    generation: u64,
+}
+
+pub struct Ai {
+    files: Files,
+    keychain: Box<dyn SecretStore>,
+    transport: Arc<dyn Transport>,
+    /// IDs of the models that passed the correction evaluation.
+    tested: Vec<String>,
+    /// Held through each Keychain change and the session change that follows it.
+    changes: Mutex<()>,
+    session: Mutex<Session>,
+    requests: Requests,
+}
+
+/// What a key check found.
+enum Checked {
+    Accepted(Vec<AvailableModel>),
+    Rejected,
+    Unreachable,
+    Cancelled,
+}
+
+impl Ai {
+    /// Reads the stored settings. Unreadable settings are recorded in diagnostics and AI stays
+    /// off until a key is saved again, which replaces them.
+    pub fn new(
+        data_dir: &Path,
+        keychain: Box<dyn SecretStore>,
+        transport: Arc<dyn Transport>,
+        tested: Vec<String>,
+    ) -> Self {
+        let files = Files {
+            data_dir: data_dir.to_owned(),
+            settings: data_dir.join("ai-settings.json"),
+            records: data_dir.join("ai-requests.jsonl"),
+        };
+        let settings = Settings::load(&files.settings).unwrap_or_else(|_| {
+            diagnostics::record("load AI settings", "storage");
+            Settings::default()
+        });
+        Self {
+            files,
+            keychain,
+            transport,
+            tested,
+            changes: Mutex::new(()),
+            session: Mutex::new(Session {
+                settings,
+                key: None,
+                generation: 0,
+            }),
+            requests: Requests::default(),
+        }
+    }
+
+    /// The app's own Ai: Claude over HTTPS, with the committed evaluation results.
+    pub fn for_platform(data_dir: &Path, keychain: Box<dyn SecretStore>) -> Self {
+        Self::new(
+            data_dir,
+            keychain,
+            Arc::new(http::Https::new(http::CLAUDE_HOST)),
+            evaluations::tested_models(
+                evaluations::CLAUDE_RESULTS,
+                evaluations::CORRECTIONS_PROMPT_VERSION,
+            ),
+        )
+    }
+
+    fn session(&self) -> MutexGuard<'_, Session> {
+        self.session.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn changes(&self) -> MutexGuard<'_, ()> {
+        self.changes.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn status(&self) -> AiStatus {
+        status(&self.session().settings, &self.tested)
+    }
+
+    /// Saves `key` in Keychain, replacing any earlier one, then checks it without journal
+    /// content. A key the provider rejects stays saved, reported as not accepted, until it is
+    /// replaced or removed; an unreachable provider leaves it to be checked again.
+    pub fn save_key(
+        &self,
+        key: Zeroizing<String>,
+        now: DateTime<Utc>,
+    ) -> Result<AiStatus, CommandError> {
+        let key = claude::normalise_key(&key).ok_or_else(CommandError::ai_key_format)?;
+        let generation = {
+            let _changing = self.changes();
+            if self.keychain.store(&key).is_err() {
+                diagnostics::record("store AI key", "aiKeychain");
+                return Err(CommandError::ai_keychain());
+            }
+            let mut session = self.session();
+            session.generation = session.generation.wrapping_add(1);
+            session.key = Some(key.clone());
+            session.settings.key_saved = true;
+            session.settings.check = KeyCheck::NotChecked;
+            session.settings.available.clear();
+            self.persist(&session.settings);
+            session.generation
+        };
+        self.check_with(&key, generation, now);
+        Ok(self.status())
+    }
+
+    /// Checks the saved key again, for example after the provider could not be reached.
+    pub fn check_key(&self, now: DateTime<Utc>) -> Result<AiStatus, CommandError> {
+        let (key, generation) = self.saved_key()?;
+        self.check_with(&key, generation, now);
+        Ok(self.status())
+    }
+
+    /// Deletes the key from Keychain and forgets the AI settings; journal content is unchanged.
+    /// A request in progress is cancelled first.
+    pub fn remove_key(&self) -> Result<AiStatus, CommandError> {
+        self.requests.cancel();
+        let _changing = self.changes();
+        if self.keychain.delete().is_err() {
+            diagnostics::record("remove AI key", "aiKeychain");
+            return Err(CommandError::ai_keychain());
+        }
+        let mut session = self.session();
+        session.generation = session.generation.wrapping_add(1);
+        session.key = None;
+        session.settings = Settings::default();
+        self.persist(&session.settings);
+        Ok(status(&session.settings, &self.tested))
+    }
+
+    /// Chooses one of the offered models.
+    pub fn select_model(&self, model: &str) -> Result<AiStatus, CommandError> {
+        let mut session = self.session();
+        let offered = status(&session.settings, &self.tested).models;
+        if !offered.iter().any(|offered| offered.id == model) {
+            return Err(CommandError::ai_model());
+        }
+        session.settings.model = Some(model.to_owned());
+        self.persist(&session.settings);
+        Ok(status(&session.settings, &self.tested))
+    }
+
+    /// Cancels the request in progress; its result, if any, is never applied.
+    pub fn cancel(&self) {
+        self.requests.cancel();
+    }
+
+    /// Erases the key from Keychain, the AI settings and the request records. Every step runs;
+    /// a Keychain failure is reported first, then a file that could not be removed.
+    pub fn erase(&self) -> Result<(), CommandError> {
+        self.requests.cancel();
+        let _changing = self.changes();
+        let keychain = self.keychain.delete();
+        let mut session = self.session();
+        session.generation = session.generation.wrapping_add(1);
+        session.key = None;
+        session.settings = Settings::default();
+        let settings = remove_if_present(&self.files.settings);
+        let records = remove_if_present(&self.files.records);
+        if keychain.is_err() {
+            diagnostics::record("erase AI key", "aiKeychain");
+            return Err(CommandError::ai_keychain());
+        }
+        if settings.is_err() || records.is_err() {
+            diagnostics::record("erase AI settings", "storage");
+            return Err(CommandError::from(journal_core::Error::Storage));
+        }
+        Ok(())
+    }
+
+    /// The saved key, read from Keychain once per session, with the current generation.
+    fn saved_key(&self) -> Result<(Zeroizing<String>, u64), CommandError> {
+        {
+            let session = self.session();
+            if !session.settings.key_saved {
+                return Err(CommandError::ai_no_key());
+            }
+            if let Some(key) = &session.key {
+                return Ok((key.clone(), session.generation));
+            }
+        }
+        let _changing = self.changes();
+        let read = self.keychain.read();
+        let mut session = self.session();
+        match read {
+            Ok(Some(key)) => {
+                session.key = Some(key.clone());
+                Ok((key, session.generation))
+            }
+            // Removed outside the app, for example in Keychain Access.
+            Ok(None) => {
+                session.generation = session.generation.wrapping_add(1);
+                session.settings = Settings::default();
+                self.persist(&session.settings);
+                Err(CommandError::ai_no_key())
+            }
+            Err(_) => {
+                diagnostics::record("read AI key", "aiKeychain");
+                Err(CommandError::ai_keychain())
+            }
+        }
+    }
+
+    /// Checks `key` and applies the result, unless the key changed meanwhile.
+    fn check_with(&self, key: &Zeroizing<String>, generation: u64, now: DateTime<Utc>) {
+        let checked = self.list_models(key);
+        self.record(Record {
+            surface: Surface::KeyCheck,
+            provider: PROVIDER.to_owned(),
+            model: None,
+            prompt_version: None,
+            started_at: now.timestamp(),
+            ended_at: Utc::now().timestamp().max(now.timestamp()),
+            outcome: match &checked {
+                Checked::Accepted(_) => records::Outcome::Completed,
+                Checked::Rejected => records::Outcome::KeyRejected,
+                Checked::Unreachable => records::Outcome::Unreachable,
+                Checked::Cancelled => records::Outcome::Cancelled,
+            },
+            corrections_offered: None,
+            corrections_accepted: None,
+        });
+        let mut session = self.session();
+        if session.generation != generation {
+            return;
+        }
+        let settings = &mut session.settings;
+        match checked {
+            Checked::Accepted(available) => {
+                settings.check = KeyCheck::Accepted;
+                settings.available = available;
+                let offered = status(settings, &self.tested).models;
+                if settings.model.is_none() && offered.iter().any(|m| m.id == DEFAULT_MODEL) {
+                    settings.model = Some(DEFAULT_MODEL.to_owned());
+                }
+            }
+            Checked::Rejected => settings.check = KeyCheck::Rejected,
+            Checked::Unreachable => settings.check = KeyCheck::Unreachable,
+            Checked::Cancelled => return,
+        }
+        self.persist(&session.settings);
+    }
+
+    /// Lists the models available to `key`, following the listing's pages.
+    fn list_models(&self, key: &Zeroizing<String>) -> Checked {
+        let mut models = Vec::new();
+        let mut after: Option<String> = None;
+        for _ in 0..MAX_MODEL_PAGES {
+            let request = claude::models_request(key, after.as_deref());
+            let response = match self.requests.run(Arc::clone(&self.transport), request) {
+                Outcome::Answered(response) => response,
+                Outcome::Unreachable | Outcome::TimedOut => return Checked::Unreachable,
+                Outcome::Cancelled => return Checked::Cancelled,
+            };
+            match claude::read_models(&response) {
+                ModelsPage::Listed { models: page, next } => {
+                    models.extend(page);
+                    match next {
+                        Some(next) => after = Some(next),
+                        None => break,
+                    }
+                }
+                ModelsPage::Rejected => return Checked::Rejected,
+                ModelsPage::Unavailable => return Checked::Unreachable,
+            }
+        }
+        Checked::Accepted(models)
+    }
+
+    /// Stores the settings; a failure is recorded in diagnostics and the session goes on.
+    fn persist(&self, settings: &Settings) {
+        let stored = paths::create_private_dir(&self.files.data_dir)
+            .and_then(|()| settings.store(&self.files.settings));
+        if stored.is_err() {
+            diagnostics::record("store AI settings", "storage");
+        }
+    }
+
+    fn record(&self, record: Record) {
+        let stored = paths::create_private_dir(&self.files.data_dir)
+            .and_then(|()| records::append(&self.files.records, &record));
+        if stored.is_err() {
+            diagnostics::record("store AI request record", "storage");
+        }
+    }
+}
+
+/// The status of `settings`, offering only tested models.
+fn status(settings: &Settings, tested: &[String]) -> AiStatus {
+    let usable = settings.key_saved && settings.check != KeyCheck::Rejected;
+    let models: Vec<OfferedModel> = if usable {
+        settings
+            .available
+            .iter()
+            .filter(|model| tested.contains(&model.id))
+            .map(|model| OfferedModel {
+                id: model.id.clone(),
+                name: model.name.clone(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let chosen = settings
+        .model
+        .as_ref()
+        .is_some_and(|model| models.iter().any(|offered| &offered.id == model));
+    AiStatus {
+        provider: PROVIDER,
+        key_saved: settings.key_saved,
+        check: settings.check,
+        models,
+        selected_model: settings.model.clone().filter(|_| settings.key_saved),
+        model_unavailable: usable && settings.model.is_some() && !chosen,
+        ready: usable && chosen,
+    }
+}
+
+fn remove_if_present(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        removed => removed,
+    }
+}

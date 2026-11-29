@@ -5,6 +5,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { isCommandError, toCommandError, type JournalApi } from './client';
 import type {
+  AiStatus,
   BackupRecord,
   BackupStatus,
   CommandError,
@@ -94,6 +95,14 @@ export function createTauriApi(): JournalApi {
     migrateJournal: (passphrase, remember) =>
       call<StartupStatus>('migrate_journal', { passphrase, remember }),
     eraseAppData: (confirmation) => call<StartupStatus>('erase_app_data', { confirmation }),
+    aiStatus: () => call<AiStatus>('ai_status'),
+    saveAiKey: (key) => call<AiStatus>('save_ai_key', { key }),
+    checkAiKey: () => call<AiStatus>('check_ai_key'),
+    removeAiKey: () => call<AiStatus>('remove_ai_key'),
+    selectAiModel: (model) => call<AiStatus>('select_ai_model', { model }),
+    cancelAiRequest: async () => {
+      await call<null>('cancel_ai_request');
+    },
     onFlushRequest(callback) {
       let unlisten: (() => void) | null = null;
       let cancelled = false;

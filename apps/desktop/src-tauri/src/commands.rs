@@ -14,11 +14,13 @@
 //! unencrypted live journal (D-004).
 
 use crate::{
+    ai::{Ai, AiStatus},
     appearance, diagnostics,
     error::CommandError,
     exit,
     state::{
-        AppState, BackupStatus, Core, PickedBackup, RestoreOutcome, RestoreSource, StartupStatus,
+        AppState, BackupStatus, Core, ERASE_CONFIRMATION, PickedBackup, RestoreOutcome,
+        RestoreSource, StartupStatus,
     },
 };
 use chrono::Utc;
@@ -73,6 +75,20 @@ where
     F: FnOnce(&Journal) -> Result<T, Error> + Send + 'static,
 {
     with_core(app, operation, move |core| Ok(work(core.journal()?)?)).await
+}
+
+/// Runs `work` on the blocking pool with the AI state. Key checks and AI requests wait for the
+/// network, and Keychain can wait for a prompt; neither holds the journal.
+async fn with_ai<T, F>(app: AppHandle, operation: &'static str, work: F) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce(&Ai) -> Result<T, CommandError> + Send + 'static,
+{
+    blocking(app, operation, move |app, _| {
+        let ai = app.try_state::<Ai>().ok_or_else(CommandError::not_ready)?;
+        work(&ai)
+    })
+    .await
 }
 
 /// A native file dialog attached to the journal window when it is open.
@@ -381,6 +397,8 @@ pub async fn migrate_journal(
     .await
 }
 
+/// Erases the journal and its backup settings, then the AI key, settings and request records.
+/// A failure of the journal's erasure is reported first.
 #[tauri::command]
 pub async fn erase_app_data(
     app: AppHandle,
@@ -390,7 +408,52 @@ pub async fn erase_app_data(
         let erased = state.erase_app_data(&confirmation, Utc::now());
         // A fresh journal has the default, system appearance.
         appearance::apply_stored(app, state);
-        erased
+        let ai_erased = match app.try_state::<Ai>() {
+            Some(ai) if confirmation == ERASE_CONFIRMATION => ai.erase(),
+            _ => Ok(()),
+        };
+        let status = erased?;
+        ai_erased.map(|()| status)
+    })
+    .await
+}
+
+/// Whether AI assistance is connected, with the tested models offered. Never the key.
+#[tauri::command]
+pub async fn ai_status(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_ai(app, "ai_status", |ai| Ok(ai.status())).await
+}
+
+/// Saves the API key in Keychain, replacing any earlier one, and checks it without journal
+/// content. The key arrives as a `String` and moves into `Zeroizing` at once.
+#[tauri::command]
+pub async fn save_ai_key(app: AppHandle, key: String) -> Result<AiStatus, CommandError> {
+    let key = Zeroizing::new(key);
+    with_ai(app, "save_ai_key", move |ai| ai.save_key(key, Utc::now())).await
+}
+
+/// Checks the saved key again.
+#[tauri::command]
+pub async fn check_ai_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_ai(app, "check_ai_key", |ai| ai.check_key(Utc::now())).await
+}
+
+#[tauri::command]
+pub async fn remove_ai_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_ai(app, "remove_ai_key", |ai| ai.remove_key()).await
+}
+
+#[tauri::command]
+pub async fn select_ai_model(app: AppHandle, model: String) -> Result<AiStatus, CommandError> {
+    with_ai(app, "select_ai_model", move |ai| ai.select_model(&model)).await
+}
+
+/// Cancels the AI request in progress; its result is never applied.
+#[tauri::command]
+pub async fn cancel_ai_request(app: AppHandle) -> Result<(), CommandError> {
+    with_ai(app, "cancel_ai_request", |ai| {
+        ai.cancel();
+        Ok(())
     })
     .await
 }

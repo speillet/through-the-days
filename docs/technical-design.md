@@ -120,7 +120,7 @@ Constraints: enforce uniqueness of `(entry_date, slot)` for **active** entries, 
 - `tracked_goals`, `goal_events`, `goal_periods`, `goal_milestones`: independent counters, reduction goals, milestones and non-destructive history.
 - `keyword_definitions`, `keyword_matches`, `analysis_runs`: versioned dictionaries and auditable occurrences.
 - `cbt_sessions`, `cbt_answers`, `cbt_action_plans`: saved exercises and plans; extend existing plans with prediction, effort, schedule/time zone, observation, lesson, explicit review status, and audit history rather than adding a parallel experiment table.
-- `llm_requests`: **technical metadata only by default** (surface, provider, model, consent, timestamp, prompt version, outcome); never the key, and no private prompts or responses unless explicitly opted in.
+- AI request records: **technical metadata only by default** (surface, provider, model, timestamps, prompt version, outcome, corrections offered and accepted); never the key, and no private prompts or responses unless explicitly opted in. Proposed and implemented for the Claude connection: kept on this Mac outside the journal, in `ai-requests.jsonl` next to the backup plan, latest 500 only, so no journal schema change is needed and backups never carry them.
 - `journal_revisions` (later): recover previous edited versions.
 - `app_settings`: English locale, theme, suggested writing times/depths, time zone, reduced motion, Gentle view, display preferences and sources.
 - `import_runs`: source hashes, parser version, statuses and import bookkeeping.
@@ -338,7 +338,7 @@ CREATE TABLE keyword_definitions (
 );
 ```
 
-**Other tables requiring DDL, migrations and tests:** `tags`, `tag_aliases`, `entry_tags`, `day_tags`, `entry_reflections`, `goal_milestones`, `keyword_matches`, `analysis_runs`, `cbt_action_plans`, `llm_requests`. Implement the full DDL before developing the corresponding phases. Do not run these `ALTER` statements against a fresh database that already contains the columns.
+**Other tables requiring DDL, migrations and tests:** `tags`, `tag_aliases`, `entry_tags`, `day_tags`, `entry_reflections`, `goal_milestones`, `keyword_matches`, `analysis_runs`, `cbt_action_plans`. Implement the full DDL before developing the corresponding phases. Do not run these `ALTER` statements against a fresh database that already contains the columns.
 
 ### 19.2. Service contracts (pseudo-TypeScript)
 
@@ -394,7 +394,7 @@ interface CbtSession {
 | `start_cbt_session` / `save_cbt_step` | Persist guided CBT worksheets | Must work without LLM |
 | `suggest_cbt_next_step` | Optional LLM support | Consent, schema validation, no automatic changes |
 | `request_corrections` | Requested spelling, grammar and punctuation corrections for one field | Per-request consent, validated corrections, nothing applied until accepted (D-019) |
-| `save_provider_key` / `remove_provider_key` | Provider key in Keychain and model choice | Key never returned to the renderer, logged or backed up (D-018) |
+| `save_ai_key` / `check_ai_key` / `remove_ai_key` / `select_ai_model` / `ai_status` / `cancel_ai_request` | Provider key in Keychain, key check, tested model choice | Key never returned to the renderer, logged or backed up (D-018) |
 
 Milestone 1 delivers the journal commands defined in `apps/desktop/src/api/types.ts` and `apps/desktop/src-tauri/src/commands.rs`: entries (`entries_on`, `save_entry`, `list_entries`), trash, preferences, backups, restore, protected migration, startup retry and erasure. The reading branch adds search_entries, reading_report, weekly review/notes/summary commands and milestone list/save/delete commands. Shared Rust queries provide timeline ranges and metric denominators, replacing the conceptual get_timeline name. Schema 3 persists weekly notes and private milestones with protected migration and encrypted backup/restore validation. Literal-token FTS5 search is rebuilt in memory from active saved entries. Other conceptual commands belong to later milestones.
 

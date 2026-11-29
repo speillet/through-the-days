@@ -4,6 +4,7 @@
 
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 import type {
+  AiStatus,
   BackupRecord,
   BackupStatus,
   CommandError,
@@ -93,8 +94,27 @@ export interface JournalApi {
   ): Promise<RestoreOutcome>;
   /** A null passphrase uses the one already in this session (needsPassphrase when there is none). */
   migrateJournal(passphrase: string | null, remember: boolean): Promise<StartupStatus>;
-  /** Requires the exact confirmation text "ERASE". */
+  /**
+   * Requires the exact confirmation text "ERASE". Also removes the AI key from Keychain, the AI
+   * settings and the record of AI requests.
+   */
   eraseAppData(confirmation: string): Promise<StartupStatus>;
+  /** Whether AI assistance is connected, with the tested models offered. Never the key. */
+  aiStatus(): Promise<AiStatus>;
+  /**
+   * Saves the API key in macOS Keychain, replacing any earlier one, then checks it with the
+   * provider without sending journal content. A rejected or unchecked key stays saved; the
+   * status says so.
+   */
+  saveAiKey(key: string): Promise<AiStatus>;
+  /** Checks the saved key again (aiNoKey when none is saved). */
+  checkAiKey(): Promise<AiStatus>;
+  /** Removes the key from Keychain and turns AI assistance off. */
+  removeAiKey(): Promise<AiStatus>;
+  /** Chooses one of the offered tested models (aiModel otherwise). */
+  selectAiModel(model: string): Promise<AiStatus>;
+  /** Cancels the AI request in progress; its result is never applied. */
+  cancelAiRequest(): Promise<void>;
   /** Subscribes to native quit requests; returns a synchronous unsubscribe. */
   onFlushRequest(callback: () => void | Promise<void>): () => void;
   /** Tells native code that pending saves were flushed and the app may quit. */
@@ -135,6 +155,10 @@ const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   'needsPassphrase',
   'keychain',
   'confirmation',
+  'aiKeyFormat',
+  'aiKeychain',
+  'aiModel',
+  'aiNoKey',
   'unknown',
 ]);
 

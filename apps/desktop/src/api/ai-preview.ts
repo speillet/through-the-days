@@ -1,0 +1,99 @@
+// The browser preview's synthetic AI provider (memory.ts). It never reaches the network and
+// keeps no key: Web Storage holds only whether a synthetic key was saved and how the
+// simulated provider treats it, under a key of its own so erasing app data can remove it.
+//
+// The simulated provider lists three Claude models, of which Opus and Sonnet count as tested
+// unless a test chooses otherwise. A key containing "rejected" is refused; otherwise it is
+// accepted, unless a test makes the provider unreachable. The native app uses the committed
+// evaluation results and the real provider instead (src-tauri/src/ai).
+
+import { DEFAULT_AI_MODEL } from '../domain/ai';
+import type { AiModel, AiStatus, KeyCheck } from './types';
+
+export const PREVIEW_AI_STORAGE_KEY = 'ttd-preview-ai-v1';
+
+export const PREVIEW_AI_MODELS: readonly AiModel[] = [
+  { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
+  { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+];
+
+export const PREVIEW_TESTED_MODELS: readonly string[] = ['claude-opus-5-5', 'claude-sonnet-5-5'];
+
+export interface PreviewAiOptions {
+  /** Models that count as tested; defaults to PREVIEW_TESTED_MODELS. */
+  testedModels?: readonly string[];
+  /** Models available to every accepted key; defaults to all of PREVIEW_AI_MODELS. */
+  availableModels?: readonly string[];
+  /** Whether the simulated provider answers; defaults to always. */
+  reachable?: () => boolean;
+}
+
+export interface PreviewAiState {
+  keySaved: boolean;
+  /** The simulated provider refuses this key. */
+  keyRejected: boolean;
+  check: KeyCheck;
+  /** Models available at the last accepted check. */
+  available: string[];
+  model: string | null;
+}
+
+export function emptyAiState(): PreviewAiState {
+  return { keySaved: false, keyRejected: false, check: 'notChecked', available: [], model: null };
+}
+
+/** Like claude::normalise_key: printable ASCII without spaces, once trimmed. */
+export function normaliseKey(key: string): string | null {
+  const trimmed = typeof key === 'string' ? key.trim() : '';
+  if (trimmed === '' || trimmed.length > 1024 || !/^[\x21-\x7e]+$/.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function readAiState(value: unknown): PreviewAiState {
+  if (typeof value !== 'object' || value === null) return emptyAiState();
+  const state = { ...emptyAiState(), ...(value as Partial<PreviewAiState>) };
+  return {
+    keySaved: state.keySaved === true,
+    keyRejected: state.keyRejected === true,
+    check: ['notChecked', 'accepted', 'rejected', 'unreachable'].includes(state.check) ? state.check : 'notChecked',
+    available: Array.isArray(state.available) ? state.available.filter((id) => typeof id === 'string') : [],
+    model: typeof state.model === 'string' ? state.model : null,
+  };
+}
+
+/** Like ai::status: only tested models available to the key are offered. */
+export function aiStatusOf(state: PreviewAiState, tested: readonly string[]): AiStatus {
+  const usable = state.keySaved && state.check !== 'rejected';
+  const models = usable
+    ? PREVIEW_AI_MODELS.filter((model) => state.available.includes(model.id) && tested.includes(model.id)).map(
+        (model) => ({ ...model }),
+      )
+    : [];
+  const chosen = state.model !== null && models.some((model) => model.id === state.model);
+  return {
+    provider: 'claude',
+    keySaved: state.keySaved,
+    check: state.check,
+    models,
+    selectedModel: state.keySaved ? state.model : null,
+    modelUnavailable: usable && state.model !== null && !chosen,
+    ready: usable && chosen,
+  };
+}
+
+/** Applies a simulated key check, preselecting the default model when it is offered. */
+export function checkedAiState(
+  state: PreviewAiState,
+  options: PreviewAiOptions,
+  tested: readonly string[],
+): PreviewAiState {
+  if (!(options.reachable?.() ?? true)) return { ...state, check: 'unreachable' };
+  if (state.keyRejected) return { ...state, check: 'rejected' };
+  const available = [...(options.availableModels ?? PREVIEW_AI_MODELS.map((model) => model.id))];
+  const next: PreviewAiState = { ...state, check: 'accepted', available };
+  if (next.model === null && available.includes(DEFAULT_AI_MODEL) && tested.includes(DEFAULT_AI_MODEL)) {
+    next.model = DEFAULT_AI_MODEL;
+  }
+  return next;
+}

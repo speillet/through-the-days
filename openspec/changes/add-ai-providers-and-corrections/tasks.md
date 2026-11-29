@@ -1,6 +1,6 @@
 # Tasks for AI providers and writing corrections
 
-Status: phase-3 draft; no tasks are complete. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Worksheet-answer corrections wait for add-cbt-companion's manual worksheets.
+Status: phase 3 in progress: the Claude connection (2.1, 2.2) is delivered; no model is offered until the correction evaluation (3.4) passes. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Worksheet-answer corrections wait for add-cbt-companion's manual worksheets.
 
 ## 1. Shared policy and evaluation
 
@@ -9,9 +9,12 @@ Status: phase-3 draft; no tasks are complete. D-018, D-019 and D-020 fix provide
 
 ## 2. Claude connection
 
-- [ ] 2.1 Add, replace and remove a Claude key in Settings, stored only in Keychain; verify it never reaches the journal, backups, exports, logs, request records or the renderer, and that development builds use their own Keychain item.
-- [ ] 2.2 Check the key and list the models available to it without journal content; offer only tested models with Claude Opus 5.5 preselected; verify an invalid key, an unreachable provider and a model that is no longer available.
-- [ ] 2.3 Build the native request boundary: HTTPS to the chosen provider host only, timeout and cancellation, refusal and failure states, and metadata-only `llm_requests` with its schema migration. Include tests and documentation.
+- [x] 2.1 Add, replace and remove a Claude key in Settings, stored only in Keychain; verify it never reaches the journal, backups, exports, logs, request records or the renderer, and that development builds use their own Keychain item.
+  - Evidence: `cargo test -p through-the-days` (`ai::tests`, `keychain::tests`): save, replace and remove in an in-memory Keychain; the key is absent from every file of the data folder (journal, backup plan, AI settings, request records) and of the backup folder after a backup, and from the status the renderer receives; development builds use `com.throughthedays.app.dev.ai`. Vitest `AiSection.test.tsx` and Playwright `ai-settings.spec.ts` in WebKit and Chromium: the key is typed once in a password field and absent from the page and Web Storage afterwards. Erasing app data removes it. Diagnostics take only static operation names and codes.
+- [x] 2.2 Check the key and list the models available to it without journal content; offer only tested models with Claude Opus 5.5 preselected; verify an invalid key, an unreachable provider and a model that is no longer available.
+  - Evidence: `ai::tests` with a scripted provider: only `GET /v1/models` with `x-api-key` and `anthropic-version: 2026-10-21`, every page read; offered models are those available and tested, Opus 5.5 preselected only when tested; a 401 is "not accepted" without AI; a network failure, timeout or 5xx is "could not be checked yet" and checked again on request; a model no longer listed or no longer tested asks to choose again. No model is offered by the app yet: `ai-evaluations/claude.json` records no run until task 3.4.
+- [ ] 2.3 Build the native request boundary: HTTPS to the chosen provider host only, timeout and cancellation, refusal and failure states, and metadata-only request records kept on this Mac outside the journal (see design: Request records). Include tests and documentation.
+  - Progress: HTTPS to `api.anthropic.com` only, timeout, cancellation and the unreachable, timed-out and cancelled outcomes are built and tested for key checks, with bounded metadata-only records in `ai-requests.jsonl`. Refusal and invalid-output states arrive with the first correction request (3.1).
 
 ## 3. Writing corrections
 

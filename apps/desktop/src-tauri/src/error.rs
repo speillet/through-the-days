@@ -73,6 +73,35 @@ impl CommandError {
         )
     }
 
+    /// A pasted API key that is empty, too long or holds spaces or other characters no key has.
+    pub fn ai_key_format() -> Self {
+        Self::shell(
+            "aiKeyFormat",
+            "Paste the whole API key, without spaces or line breaks.",
+        )
+    }
+
+    /// macOS Keychain could not store, read or remove the API key.
+    pub fn ai_keychain() -> Self {
+        Self::shell(
+            "aiKeychain",
+            "macOS Keychain could not store, read or remove the API key. Try again.",
+        )
+    }
+
+    /// A model that is not one of the tested models offered for the saved key.
+    pub fn ai_model() -> Self {
+        Self::shell(
+            "aiModel",
+            "Choose one of the tested models listed in Settings.",
+        )
+    }
+
+    /// No API key is saved.
+    pub fn ai_no_key() -> Self {
+        Self::shell("aiNoKey", "Save an API key in Settings first.")
+    }
+
     /// An unexpected internal failure, such as a background task that could not finish.
     pub fn unknown() -> Self {
         Self::shell("unknown", "Something went wrong. Please try again.")
@@ -104,6 +133,10 @@ mod tests {
             CommandError::backup_unavailable(),
             CommandError::safety_backup_failed(),
             CommandError::data_folder_chosen(),
+            CommandError::ai_key_format(),
+            CommandError::ai_keychain(),
+            CommandError::ai_model(),
+            CommandError::ai_no_key(),
             CommandError::unknown(),
         ]
     }

@@ -29,7 +29,9 @@ Status: draft design. Confirmed user decisions are listed first; everything unde
 
 **Consent preview.** A dialog names the provider and model and shows the exact text to be sent, its length, and Send and Cancel. Nothing is remembered between requests (D-019).
 
-**Request records.** `llm_requests` keeps the surface, provider, model, prompt version, start and end time, outcome, and the number of corrections offered and accepted. It never keeps the key, the text sent or the response.
+**Connection (implemented in the Claude connection slice).** The shell stores the key in its own Keychain item (service `com.throughthedays.app.ai`, `com.throughthedays.app.dev.ai` for development builds, account `claude-api-key`), next to the backup passphrase's item. Saving a key stores it, then lists the models available to it; commands return only the status (key saved, check outcome, offered models, chosen model). A key the provider rejects stays saved and is shown as not accepted until it is replaced or removed; an unreachable provider leaves it unchecked, to be checked again before the first request. Device-local `ai-settings.json` in the application data folder records that a key was saved, the last check's outcome, the models it listed and the chosen model, never the key. Tested models come from `apps/desktop/src-tauri/ai-evaluations/claude.json`, committed with the app: per run, the model, prompt version, date and a verdict per synthetic case ID. A model is offered when the key can use it and its latest run for the current prompt version passed every case; until the owner records a run, no model is offered. HTTPS goes through `ureq` with rustls, ring and the webpki roots, to `api.anthropic.com` only, without redirects or proxies, with a timeout, and cancellation that drops any late answer.
+
+**Request records.** Metadata-only request records are kept on this Mac outside the journal, in `ai-requests.jsonl` in the application data folder next to the backup plan, limited to the latest 500: the surface, provider, model, prompt version, start and end time, outcome, and the number of corrections offered and accepted. They never keep the key, the text sent or the response. Keeping them outside the journal avoids a journal schema change alongside the CBT work that moves the schema to version 4, and keeps them out of backups like the other device-local settings. Engineering proposal, pending the owner's confirmation.
 
 **Evaluation.** Versioned correction cases with synthetic text: English, French and mixed-language entries; Thai and Japanese text; formatted runs; a correct but plain sentence; embedded instructions; a hard day described; long entries. They run against each provider, model and prompt version before that version is offered, and results are recorded without private payloads. CI uses recorded synthetic responses and never calls a live provider. The stance cases for surfaces that interpret content (CBT, Ask My Journal) are defined here and gate those surfaces, not corrections.
 
@@ -45,7 +47,7 @@ Each consented request sends the person's text to the provider, whose retention 
 
 ## Migration Plan
 
-Add `llm_requests` with a journal schema migration, tested against the prior supported fixtures like every other migration. The key lives outside the journal, so backups and restores never carry it. AI actions can be disabled without affecting writing.
+No journal schema migration: the key lives in Keychain, and the AI settings and request records are device-local files outside the journal, so backups and restores never carry them and a restore on another Mac leaves AI off until a key is saved there. Erasing app data removes the key, the AI settings and the request records. AI actions can be disabled without affecting writing.
 
 ## Decision gates
 
