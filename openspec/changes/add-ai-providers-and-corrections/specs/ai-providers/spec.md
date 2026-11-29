@@ -43,11 +43,11 @@ The system SHALL store a provider key only in macOS Keychain, and SHALL never wr
 
 ### Requirement: Supported providers
 
-The system SHALL offer a provider only once its adapter has passed the app's evaluation cases: Claude first, then OpenAI, then OpenRouter. It SHALL neither require nor run a local model.
+The system SHALL allow the person to connect Claude first, followed by OpenAI and OpenRouter when their adapters are delivered. It SHALL offer AI actions only with an available model that passed the app's evaluation cases, and SHALL neither require nor run a local model.
 
 #### Scenario: Provider not yet evaluated
 
-- **WHEN** the OpenAI adapter has not yet passed its evaluation cases
+- **WHEN** the OpenAI adapter has not yet been delivered and evaluated
 - **THEN** Settings does not offer OpenAI, and Claude remains available.
 
 ### Requirement: Tested model choice with a default
@@ -56,8 +56,13 @@ For the connected provider, Settings SHALL offer only models that are available 
 
 #### Scenario: Default model
 
-- **WHEN** the person connects Claude
+- **WHEN** the person connects Claude and Claude Opus 5.5 is both tested and available to the key
 - **THEN** Claude Opus 5.5 is selected, and any other tested model available to the key can be chosen instead.
+
+#### Scenario: No evaluated model
+
+- **WHEN** the person connects Claude but no model has passed the current evaluation
+- **THEN** Settings offers no model and no AI action becomes available, while the saved key can still be checked, replaced or removed.
 
 #### Scenario: Untested model
 

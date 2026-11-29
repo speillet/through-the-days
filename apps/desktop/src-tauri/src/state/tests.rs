@@ -2294,8 +2294,8 @@ fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
     for write in [write_notes as fn(&Journal), add_milestone] {
         let fixture = Fixture::new();
         let app = ready_with_backups(&fixture);
-        app.lock().backup_now(noon()).unwrap();
-        let without_them = app.lock().list_backups().unwrap().remove(0);
+        app.backup_now(noon).unwrap();
+        let without_them = app.list_backups().unwrap().remove(0);
         write(app.lock().journal().unwrap());
         let before = written(app.lock().journal().unwrap());
         assert!(app.lock().list_entries().unwrap().is_empty());
@@ -2328,7 +2328,7 @@ fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
         );
 
         // The safety backup, listed first, holds the notes or the milestone the restore replaced.
-        let safety = app.lock().list_backups().unwrap().remove(0);
+        let safety = app.list_backups().unwrap().remove(0);
         assert_eq!(safety.created_at, restored_at.timestamp());
         let check = TempDir::new().unwrap();
         let mut replaced = Journal::open(&check.path().join("check.sqlite")).unwrap();

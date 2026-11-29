@@ -1,0 +1,6 @@
+{
+  "provider": "claude",
+  "surface": "writingCorrections",
+  "description": "Results of the correction evaluation per Claude model and prompt version: one verdict per synthetic case ID, never any text. The app offers a model only when its latest run for the current prompt version passed every case. No run has been recorded yet, so no model is offered.",
+  "runs": []
+}

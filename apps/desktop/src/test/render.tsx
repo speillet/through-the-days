@@ -4,6 +4,7 @@ import { render, type RenderOptions } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { ApiProvider, type JournalApi } from '../api/client';
 import { createMemoryApi, createMemoryStorage, type MemoryApiOptions } from '../api/memory';
+import { AiProvider } from '../state/ai';
 import { BackupProvider } from '../state/backup';
 import { TodayProvider } from '../state/clock';
 import { FocusModeProvider } from '../state/focus';
@@ -56,7 +57,9 @@ export function renderWithProviders(ui: ReactElement, options: ProviderRenderOpt
             <PreferencesProvider>
               <TodayProvider>
                 <BackupProvider>
-                  <FocusModeProvider>{children}</FocusModeProvider>
+                  <AiProvider>
+                    <FocusModeProvider>{children}</FocusModeProvider>
+                  </AiProvider>
                 </BackupProvider>
               </TodayProvider>
             </PreferencesProvider>

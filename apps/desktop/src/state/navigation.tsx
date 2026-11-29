@@ -19,7 +19,7 @@ export type View =
   'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path';
 
 export type SettingsSection =
-  'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'privacy' | 'erase';
+  'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'ai' | 'privacy' | 'erase';
 
 export interface NavigateOptions {
   /** With the settings view: scroll to and focus this section's heading. */

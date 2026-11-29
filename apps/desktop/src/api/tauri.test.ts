@@ -90,6 +90,12 @@ describe('native journal commands', () => {
         { passphrase: null, remember: true },
       ],
       ['eraseAppData', () => api.eraseAppData('ERASE'), 'erase_app_data', { confirmation: 'ERASE' }],
+      ['aiStatus', () => api.aiStatus(), 'ai_status', {}],
+      ['saveAiKey', () => api.saveAiKey('synthetic-test-key-0001'), 'save_ai_key', { key: 'synthetic-test-key-0001' }],
+      ['checkAiKey', () => api.checkAiKey(), 'check_ai_key', {}],
+      ['removeAiKey', () => api.removeAiKey(), 'remove_ai_key', {}],
+      ['selectAiModel', () => api.selectAiModel('claude-opus-5-5'), 'select_ai_model', { model: 'claude-opus-5-5' }],
+      ['cancelAiRequest', () => api.cancelAiRequest(), 'cancel_ai_request', {}],
       ['confirmExit', () => api.confirmExit(), 'confirm_exit', {}],
       ['cancelExit', () => api.cancelExit(), 'cancel_exit', {}],
       [

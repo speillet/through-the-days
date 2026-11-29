@@ -4,8 +4,10 @@
 //! filesystem paths or SQL. The journal itself is `journal-core`; this crate adds the
 //! application data folder, a single running copy of the installed app, startup and migration,
 //! the backup folder and passphrase (native dialogs and Keychain), restore, erasure, the native
-//! appearance, metadata-only diagnostics and a quit that waits for pending saves.
+//! appearance, metadata-only diagnostics, a quit that waits for pending saves, and optional AI
+//! assistance through a provider the person connects with their own key.
 
+mod ai;
 mod appearance;
 mod commands;
 mod diagnostics;
@@ -66,6 +68,12 @@ pub fn run() {
             commands::restore_backup,
             commands::migrate_journal,
             commands::erase_app_data,
+            commands::ai_status,
+            commands::save_ai_key,
+            commands::check_ai_key,
+            commands::remove_ai_key,
+            commands::select_ai_model,
+            commands::cancel_ai_request,
             commands::confirm_exit,
             commands::cancel_exit,
         ]);
@@ -100,9 +108,13 @@ fn setup(app: &mut App) -> Result<(), Box<dyn Error>> {
         diagnostics::record("resolve data folder", "storage");
         return Err("The application data folder could not be determined.".into());
     };
+    app.manage(ai::Ai::for_platform(
+        &data_dir,
+        keychain::platform_store(keychain::CLAUDE_KEY),
+    ));
     app.manage(state::AppState::new(
         paths::DataPaths::new(data_dir),
-        keychain::platform_store(),
+        keychain::platform_store(keychain::BACKUP_PASSPHRASE),
     ));
     let handle = app.handle().clone();
     let (locked, wait_until_locked) = mpsc::channel();

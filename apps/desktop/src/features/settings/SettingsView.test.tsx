@@ -42,6 +42,7 @@ describe('Settings', () => {
       'Time zone',
       'Gentle view',
       'Backups',
+      'AI assistance',
       'Privacy',
       'Erase app data',
     ]);
