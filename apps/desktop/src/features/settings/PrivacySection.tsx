@@ -49,6 +49,7 @@ export function PrivacySection() {
         <h3 className="backup-group__title">Offline and private</h3>
         <p className="settings-text">
           The app works offline. It has no account, sends no analytics, and never uploads your writing or your backups.
+          The only exception is writing you choose to send for corrections, after a preview of exactly what will be sent.
         </p>
       </div>
 
@@ -57,6 +58,8 @@ export function PrivacySection() {
         <p className="settings-text">
           AI assistance is off unless you save an API key for a provider. The key stays in macOS Keychain on this Mac and
           is never saved in the journal or backups. Saving it sends one check to the provider, with no journal content.
+          When you ask for spelling and grammar corrections, the app shows the provider, the model and exactly what will
+          be sent, and sends it only if you agree. The provider’s own retention rules then apply to that text.
         </p>
         <p className="settings-text">
           The app keeps a record of each AI request on this Mac: when it ran, the provider, the model and its outcome,

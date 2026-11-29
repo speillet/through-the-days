@@ -14,7 +14,7 @@
 //! unencrypted live journal (D-004).
 
 use crate::{
-    ai::{Ai, AiStatus},
+    ai::{Ai, AiStatus, CorrectionRequest, CorrectionsResult},
     appearance, diagnostics,
     error::CommandError,
     exit,
@@ -446,6 +446,33 @@ pub async fn remove_ai_key(app: AppHandle) -> Result<AiStatus, CommandError> {
 #[tauri::command]
 pub async fn select_ai_model(app: AppHandle, model: String) -> Result<AiStatus, CommandError> {
     with_ai(app, "select_ai_model", move |ai| ai.select_model(&model)).await
+}
+
+/// Sends one field for corrections, after the person's consent in the send preview. The text
+/// and the answer are never kept; only the request's metadata is recorded.
+#[tauri::command]
+pub async fn request_corrections(
+    app: AppHandle,
+    request: CorrectionRequest,
+) -> Result<CorrectionsResult, CommandError> {
+    with_ai(app, "request_corrections", move |ai| {
+        ai.request_corrections(request, Utc::now())
+    })
+    .await
+}
+
+/// Records how many corrections of a request the person accepted, when the review closes.
+#[tauri::command]
+pub async fn finish_corrections(
+    app: AppHandle,
+    request_id: String,
+    accepted: u32,
+) -> Result<(), CommandError> {
+    with_ai(app, "finish_corrections", move |ai| {
+        ai.finish_corrections(&request_id, accepted);
+        Ok(())
+    })
+    .await
 }
 
 /// Cancels the AI request in progress; its result is never applied.

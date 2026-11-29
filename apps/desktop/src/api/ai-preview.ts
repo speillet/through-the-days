@@ -4,11 +4,12 @@
 //
 // The simulated provider lists three Claude models, of which Opus and Sonnet count as tested
 // unless a test chooses otherwise. A key containing "rejected" is refused; otherwise it is
-// accepted, unless a test makes the provider unreachable. The native app uses the committed
-// evaluation results and the real provider instead (src-tauri/src/ai).
+// accepted, unless a test makes the provider unreachable. Its corrections fix a few common
+// English misspellings, whole words only. The native app uses the committed evaluation results
+// and the real provider instead (src-tauri/src/ai).
 
 import { DEFAULT_AI_MODEL } from '../domain/ai';
-import type { AiModel, AiStatus, KeyCheck } from './types';
+import type { AiModel, AiStatus, CommandError, Correction, CorrectionRequest, KeyCheck } from './types';
 
 export const PREVIEW_AI_STORAGE_KEY = 'ttd-preview-ai-v1';
 
@@ -27,6 +28,37 @@ export interface PreviewAiOptions {
   availableModels?: readonly string[];
   /** Whether the simulated provider answers; defaults to always. */
   reachable?: () => boolean;
+  /**
+   * Answers a correction request instead of the synthetic misspelling list: corrections, or a
+   * command error such as a refusal. A promise that has not settled can be cancelled.
+   */
+  respond?: (request: CorrectionRequest) => Correction[] | CommandError | Promise<Correction[] | CommandError>;
+  /** Longest text, in characters, the simulated model takes; defaults to a million. */
+  contextLimit?: number;
+}
+
+/** The synthetic provider's corrections: common English misspellings, whole words only. */
+const PREVIEW_FIXES: Readonly<Record<string, string>> = {
+  teh: 'the',
+  recieve: 'receive',
+  recieved: 'received',
+  dont: "don't",
+  wich: 'which',
+  alot: 'a lot',
+  definately: 'definitely',
+};
+
+export function previewCorrections(segments: readonly string[]): Correction[] {
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${Object.keys(PREVIEW_FIXES).join('|')})(?![\\p{L}\\p{N}'])`, 'gu');
+  return segments.flatMap((text, segment) =>
+    Array.from(text.matchAll(pattern), (match) => ({
+      segment,
+      start: match.index,
+      end: match.index + match[0].length,
+      original: match[0],
+      replacement: PREVIEW_FIXES[match[0]],
+    })),
+  );
 }
 
 export interface PreviewAiState {

@@ -10,6 +10,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Notice } from '../../components/Notice';
 import { canEditExactly, readableCopy } from './content';
+import { correctionsTransaction, isCurrent, textSegments, type PendingCorrection } from './corrections';
 import { EditorToolbar } from './EditorToolbar';
 import { journalExtensions } from './extensions';
 import './editor.css';
@@ -22,6 +23,16 @@ export interface JournalEditorHandle {
   focus(position?: 'start' | 'end' | 'keep'): void;
   /** Markdown derived from the current document. */
   getMarkdown(): string;
+  /** The writing as plain-text segments, as a correction request sends it. */
+  textSegments(): string[];
+  /** Whether a correction's passage is still exactly as it was when it was requested. */
+  isCurrent(correction: PendingCorrection): boolean;
+  /**
+   * Accepts corrections in one ordinary edit, so autosave, revisions and undo treat it like
+   * typing. Says which were applied: not those whose passage changed, nor any while the writing
+   * is read-only.
+   */
+  applyCorrections(corrections: readonly PendingCorrection[]): boolean[];
 }
 
 interface JournalEditorProps {
@@ -102,8 +113,18 @@ export function JournalEditor({
         view.focus();
       },
       getMarkdown: () => editor?.getMarkdown() ?? '',
+      textSegments: () => (editor ? textSegments(editor.state.doc).map((segment) => segment.text) : []),
+      isCurrent: (correction) => (editor ? isCurrent(editor.state.doc, correction) : false),
+      applyCorrections: (corrections) => {
+        const none = corrections.map(() => false);
+        if (!editor || editor.isDestroyed || !opened.editable) return none;
+        const edit = correctionsTransaction(editor.state, corrections);
+        if (!edit) return none;
+        editor.view.dispatch(edit.transaction);
+        return edit.applied;
+      },
     }),
-    [editor],
+    [editor, opened.editable],
   );
 
   return (

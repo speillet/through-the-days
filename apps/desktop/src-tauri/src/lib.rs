@@ -73,6 +73,8 @@ pub fn run() {
             commands::check_ai_key,
             commands::remove_ai_key,
             commands::select_ai_model,
+            commands::request_corrections,
+            commands::finish_corrections,
             commands::cancel_ai_request,
             commands::confirm_exit,
             commands::cancel_exit,

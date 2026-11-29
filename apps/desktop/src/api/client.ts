@@ -5,6 +5,8 @@
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 import type {
   AiStatus,
+  CorrectionRequest,
+  CorrectionsResult,
   BackupRecord,
   BackupStatus,
   CommandError,
@@ -113,6 +115,14 @@ export interface JournalApi {
   removeAiKey(): Promise<AiStatus>;
   /** Chooses one of the offered tested models (aiModel otherwise). */
   selectAiModel(model: string): Promise<AiStatus>;
+  /**
+   * Sends one field for spelling, grammar and punctuation corrections, once the person consented
+   * to exactly this request. Nothing is applied: the corrections come back for review. Rejected
+   * with aiNotReady unless the key and the model the preview named are ready.
+   */
+  requestCorrections(request: CorrectionRequest): Promise<CorrectionsResult>;
+  /** Records how many corrections the person accepted when the review closes. */
+  finishCorrections(requestId: string, accepted: number): Promise<void>;
   /** Cancels the AI request in progress; its result is never applied. */
   cancelAiRequest(): Promise<void>;
   /** Subscribes to native quit requests; returns a synchronous unsubscribe. */
@@ -159,6 +169,16 @@ const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   'aiKeychain',
   'aiModel',
   'aiNoKey',
+  'aiNotReady',
+  'aiUnavailable',
+  'aiKeyRejected',
+  'aiRequestFailed',
+  'aiRefused',
+  'aiInvalidOutput',
+  'aiCancelled',
+  'aiTimedOut',
+  'aiModelUnavailable',
+  'aiTooLong',
   'unknown',
 ]);
 

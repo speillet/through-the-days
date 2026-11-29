@@ -6,6 +6,7 @@ import { listen } from '@tauri-apps/api/event';
 import { isCommandError, toCommandError, type JournalApi } from './client';
 import type {
   AiStatus,
+  CorrectionsResult,
   BackupRecord,
   BackupStatus,
   CommandError,
@@ -100,6 +101,10 @@ export function createTauriApi(): JournalApi {
     checkAiKey: () => call<AiStatus>('check_ai_key'),
     removeAiKey: () => call<AiStatus>('remove_ai_key'),
     selectAiModel: (model) => call<AiStatus>('select_ai_model', { model }),
+    requestCorrections: (request) => call<CorrectionsResult>('request_corrections', { request }),
+    finishCorrections: async (requestId, accepted) => {
+      await call<null>('finish_corrections', { requestId, accepted });
+    },
     cancelAiRequest: async () => {
       await call<null>('cancel_ai_request');
     },

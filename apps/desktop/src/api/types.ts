@@ -122,6 +122,16 @@ export type ErrorCode =
   | 'aiKeychain'
   | 'aiModel'
   | 'aiNoKey'
+  | 'aiNotReady'
+  | 'aiUnavailable'
+  | 'aiKeyRejected'
+  | 'aiRequestFailed'
+  | 'aiRefused'
+  | 'aiInvalidOutput'
+  | 'aiCancelled'
+  | 'aiTimedOut'
+  | 'aiModelUnavailable'
+  | 'aiTooLong'
   | 'unknown';
 
 /** Every rejected command resolves to this shape with an English message. */
@@ -308,4 +318,34 @@ export interface AiStatus {
   modelUnavailable: boolean;
   /** AI actions can be offered: a key that was not rejected and a tested model chosen. */
   ready: boolean;
+}
+
+/** Where a correction request comes from. Weekly Review notes and worksheet answers come later. */
+export type CorrectionSurface = 'todayWriting';
+
+/** One field's plain text, consented to in the send preview, for spelling and grammar corrections. */
+export interface CorrectionRequest {
+  surface: CorrectionSurface;
+  /** The model the preview named. */
+  model: string;
+  /** One segment per paragraph, heading, list item or quote line, exactly as previewed. */
+  segments: string[];
+}
+
+/**
+ * A checked correction. Offsets count UTF-16 code units in the segment as it was sent, so
+ * original is exactly segments[segment].slice(start, end).
+ */
+export interface Correction {
+  segment: number;
+  start: number;
+  end: number;
+  original: string;
+  replacement: string;
+}
+
+export interface CorrectionsResult {
+  /** Passed back with the number accepted once the review closes; empty when nothing was sent. */
+  requestId: string;
+  corrections: Correction[];
 }

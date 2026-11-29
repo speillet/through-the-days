@@ -15,6 +15,7 @@ const RESPONSE_LIMIT: u64 = 4 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
     Get,
+    Post,
 }
 
 /// One request to the provider's API host.
@@ -26,6 +27,8 @@ pub struct Request {
     pub headers: Vec<(&'static str, String)>,
     /// The header that carries the key, and the key.
     pub key: (&'static str, Zeroizing<String>),
+    /// A JSON body. It holds the person's text for a correction request, so it is wiped once sent.
+    pub body: Option<Zeroizing<Vec<u8>>>,
     pub timeout: Duration,
 }
 
@@ -90,6 +93,20 @@ impl Transport for Https {
                 }
                 builder.call()
             }
+            Method::Post => {
+                let mut builder = self
+                    .agent
+                    .post(&url)
+                    .config()
+                    .timeout_global(timeout)
+                    .build();
+                builder = builder.header(request.key.0, request.key.1.as_str());
+                for (name, value) in &request.headers {
+                    builder = builder.header(*name, value.as_str());
+                }
+                let body: &[u8] = request.body.as_deref().map_or(&[], Vec::as_slice);
+                builder.send(body)
+            }
         };
         let mut response = result.map_err(failure)?;
         let status = response.status().as_u16();
@@ -127,6 +144,7 @@ pub mod fake {
         pub headers: Vec<(String, String)>,
         pub key_header: String,
         pub key: String,
+        pub body: Option<String>,
     }
 
     #[derive(Default)]
@@ -203,6 +221,10 @@ pub mod fake {
                     .collect(),
                 key_header: request.key.0.to_owned(),
                 key: request.key.1.to_string(),
+                body: request
+                    .body
+                    .as_ref()
+                    .map(|body| String::from_utf8_lossy(body).into_owned()),
             });
             script.waiting += 1;
             self.script.1.notify_all();
