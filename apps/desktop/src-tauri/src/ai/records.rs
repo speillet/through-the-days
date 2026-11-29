@@ -50,9 +50,6 @@ pub struct Record {
     pub surface: Surface,
     pub provider: String,
     pub model: Option<String>,
-    /// The model that answered, when a server-side fallback replaced the requested one.
-    #[serde(default)]
-    pub served_model: Option<String>,
     pub prompt_version: Option<String>,
     /// Unix seconds.
     pub started_at: i64,

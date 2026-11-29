@@ -85,6 +85,11 @@ The system SHALL show each correction with its original and corrected text, let 
 - **WHEN** the request fails, times out, is refused or returns invalid corrections
 - **THEN** the person sees why in English, the text is unchanged, and writing continues.
 
+#### Scenario: Provider refuses
+
+- **WHEN** the chosen model refuses the request
+- **THEN** the refusal is reported in English, the text is unchanged and no fallback to another model is requested or attempted (D-021).
+
 ### Requirement: Corrected text stays the person's own
 
 Accepted corrections SHALL leave the text authored by the person, with no AI mark, and only the request's technical metadata SHALL be kept.

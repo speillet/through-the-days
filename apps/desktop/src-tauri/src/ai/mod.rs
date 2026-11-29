@@ -351,23 +351,18 @@ impl Ai {
             Outcome::TimedOut => Err(records::Outcome::TimedOut),
             Outcome::Cancelled => Err(records::Outcome::Cancelled),
         };
-        let (outcome, offered, served) = match &result {
-            Ok(answer) => (
+        let (outcome, offered) = match &result {
+            Ok(corrections) => (
                 records::Outcome::Completed,
-                Some(u32::try_from(answer.corrections.len()).unwrap_or(u32::MAX)),
-                answer
-                    .model
-                    .clone()
-                    .filter(|served| *served != request.model),
+                Some(u32::try_from(corrections.len()).unwrap_or(u32::MAX)),
             ),
-            Err(outcome) => (*outcome, None, None),
+            Err(outcome) => (*outcome, None),
         };
         self.record(Record {
             id: Some(id.clone()),
             surface: Surface::TodayWriting,
             provider: PROVIDER.to_owned(),
             model: Some(request.model.clone()),
-            served_model: served,
             prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
@@ -383,9 +378,9 @@ impl Ai {
             }
         }
         match result {
-            Ok(answer) => Ok(CorrectionsResult {
+            Ok(corrections) => Ok(CorrectionsResult {
                 request_id: id,
-                corrections: answer.corrections,
+                corrections,
             }),
             Err(outcome) => Err(match outcome {
                 records::Outcome::KeyRejected => CommandError::ai_key_rejected(),
@@ -481,7 +476,6 @@ impl Ai {
             surface: Surface::KeyCheck,
             provider: PROVIDER.to_owned(),
             model: None,
-            served_model: None,
             prompt_version: None,
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),

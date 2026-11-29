@@ -460,7 +460,6 @@ fn request_records_hold_metadata_only() {
             surface: Surface::KeyCheck,
             provider: "claude".into(),
             model: None,
-            served_model: None,
             prompt_version: None,
             started_at: now().timestamp(),
             ended_at: records[0].ended_at,
@@ -485,7 +484,6 @@ fn only_the_latest_request_records_are_kept() {
                 surface: Surface::KeyCheck,
                 provider: "claude".into(),
                 model: None,
-                served_model: None,
                 prompt_version: None,
                 started_at: second,
                 ended_at: second,
@@ -934,16 +932,29 @@ fn a_cancelled_correction_request_returns_nothing() {
 }
 
 #[test]
-fn a_fallback_model_is_recorded() {
+fn a_refusal_is_reported_and_never_retried_on_another_model() {
     let fixture = Fixture::new();
     let ai = connected(&fixture);
-    let body = json!({"model": "claude-opus-5", "stop_reason": "end_turn", "content": [
-        {"type": "fallback", "from": {"model": OPUS}, "to": {"model": "claude-opus-5"}},
-        {"type": "text", "text": TWO_FIXES}]});
-    fixture.transport.answer(200, &body.to_string());
-    ai.request_corrections(correction_request(OPUS), now())
-        .unwrap();
-    let record = fixture.records().pop().unwrap();
-    assert_eq!(record.model.as_deref(), Some(OPUS));
-    assert_eq!(record.served_model.as_deref(), Some("claude-opus-5"));
+    fixture.transport.answer(200, &answer("refusal", ""));
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    assert_eq!(
+        ai.request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiRefused"
+    );
+    let sent = posts(&fixture);
+    assert_eq!(sent.len(), 1);
+    assert!(
+        !sent[0]
+            .headers
+            .iter()
+            .any(|(name, _)| name == "anthropic-beta")
+    );
+    let body: serde_json::Value = serde_json::from_str(sent[0].body.as_deref().unwrap()).unwrap();
+    assert!(body.get("fallbacks").is_none());
+    assert_eq!(body["model"], OPUS);
+    assert_eq!(fixture.records().pop().unwrap().outcome, Outcome::Refused);
 }

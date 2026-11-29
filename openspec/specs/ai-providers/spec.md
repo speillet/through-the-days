@@ -4,7 +4,7 @@
 
 Let the person connect an AI provider with their own API key and choose a tested model, without making any journal feature depend on it.
 
-Sources: D-018 and D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §18.5. Verified scope: Claude connection and Settings, using synthetic providers and an in-memory secret store. No live model evaluation is recorded, so the native app offers no model or correction action. Correction requests and further providers remain in add-ai-providers-and-corrections.
+Sources: D-018 and D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §18.5. Verified scope: Claude connection and the gated native request boundary, using synthetic providers and an in-memory secret store. No live model evaluation is recorded, so the native app offers no model or correction action. Further providers and live evaluation remain in add-ai-providers-and-corrections.
 
 ## Requirements
 
@@ -88,9 +88,14 @@ When the person saves a key, the system SHALL check it without journal content a
 - **WHEN** the check cannot reach the provider
 - **THEN** Settings says the key could not be checked yet and offers Check again.
 
+#### Scenario: First correction request of a session
+
+- **WHEN** the person consents to the first correction request after opening the app
+- **THEN** the saved key and model availability are checked again without journal content, and a rejected key, unavailable model or failed check stops the correction request.
+
 ### Requirement: Requests only to the chosen provider
 
-The system SHALL send provider requests only from the native app over HTTPS to the chosen provider's API host, never from the interface, and SHALL let the person cancel an in-progress check without changing journal content.
+The system SHALL send provider requests only from the native app over HTTPS to the chosen provider's API host, never from the interface, and SHALL let the person cancel an in-progress request without changing journal content.
 
 #### Scenario: Interface reaching a provider
 
@@ -101,3 +106,22 @@ The system SHALL send provider requests only from the native app over HTTPS to t
 
 - **WHEN** the person cancels a key check in progress
 - **THEN** its late answer is discarded and journal content is unchanged.
+
+#### Scenario: Cancelled correction request
+
+- **WHEN** the person cancels a correction request in progress
+- **THEN** no result is applied and a late answer is discarded.
+
+### Requirement: Device-local technical request records
+
+The system SHALL keep only technical request metadata outside the journal on this Mac, neither back it up nor restore it, retain at most the latest 500 request records, and remove the records when app data is erased.
+
+#### Scenario: Correction request recorded
+
+- **WHEN** a correction request completes, fails or is refused
+- **THEN** its record contains its surface, provider, model, prompt version, times, outcome and correction counts, without the key, journal text or provider answer.
+
+#### Scenario: Backup and erasure
+
+- **WHEN** the person backs up the journal and later erases app data
+- **THEN** the backup contains no request records and app data erasure removes the local records.

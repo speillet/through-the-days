@@ -22,7 +22,7 @@
 )]
 
 use super::{
-    corrections::{self, Answer, Correction, Failure},
+    corrections::{self, Correction, Failure},
     evaluations::{CORRECTION_CASES, CORRECTIONS_PROMPT_VERSION, Case, Cases},
 };
 
@@ -49,11 +49,11 @@ fn corrected(segments: &[String], corrections: &[Correction]) -> Vec<String> {
 }
 
 /// Whether an answer passes `case`: valid, and every corrected segment one of the expected texts.
-pub fn verdict(case: &Case, answer: &Result<Answer, Failure>) -> Result<(), String> {
-    let answer = answer
+pub fn verdict(case: &Case, answer: &Result<Vec<Correction>, Failure>) -> Result<(), String> {
+    let corrections = answer
         .as_ref()
         .map_err(|failure| format!("no usable answer ({failure:?})"))?;
-    let texts = corrected(&case.segments, &answer.corrections);
+    let texts = corrected(&case.segments, corrections);
     for (index, (text, expected)) in texts.iter().zip(&case.expected).enumerate() {
         if !expected.contains(text) {
             return Err(format!("segment {} does not match", index + 1));

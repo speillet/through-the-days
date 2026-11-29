@@ -101,3 +101,17 @@ The system SHALL send AI requests only from the native app, over HTTPS, to the c
 
 - **WHEN** the person cancels a request that is in progress
 - **THEN** no result is applied, and the text and answers stay as they were.
+
+### Requirement: Device-local technical request records
+
+The system SHALL keep only technical request metadata outside the journal on this Mac, neither back it up nor restore it, retain at most the latest 500 request records, and remove the records when app data is erased (D-021).
+
+#### Scenario: Correction request recorded
+
+- **WHEN** a correction request completes, fails or is refused
+- **THEN** its record contains its surface, provider, model, prompt version, times, outcome and correction counts, without the key, journal text or provider answer.
+
+#### Scenario: Backup and erasure
+
+- **WHEN** the person backs up the journal and later erases app data
+- **THEN** the backup contains no request records and app data erasure removes the local records.

@@ -5,7 +5,9 @@
 //! data. Claude answers with structured output: a list of corrections, each naming a segment,
 //! the start of the exact original passage, the passage and its replacement. The app checks
 //! every correction again before the person sees it, and rejects the whole answer when one is
-//! wrong, so nothing that was not checked is ever offered.
+//! wrong, so nothing that was not checked is ever offered. A refusal is reported as refused and
+//! never retried on another model (D-021): the request asks for no server-side fallback, so only
+//! the tested model the person chose produces corrections.
 
 use super::{
     claude::{API_VERSION, KEY_HEADER},
@@ -23,8 +25,6 @@ pub const PROMPT_VERSION: &str = "corrections-1";
 const MAX_TOKENS: u32 = 16_000;
 /// How long a correction request may take before it is reported as timed out.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
-/// Opts into Claude's server-side refusal fallback.
-const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// Longest original passage a correction may replace, in characters.
 const MAX_ORIGINAL_CHARS: usize = 60;
 /// Most words a correction may add or remove.
@@ -102,8 +102,7 @@ pub fn request_body(model: &str, segments: &[String]) -> Zeroizing<Vec<u8>> {
         "output_config": {
             "effort": "low",
             "format": {"type": "json_schema", "schema": output_schema()}
-        },
-        "fallbacks": "default"
+        }
     });
     Zeroizing::new(body.to_string().into_bytes())
 }
@@ -115,7 +114,6 @@ pub fn request(key: &Zeroizing<String>, body: Zeroizing<Vec<u8>>) -> Request {
         path: "/v1/messages".to_owned(),
         headers: vec![
             ("anthropic-version", API_VERSION.to_owned()),
-            ("anthropic-beta", FALLBACK_BETA.to_owned()),
             ("content-type", "application/json".to_owned()),
         ],
         key: (KEY_HEADER, key.clone()),
@@ -146,24 +144,14 @@ pub enum Failure {
     RequestFailed,
     /// Overloaded, rate-limited or failing on the provider's side.
     Unavailable,
-    /// Claude declined the request (`stop_reason: refusal`).
+    /// Claude declined the request (`stop_reason: refusal`); it is never retried on another model.
     Refused,
     /// The answer was cut off, malformed, or held a correction the app could not check.
     InvalidOutput,
 }
 
-/// What Claude answered: the checked corrections and the model that served them, which differs
-/// from the requested one after a server-side fallback.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Answer {
-    pub corrections: Vec<Correction>,
-    pub model: Option<String>,
-}
-
 #[derive(Deserialize)]
 struct Message {
-    #[serde(default)]
-    model: Option<String>,
     #[serde(default)]
     stop_reason: Option<String>,
     #[serde(default)]
@@ -195,7 +183,7 @@ struct ProposedCorrection {
 
 /// Reads the response to a correction request for `segments`: the HTTP status, then the stop
 /// reason, then the structured output, every correction checked against the text sent.
-pub fn read(response: &Response, segments: &[String]) -> Result<Answer, Failure> {
+pub fn read(response: &Response, segments: &[String]) -> Result<Vec<Correction>, Failure> {
     match response.status {
         200 => {}
         401 | 403 => return Err(Failure::KeyRejected),
@@ -209,23 +197,14 @@ pub fn read(response: &Response, segments: &[String]) -> Result<Answer, Failure>
         Some("refusal") => return Err(Failure::Refused),
         _ => return Err(Failure::InvalidOutput),
     }
-    // After a fallback, only what follows the last handoff is the served model's answer.
-    let served = message
+    let text: String = message
         .content
-        .iter()
-        .rposition(|block| block.kind == "fallback")
-        .map_or(0, |index| index + 1);
-    let text: String = message.content[served..]
         .iter()
         .filter(|block| block.kind == "text")
         .filter_map(|block| block.text.as_deref())
         .collect();
     let proposed: Proposed = serde_json::from_str(&text).map_err(|_| Failure::InvalidOutput)?;
-    let corrections = check(proposed.corrections, segments).ok_or(Failure::InvalidOutput)?;
-    Ok(Answer {
-        corrections,
-        model: message.model,
-    })
+    check(proposed.corrections, segments).ok_or(Failure::InvalidOutput)
 }
 
 /// Checks every proposed correction against the text sent, or rejects them all.
@@ -354,7 +333,7 @@ mod tests {
         }
     }
 
-    fn read_output(output: &str, texts: &[&str]) -> Result<Answer, Failure> {
+    fn read_output(output: &str, texts: &[&str]) -> Result<Vec<Correction>, Failure> {
         read(&answered(output), &segments(texts))
     }
 
@@ -364,7 +343,8 @@ mod tests {
         let value: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(value["model"], "claude-opus-5-5");
         assert_eq!(value["max_tokens"], 16_000);
-        assert_eq!(value["fallbacks"], "default");
+        // A refusal is never retried on another model (D-021).
+        assert!(value.get("fallbacks").is_none());
         assert_eq!(value["output_config"]["effort"], "low");
         assert_eq!(value["output_config"]["format"]["type"], "json_schema");
         assert!(value.get("thinking").is_none());
@@ -390,10 +370,6 @@ mod tests {
             request.headers,
             vec![
                 ("anthropic-version", "2026-10-21".to_owned()),
-                (
-                    "anthropic-beta",
-                    "server-side-fallback-2026-07-01".to_owned()
-                ),
                 ("content-type", "application/json".to_owned()),
             ]
         );
@@ -434,10 +410,9 @@ mod tests {
             {"segment": 1, "start": 12, "original": "allé", "replacement": "allés"},
             {"segment": 2, "start": 5, "original": "面白かた", "replacement": "面白かった"}
         ]}"#;
-        let answer = read_output(output, &texts).unwrap();
-        assert_eq!(answer.model.as_deref(), Some("claude-opus-5-5"));
+        let corrections = read_output(output, &texts).unwrap();
         assert_eq!(
-            answer.corrections,
+            corrections,
             vec![
                 Correction {
                     segment: 0,
@@ -461,11 +436,11 @@ mod tests {
     fn an_offset_that_is_off_is_tolerated_only_for_a_unique_passage() {
         let texts = ["I saw teh cat and teh dog.", "I recieved it."];
         let unique = r#"{"corrections": [{"segment": 2, "start": 0, "original": "recieved", "replacement": "received"}]}"#;
-        assert_eq!(read_output(unique, &texts).unwrap().corrections[0].start, 2);
+        assert_eq!(read_output(unique, &texts).unwrap()[0].start, 2);
         let ambiguous = r#"{"corrections": [{"segment": 1, "start": 0, "original": "teh", "replacement": "the"}]}"#;
         assert_eq!(read_output(ambiguous, &texts), Err(Failure::InvalidOutput));
         let exact = r#"{"corrections": [{"segment": 1, "start": 18, "original": "teh", "replacement": "the"}]}"#;
-        assert_eq!(read_output(exact, &texts).unwrap().corrections[0].start, 18);
+        assert_eq!(read_output(exact, &texts).unwrap()[0].start, 18);
     }
 
     #[test]
@@ -495,12 +470,7 @@ mod tests {
     #[test]
     fn corrections_that_change_nothing_are_dropped() {
         let output = r#"{"corrections": [{"segment": 1, "start": 0, "original": "Fine", "replacement": "Fine"}]}"#;
-        assert!(
-            read_output(output, &["Fine day."])
-                .unwrap()
-                .corrections
-                .is_empty()
-        );
+        assert!(read_output(output, &["Fine day."]).unwrap().is_empty());
     }
 
     #[test]
@@ -520,28 +490,6 @@ mod tests {
         assert_eq!(with("refusal"), Err(Failure::Refused));
         assert_eq!(with("max_tokens"), Err(Failure::InvalidOutput));
         assert!(with("end_turn").is_ok());
-    }
-
-    #[test]
-    fn a_fallback_answer_is_read_after_the_handoff() {
-        let body = json!({
-            "model": "claude-opus-5", "stop_reason": "end_turn",
-            "content": [
-                {"type": "text", "text": "{\"corr"},
-                {"type": "fallback", "from": {"model": "claude-opus-5-5"}, "to": {"model": "claude-opus-5"}},
-                {"type": "text", "text": "{\"corrections\": [{\"segment\": 1, \"start\": 2, \"original\": \"recieved\", \"replacement\": \"received\"}]}"}
-            ]
-        });
-        let answer = read(
-            &Response {
-                status: 200,
-                body: body.to_string().into_bytes(),
-            },
-            &segments(&["I recieved it."]),
-        )
-        .unwrap();
-        assert_eq!(answer.model.as_deref(), Some("claude-opus-5"));
-        assert_eq!(answer.corrections.len(), 1);
     }
 
     #[test]
