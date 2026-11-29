@@ -18,7 +18,7 @@ pub const API_VERSION: &str = "2026-10-21";
 /// The model preselected when it is tested and available to the key (D-018).
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
 /// The header that carries the API key.
-const KEY_HEADER: &str = "x-api-key";
+pub const KEY_HEADER: &str = "x-api-key";
 /// How long a key check may take.
 pub const CHECK_TIMEOUT: Duration = Duration::from_secs(20);
 /// Models listed per page, the API's maximum.
@@ -52,6 +52,7 @@ pub fn models_request(key: &Zeroizing<String>, after: Option<&str>) -> Request {
         path,
         headers: vec![("anthropic-version", API_VERSION.to_owned())],
         key: (KEY_HEADER, key.clone()),
+        body: None,
         timeout: CHECK_TIMEOUT,
     }
 }

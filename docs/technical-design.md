@@ -393,7 +393,7 @@ interface CbtSession {
 | `get_goal_snapshot` | Compute counters based on date convention | Explicit units and time zone |
 | `start_cbt_session` / `save_cbt_step` | Persist guided CBT worksheets | Must work without LLM |
 | `suggest_cbt_next_step` | Optional LLM support | Consent, schema validation, no automatic changes |
-| `request_corrections` | Requested spelling, grammar and punctuation corrections for one field | Per-request consent, validated corrections, nothing applied until accepted (D-019) |
+| `request_corrections` / `finish_corrections` | Requested spelling, grammar and punctuation corrections for one field, and the number accepted | Per-request consent, validated corrections, nothing applied until accepted (D-019) |
 | `save_ai_key` / `check_ai_key` / `remove_ai_key` / `select_ai_model` / `ai_status` / `cancel_ai_request` | Provider key in Keychain, key check, tested model choice | Key never returned to the renderer, logged or backed up (D-018) |
 
 Milestone 1 delivers the journal commands defined in `apps/desktop/src/api/types.ts` and `apps/desktop/src-tauri/src/commands.rs`: entries (`entries_on`, `save_entry`, `list_entries`), trash, preferences, backups, restore, protected migration, startup retry and erasure. The reading branch adds search_entries, reading_report, weekly review/notes/summary commands and milestone list/save/delete commands. Shared Rust queries provide timeline ranges and metric denominators, replacing the conceptual get_timeline name. Schema 3 persists weekly notes and private milestones with protected migration and encrypted backup/restore validation. Literal-token FTS5 search is rebuilt in memory from active saved entries. Other conceptual commands belong to later milestones.

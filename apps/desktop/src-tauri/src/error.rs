@@ -102,6 +102,78 @@ impl CommandError {
         Self::shell("aiNoKey", "Save an API key in Settings first.")
     }
 
+    /// A correction request while no key and tested model are ready, or for another model than
+    /// the chosen one.
+    pub fn ai_not_ready() -> Self {
+        Self::shell(
+            "aiNotReady",
+            "AI assistance is not ready. Check the provider and model in Settings; nothing was sent.",
+        )
+    }
+
+    pub fn ai_unavailable() -> Self {
+        Self::shell(
+            "aiUnavailable",
+            "Claude could not be reached. Check your connection and try again; your text is unchanged.",
+        )
+    }
+
+    pub fn ai_key_rejected() -> Self {
+        Self::shell(
+            "aiKeyRejected",
+            "Claude did not accept the saved API key. Replace it in Settings; your text is unchanged.",
+        )
+    }
+
+    pub fn ai_request_failed() -> Self {
+        Self::shell(
+            "aiRequestFailed",
+            "Claude could not process this request. Your text is unchanged.",
+        )
+    }
+
+    pub fn ai_refused() -> Self {
+        Self::shell(
+            "aiRefused",
+            "Claude declined this request. Your text is unchanged.",
+        )
+    }
+
+    pub fn ai_invalid_output() -> Self {
+        Self::shell(
+            "aiInvalidOutput",
+            "Claude's answer could not be checked, so no correction is shown. Your text is unchanged.",
+        )
+    }
+
+    pub fn ai_cancelled() -> Self {
+        Self::shell(
+            "aiCancelled",
+            "The request was cancelled. Your text is unchanged.",
+        )
+    }
+
+    pub fn ai_timed_out() -> Self {
+        Self::shell(
+            "aiTimedOut",
+            "Claude took too long to answer. Your text is unchanged; you can try again.",
+        )
+    }
+
+    pub fn ai_model_unavailable() -> Self {
+        Self::shell(
+            "aiModelUnavailable",
+            "The chosen model is no longer available. Choose another model in Settings; nothing was sent.",
+        )
+    }
+
+    pub fn ai_too_long() -> Self {
+        Self::shell(
+            "aiTooLong",
+            "This writing is longer than the chosen model can take, so nothing was sent.",
+        )
+    }
+
     /// An unexpected internal failure, such as a background task that could not finish.
     pub fn unknown() -> Self {
         Self::shell("unknown", "Something went wrong. Please try again.")
@@ -137,6 +209,16 @@ mod tests {
             CommandError::ai_keychain(),
             CommandError::ai_model(),
             CommandError::ai_no_key(),
+            CommandError::ai_not_ready(),
+            CommandError::ai_unavailable(),
+            CommandError::ai_key_rejected(),
+            CommandError::ai_request_failed(),
+            CommandError::ai_refused(),
+            CommandError::ai_invalid_output(),
+            CommandError::ai_cancelled(),
+            CommandError::ai_timed_out(),
+            CommandError::ai_model_unavailable(),
+            CommandError::ai_too_long(),
             CommandError::unknown(),
         ]
     }

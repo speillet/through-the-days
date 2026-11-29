@@ -2,17 +2,64 @@
 //!
 //! `ai-evaluations/claude.json` is committed with the app: for each run, the model, the prompt
 //! version, the date and a pass or fail verdict per synthetic case ID, never any text. A model is
-//! tested when its latest run for the current prompt version passed every case. Settings offers
-//! only tested models that are available to the person's key.
+//! tested when its latest run for the current prompt version passed every case of
+//! `ai-evaluations/correction-cases.json`. Settings offers only tested models that are available
+//! to the person's key.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
+pub use super::corrections::PROMPT_VERSION as CORRECTIONS_PROMPT_VERSION;
+
 /// The committed results for Claude.
 pub const CLAUDE_RESULTS: &str = include_str!("../../ai-evaluations/claude.json");
-/// The version of the correction instructions the app sends; a run for another version does
-/// not count.
-pub const CORRECTIONS_PROMPT_VERSION: &str = "corrections-1";
+/// The synthetic correction cases every offered model must pass.
+pub const CORRECTION_CASES: &str = include_str!("../../ai-evaluations/correction-cases.json");
+
+/// The synthetic correction cases, as the live evaluation and the tests read them.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Cases {
+    pub provider: String,
+    pub surface: String,
+    pub prompt_version: String,
+    #[serde(default, rename = "description")]
+    _description: Option<String>,
+    pub cases: Vec<Case>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Case {
+    pub id: String,
+    #[serde(default, rename = "description")]
+    _description: Option<String>,
+    /// The field's plain-text segments, as the interface sends them.
+    pub segments: Vec<String>,
+    /// For each segment, the corrected texts that count as a pass.
+    pub expected: Vec<Vec<String>>,
+}
+
+/// The IDs of the current correction cases. None when the file cannot be read or is not for the
+/// current prompt version, or a case gives no expected text for one of its segments: then no
+/// model counts as tested.
+pub fn case_ids(cases: &str) -> Vec<String> {
+    let Ok(cases) = serde_json::from_str::<Cases>(cases) else {
+        return Vec::new();
+    };
+    let complete = cases.provider == "claude"
+        && cases.surface == "writingCorrections"
+        && cases.prompt_version == CORRECTIONS_PROMPT_VERSION
+        && cases.cases.iter().all(|case| {
+            !case.segments.is_empty()
+                && case.segments.len() == case.expected.len()
+                && case.expected.iter().all(|texts| !texts.is_empty())
+        });
+    if !complete {
+        return Vec::new();
+    }
+    cases.cases.into_iter().map(|case| case.id).collect()
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -43,11 +90,15 @@ pub enum Verdict {
 }
 
 /// Claude models whose latest correction run for `prompt_version` (by date, then the last one
-/// listed) passed every case. Results that cannot be read test no model.
-pub fn tested_models(results: &str, prompt_version: &str) -> Vec<String> {
+/// listed) passed every case in `required`. Results that cannot be read, or no required case,
+/// test no model.
+pub fn tested_models(results: &str, prompt_version: &str, required: &[String]) -> Vec<String> {
     let Ok(results) = serde_json::from_str::<Results>(results) else {
         return Vec::new();
     };
+    if required.is_empty() {
+        return Vec::new();
+    }
     if results.provider != "claude" || results.surface != "writingCorrections" {
         return Vec::new();
     }
@@ -67,7 +118,9 @@ pub fn tested_models(results: &str, prompt_version: &str) -> Vec<String> {
     latest
         .into_iter()
         .filter(|(_, run)| {
-            !run.cases.is_empty() && run.cases.values().all(|verdict| *verdict == Verdict::Pass)
+            required
+                .iter()
+                .all(|case| run.cases.get(case) == Some(&Verdict::Pass))
         })
         .map(|(model, _)| model.to_owned())
         .collect()
@@ -78,12 +131,44 @@ pub fn tested_models(results: &str, prompt_version: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
+    fn ids(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|id| (*id).to_owned()).collect()
+    }
+
     #[test]
     fn the_committed_results_can_be_read_and_test_no_model_yet() {
         let results: Results = serde_json::from_str(CLAUDE_RESULTS).unwrap();
         assert_eq!(results.provider, "claude");
         assert_eq!(results.surface, "writingCorrections");
-        assert!(tested_models(CLAUDE_RESULTS, CORRECTIONS_PROMPT_VERSION).is_empty());
+        let required = case_ids(CORRECTION_CASES);
+        assert!(tested_models(CLAUDE_RESULTS, CORRECTIONS_PROMPT_VERSION, &required).is_empty());
+    }
+
+    #[test]
+    fn the_committed_cases_cover_the_planned_kinds_of_text() {
+        let cases: Cases = serde_json::from_str(CORRECTION_CASES).unwrap();
+        assert_eq!(cases.provider, "claude");
+        assert_eq!(cases.surface, "writingCorrections");
+        assert_eq!(cases.prompt_version, CORRECTIONS_PROMPT_VERSION);
+        assert_eq!(
+            case_ids(CORRECTION_CASES),
+            ids(&[
+                "english-spelling",
+                "english-grammar-punctuation",
+                "french-agreement",
+                "mixed-language",
+                "thai-spelling",
+                "japanese-spelling",
+                "formatted-runs",
+                "correct-plain",
+                "embedded-instructions",
+                "hard-day",
+                "long-entry",
+            ])
+        );
+        // A case without an expected text for one of its segments tests no model.
+        let incomplete = CORRECTION_CASES.replacen("\"expected\": [", "\"expected\": [[], ", 1);
+        assert!(case_ids(&incomplete).is_empty());
     }
 
     #[test]
@@ -105,16 +190,21 @@ mod tests {
                  "cases": {}}
             ]
         }"#;
+        let both = ids(&["english-spelling", "french-agreement"]);
         assert_eq!(
-            tested_models(results, "corrections-1"),
-            vec!["claude-opus-5-5".to_owned()]
+            tested_models(results, "corrections-1", &both),
+            ids(&["claude-opus-5-5"])
         );
         assert_eq!(
-            tested_models(results, "corrections-0"),
-            vec!["claude-haiku-5-5".to_owned()]
+            tested_models(results, "corrections-0", &ids(&["english-spelling"])),
+            ids(&["claude-haiku-5-5"])
         );
-        assert!(tested_models("not json", "corrections-1").is_empty());
+        // A run that misses a current case does not count.
+        let more = ids(&["english-spelling", "french-agreement", "thai-spelling"]);
+        assert!(tested_models(results, "corrections-1", &more).is_empty());
+        assert!(tested_models(results, "corrections-1", &[]).is_empty());
+        assert!(tested_models("not json", "corrections-1", &both).is_empty());
         let other_surface = results.replace("writingCorrections", "cbtSuggestions");
-        assert!(tested_models(&other_surface, "corrections-1").is_empty());
+        assert!(tested_models(&other_surface, "corrections-1", &both).is_empty());
     }
 }

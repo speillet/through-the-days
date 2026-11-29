@@ -9,7 +9,7 @@
 )]
 
 use super::{
-    Ai, AiStatus, KeyCheck, OfferedModel,
+    Ai, AiStatus, CorrectionRequest, CorrectionSurface, KeyCheck, OfferedModel,
     http::{
         Failure, Method, Request, Transport,
         fake::{FakeTransport, Sent},
@@ -456,6 +456,7 @@ fn request_records_hold_metadata_only() {
     assert_eq!(
         records,
         vec![Record {
+            id: None,
             surface: Surface::KeyCheck,
             provider: "claude".into(),
             model: None,
@@ -479,6 +480,7 @@ fn only_the_latest_request_records_are_kept() {
         records::append(
             &path,
             &Record {
+                id: None,
                 surface: Surface::KeyCheck,
                 provider: "claude".into(),
                 model: None,
@@ -592,4 +594,367 @@ fn assert_absent(folder: &Path, secret: &str) {
             );
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Correction requests of Today's writing.
+
+const ENTRY: [&str; 2] = ["I recieved teh parcel.", "A synthetic second paragraph."];
+
+fn correction_request(model: &str) -> CorrectionRequest {
+    CorrectionRequest {
+        surface: CorrectionSurface::TodayWriting,
+        model: model.to_owned(),
+        segments: ENTRY.iter().map(|text| (*text).to_owned()).collect(),
+    }
+}
+
+/// A recorded synthetic answer with `output` as its structured text.
+fn answer(stop_reason: &str, output: &str) -> String {
+    json!({
+        "id": "msg_synthetic", "type": "message", "role": "assistant", "model": OPUS,
+        "content": [{"type": "text", "text": output}],
+        "stop_reason": stop_reason, "stop_details": null,
+        "usage": {"input_tokens": 120, "output_tokens": 40}
+    })
+    .to_string()
+}
+
+const TWO_FIXES: &str = r#"{"corrections": [
+    {"segment": 1, "start": 2, "original": "recieved", "replacement": "received"},
+    {"segment": 1, "start": 11, "original": "teh", "replacement": "the"}
+]}"#;
+
+/// Connected and checked in this session, with Opus chosen.
+fn connected(fixture: &Fixture) -> Ai {
+    fixture.lists(&[OPUS, SONNET]);
+    let ai = fixture.ai();
+    ai.save_key(key(KEY), now()).unwrap();
+    ai
+}
+
+fn posts(fixture: &Fixture) -> Vec<Sent> {
+    fixture
+        .transport
+        .sent()
+        .into_iter()
+        .filter(|sent| sent.method == Method::Post)
+        .collect()
+}
+
+#[test]
+fn a_consented_request_sends_only_that_field_and_returns_checked_corrections() {
+    let fixture = Fixture::new();
+    let ai = connected(&fixture);
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    let result = ai
+        .request_corrections(correction_request(OPUS), now())
+        .unwrap();
+    assert_eq!(result.corrections.len(), 2);
+    assert_eq!(result.corrections[0].replacement, "received");
+    assert_eq!(
+        (result.corrections[1].start, result.corrections[1].end),
+        (11, 14)
+    );
+
+    let sent = posts(&fixture);
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].path, "/v1/messages");
+    assert_eq!(sent[0].key_header, "x-api-key");
+    assert_eq!(sent[0].key, KEY);
+    let body: serde_json::Value = serde_json::from_str(sent[0].body.as_deref().unwrap()).unwrap();
+    assert_eq!(body["model"], OPUS);
+    assert_eq!(
+        body["messages"][0]["content"],
+        "Journal text to correct:\n\n<segment number=\"1\">I recieved teh parcel.</segment>\n<segment number=\"2\">A synthetic second paragraph.</segment>"
+    );
+    // The key travels only in its header.
+    assert!(!sent[0].body.as_deref().unwrap().contains(KEY));
+
+    let record = fixture.records().pop().unwrap();
+    assert_eq!(record.id.as_deref(), Some(result.request_id.as_str()));
+    assert_eq!(record.surface, Surface::TodayWriting);
+    assert_eq!(record.model.as_deref(), Some(OPUS));
+    assert_eq!(record.prompt_version.as_deref(), Some("corrections-1"));
+    assert_eq!(record.outcome, Outcome::Completed);
+    assert_eq!(record.corrections_offered, Some(2));
+    assert_eq!(record.corrections_accepted, Some(0));
+    ai.finish_corrections(&result.request_id, 1);
+    assert_eq!(
+        fixture.records().pop().unwrap().corrections_accepted,
+        Some(1)
+    );
+    let raw = fs::read_to_string(fixture.data.path().join("ai-requests.jsonl")).unwrap();
+    assert!(!raw.contains("recieved") && !raw.contains("received") && !raw.contains(KEY));
+}
+
+#[test]
+fn nothing_is_sent_without_a_key_and_the_model_the_preview_named() {
+    let fixture = Fixture::new();
+    assert_eq!(
+        fixture
+            .ai()
+            .request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiNoKey"
+    );
+    let ai = connected(&fixture);
+    // The preview named another model than the one now chosen.
+    assert_eq!(
+        ai.request_corrections(correction_request(SONNET), now())
+            .unwrap_err()
+            .code,
+        "aiNotReady"
+    );
+    // A model that was never offered.
+    assert_eq!(
+        ai.request_corrections(correction_request(UNTESTED), now())
+            .unwrap_err()
+            .code,
+        "aiNotReady"
+    );
+    assert!(posts(&fixture).is_empty());
+    // An empty field sends nothing either.
+    let mut blank = correction_request(OPUS);
+    blank.segments = vec!["  ".into(), String::new()];
+    assert!(
+        ai.request_corrections(blank, now())
+            .unwrap()
+            .corrections
+            .is_empty()
+    );
+    assert!(posts(&fixture).is_empty());
+}
+
+#[test]
+fn the_key_is_checked_again_before_the_first_request_of_a_session() {
+    let fixture = Fixture::new();
+    connected(&fixture);
+    let relaunched = fixture.ai();
+    fixture.lists(&[OPUS]);
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    relaunched
+        .request_corrections(correction_request(OPUS), now())
+        .unwrap();
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    relaunched
+        .request_corrections(correction_request(OPUS), now())
+        .unwrap();
+    let paths: Vec<String> = fixture
+        .transport
+        .sent()
+        .into_iter()
+        .skip(1)
+        .map(|sent| sent.path)
+        .collect();
+    assert_eq!(
+        paths,
+        ["/v1/models?limit=1000", "/v1/messages", "/v1/messages"]
+    );
+}
+
+#[test]
+fn a_failed_check_before_the_first_request_sends_nothing() {
+    for (answer_status, code) in [(401, "aiKeyRejected"), (503, "aiUnavailable")] {
+        let fixture = Fixture::new();
+        connected(&fixture);
+        let relaunched = fixture.ai();
+        fixture.transport.answer(answer_status, "{}");
+        assert_eq!(
+            relaunched
+                .request_corrections(correction_request(OPUS), now())
+                .unwrap_err()
+                .code,
+            code
+        );
+        assert!(posts(&fixture).is_empty());
+    }
+}
+
+#[test]
+fn a_model_gone_at_the_check_before_the_first_request_sends_nothing() {
+    let fixture = Fixture::new();
+    connected(&fixture);
+    let relaunched = fixture.ai();
+    fixture.lists(&[SONNET]);
+    assert_eq!(
+        relaunched
+            .request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiModelUnavailable"
+    );
+    assert!(posts(&fixture).is_empty());
+    assert!(relaunched.status().model_unavailable);
+}
+
+#[test]
+fn a_field_longer_than_the_context_is_refused_before_sending() {
+    let fixture = Fixture::new();
+    fixture.transport.answer(
+        200,
+        &json!({"data": [{"id": OPUS, "display_name": "Claude Opus 5.5", "max_input_tokens": 200}],
+            "has_more": false})
+        .to_string(),
+    );
+    let ai = fixture.ai();
+    ai.save_key(key(KEY), now()).unwrap();
+    assert_eq!(
+        ai.request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiTooLong"
+    );
+    assert!(posts(&fixture).is_empty());
+}
+
+/// Scripts the provider's answer, then names the error and the recorded outcome it must give.
+type FailureCase = (fn(&FakeTransport), &'static str, Outcome);
+
+#[test]
+fn failures_are_typed_and_recorded_without_content() {
+    let cases: [FailureCase; 7] = [
+        (
+            |t| {
+                t.answer(200, &answer("refusal", ""));
+            },
+            "aiRefused",
+            Outcome::Refused,
+        ),
+        (
+            |t| {
+                t.answer(200, &answer("max_tokens", "{\"corr"));
+            },
+            "aiInvalidOutput",
+            Outcome::InvalidOutput,
+        ),
+        (
+            |t| {
+                t.answer(
+                    200,
+                    &answer(
+                        "end_turn",
+                        r#"{"corrections": [{"segment": 1, "start": 0, "original": "I recieved teh parcel.", "replacement": "The parcel finally came."}]}"#,
+                    ),
+                );
+            },
+            "aiInvalidOutput",
+            Outcome::InvalidOutput,
+        ),
+        (
+            |t| {
+                t.answer(400, "{}");
+            },
+            "aiRequestFailed",
+            Outcome::RequestFailed,
+        ),
+        (
+            |t| {
+                t.answer(529, "{}");
+            },
+            "aiUnavailable",
+            Outcome::Unreachable,
+        ),
+        (
+            |t| {
+                t.fail(Failure::TimedOut);
+            },
+            "aiTimedOut",
+            Outcome::TimedOut,
+        ),
+        (
+            |t| {
+                t.fail(Failure::Unreachable);
+            },
+            "aiUnavailable",
+            Outcome::Unreachable,
+        ),
+    ];
+    for (script, code, outcome) in cases {
+        let fixture = Fixture::new();
+        let ai = connected(&fixture);
+        script(&fixture.transport);
+        assert_eq!(
+            ai.request_corrections(correction_request(OPUS), now())
+                .unwrap_err()
+                .code,
+            code
+        );
+        let record = fixture.records().pop().unwrap();
+        assert_eq!(record.outcome, outcome, "{code}");
+        assert_eq!(record.corrections_offered, None);
+        // Still connected: a failed request is not a rejected key.
+        assert!(ai.status().ready);
+    }
+}
+
+#[test]
+fn a_key_rejected_during_a_request_turns_ai_off() {
+    let fixture = Fixture::new();
+    let ai = connected(&fixture);
+    fixture.transport.answer(401, "{}");
+    assert_eq!(
+        ai.request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiKeyRejected"
+    );
+    let status = ai.status();
+    assert_eq!(status.check, KeyCheck::Rejected);
+    assert!(!status.ready);
+}
+
+#[test]
+fn a_cancelled_correction_request_returns_nothing() {
+    let fixture = Fixture::new();
+    let ai = Arc::new(connected(&fixture));
+    fixture.transport.hold();
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    let requesting = {
+        let ai = Arc::clone(&ai);
+        thread::spawn(move || ai.request_corrections(correction_request(OPUS), now()))
+    };
+    fixture.transport.wait_for_request();
+    ai.cancel();
+    let result = requesting.join().unwrap();
+    fixture.transport.release();
+    assert_eq!(result.unwrap_err().code, "aiCancelled");
+    assert_eq!(fixture.records().pop().unwrap().outcome, Outcome::Cancelled);
+}
+
+#[test]
+fn a_refusal_is_reported_and_never_retried_on_another_model() {
+    let fixture = Fixture::new();
+    let ai = connected(&fixture);
+    fixture.transport.answer(200, &answer("refusal", ""));
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    assert_eq!(
+        ai.request_corrections(correction_request(OPUS), now())
+            .unwrap_err()
+            .code,
+        "aiRefused"
+    );
+    let sent = posts(&fixture);
+    assert_eq!(sent.len(), 1);
+    assert!(
+        !sent[0]
+            .headers
+            .iter()
+            .any(|(name, _)| name == "anthropic-beta")
+    );
+    let body: serde_json::Value = serde_json::from_str(sent[0].body.as_deref().unwrap()).unwrap();
+    assert!(body.get("fallbacks").is_none());
+    assert_eq!(body["model"], OPUS);
+    assert_eq!(fixture.records().pop().unwrap().outcome, Outcome::Refused);
 }

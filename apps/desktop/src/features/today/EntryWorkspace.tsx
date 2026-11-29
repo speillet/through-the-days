@@ -19,6 +19,7 @@ import { useEntryAutosave, type AutosaveSnapshot } from '../../state/autosave';
 import { useFocusMode } from '../../state/focus';
 import { usePreferences } from '../../state/preferences';
 import { CheckIn, QuickCheckIn } from '../checkin/CheckIn';
+import { WritingCorrections } from '../corrections/WritingCorrections';
 import { canEditExactly } from '../editor/content';
 import { JournalEditor, type JournalEditorHandle } from '../editor/JournalEditor';
 import { MarkdownDialog } from '../editor/MarkdownDialog';
@@ -277,6 +278,12 @@ export function EntryWorkspace({
             showToolbar={visibility.toolbar}
             showWordCount={visibility.wordCount}
             onChange={(document) => update((current) => ({ ...current, document }))}
+          />
+          <WritingCorrections
+            editor={editorRef}
+            document={values.document}
+            readOnly={readOnly}
+            surface="todayWriting"
           />
           <footer className="journal-page__footer">
             <CompletionControl

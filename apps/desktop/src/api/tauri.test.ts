@@ -96,6 +96,18 @@ describe('native journal commands', () => {
       ['removeAiKey', () => api.removeAiKey(), 'remove_ai_key', {}],
       ['selectAiModel', () => api.selectAiModel('claude-opus-5-5'), 'select_ai_model', { model: 'claude-opus-5-5' }],
       ['cancelAiRequest', () => api.cancelAiRequest(), 'cancel_ai_request', {}],
+      [
+        'requestCorrections',
+        () => api.requestCorrections({ surface: 'todayWriting', model: 'claude-opus-5-5', segments: ['Synthetic.'] }),
+        'request_corrections',
+        { request: { surface: 'todayWriting', model: 'claude-opus-5-5', segments: ['Synthetic.'] } },
+      ],
+      [
+        'finishCorrections',
+        () => api.finishCorrections('synthetic-request', 2),
+        'finish_corrections',
+        { requestId: 'synthetic-request', accepted: 2 },
+      ],
       ['confirmExit', () => api.confirmExit(), 'confirm_exit', {}],
       ['cancelExit', () => api.cancelExit(), 'cancel_exit', {}],
       [

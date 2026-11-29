@@ -29,6 +29,7 @@ import type {
   BackupState,
   BackupStatus,
   CommandError,
+  Correction,
   Entry,
   ErrorCode,
   Preferences,
@@ -46,6 +47,7 @@ import {
   checkedAiState,
   emptyAiState,
   normaliseKey,
+  previewCorrections,
   readAiState,
   type PreviewAiOptions,
   type PreviewAiState,
@@ -101,6 +103,16 @@ export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = Object.freeze
   aiKeychain: 'macOS Keychain could not store, read or remove the API key. Try again.',
   aiModel: 'Choose one of the tested models listed in Settings.',
   aiNoKey: 'Save an API key in Settings first.',
+  aiNotReady: 'AI assistance is not ready. Check the provider and model in Settings; nothing was sent.',
+  aiUnavailable: 'Claude could not be reached. Check your connection and try again; your text is unchanged.',
+  aiKeyRejected: 'Claude did not accept the saved API key. Replace it in Settings; your text is unchanged.',
+  aiRequestFailed: 'Claude could not process this request. Your text is unchanged.',
+  aiRefused: 'Claude declined this request. Your text is unchanged.',
+  aiInvalidOutput: "Claude's answer could not be checked, so no correction is shown. Your text is unchanged.",
+  aiCancelled: 'The request was cancelled. Your text is unchanged.',
+  aiTimedOut: 'Claude took too long to answer. Your text is unchanged; you can try again.',
+  aiModelUnavailable: 'The chosen model is no longer available. Choose another model in Settings; nothing was sent.',
+  aiTooLong: 'This writing is longer than the chosen model can take, so nothing was sent.',
   unknown: UNKNOWN_ERROR_MESSAGE,
 });
 
@@ -613,6 +625,10 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     }
   }
 
+  /** Rejects the correction request in progress as cancelled. */
+  let cancelRequest: (() => void) | null = null;
+  let requestCount = 0;
+
   function commitAi(state: PreviewAiState) {
     try {
       storage.setItem(PREVIEW_AI_STORAGE_KEY, JSON.stringify(state));
@@ -1121,8 +1137,37 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       return commitAi({ ...state, model });
     },
 
+    async requestCorrections(request) {
+      if (request.segments.every((segment) => segment.trim() === '')) return { requestId: '', corrections: [] };
+      const state = loadAi();
+      if (!state.keySaved) throw failure('aiNoKey');
+      const status = aiStatusOf(state, testedModels);
+      if (status.modelUnavailable) throw failure('aiModelUnavailable');
+      if (!status.ready || status.selectedModel !== request.model) throw failure('aiNotReady');
+      if (!(aiOptions.reachable?.() ?? true)) throw failure('aiUnavailable');
+      const length = request.segments.reduce((total, segment) => total + Array.from(segment).length, 0);
+      if (length > (aiOptions.contextLimit ?? 1_000_000)) throw failure('aiTooLong');
+      requestCount += 1;
+      const requestId = `preview-request-${requestCount}`;
+      const answer = await new Promise<Correction[] | CommandError>((resolve, reject) => {
+        cancelRequest = () => reject(failure('aiCancelled'));
+        Promise.resolve(aiOptions.respond ? aiOptions.respond(request) : previewCorrections(request.segments)).then(
+          resolve,
+          reject,
+        );
+      }).finally(() => {
+        cancelRequest = null;
+      });
+      if (isFailure(answer)) throw { code: answer.code, message: answer.message };
+      return { requestId, corrections: answer.map((correction) => ({ ...correction })) };
+    },
+
+    async finishCorrections() {
+      // The preview keeps no request records.
+    },
+
     async cancelAiRequest() {
-      // The simulated provider answers at once: there is never a request to cancel.
+      cancelRequest?.();
     },
 
     onFlushRequest() {

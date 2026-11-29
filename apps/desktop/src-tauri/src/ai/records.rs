@@ -18,6 +18,8 @@ pub const RECORDS_KEPT: usize = 500;
 pub enum Surface {
     /// Checking a key by listing the models available to it.
     KeyCheck,
+    /// Corrections of Today's writing.
+    TodayWriting,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,11 +32,21 @@ pub enum Outcome {
     Unreachable,
     TimedOut,
     Cancelled,
+    /// The provider refused the request as invalid.
+    RequestFailed,
+    /// The model declined the request.
+    Refused,
+    /// The answer could not be checked, so nothing was shown.
+    InvalidOutput,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Record {
+    /// Identifies a correction request, so the corrections the person accepts can be counted
+    /// once the review closes.
+    #[serde(default)]
+    pub id: Option<String>,
     pub surface: Surface,
     pub provider: String,
     pub model: Option<String>,
@@ -51,6 +63,25 @@ pub struct Record {
 pub fn append(path: &Path, record: &Record) -> io::Result<()> {
     let mut records = read(path)?;
     records.push(record.clone());
+    write(path, &records)
+}
+
+/// Records how many corrections of the request `id` the person accepted. A request that is no
+/// longer kept is left alone.
+pub fn set_accepted(path: &Path, id: &str, accepted: u32) -> io::Result<()> {
+    let mut records = read(path)?;
+    let Some(record) = records
+        .iter_mut()
+        .rev()
+        .find(|record| record.id.as_deref() == Some(id))
+    else {
+        return Ok(());
+    };
+    record.corrections_accepted = Some(accepted.min(record.corrections_offered.unwrap_or(0)));
+    write(path, &records)
+}
+
+fn write(path: &Path, records: &[Record]) -> io::Result<()> {
     let skip = records.len().saturating_sub(RECORDS_KEPT);
     let mut bytes = Vec::new();
     for record in &records[skip..] {
