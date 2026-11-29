@@ -73,6 +73,8 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 
 ## Implementation evidence
 
+AI connection acceptance (cases 19, 20, 23, 35–37) is partial: ai::tests and keychain::tests verify key isolation, provider checks, model gating, cancellation and metadata-only records with synthetic providers and an in-memory secret store; AiSection.test.tsx and ai-settings.spec.ts cover Settings and the synthetic browser preview. PR #105's Application run 46246601694 passes core, native-shell and interface jobs, including WebKit and Chromium. No live key, model evaluation or native Keychain prompt was exercised. openspec/specs/ai-providers/ describes only this connection scope; add-ai-providers-and-corrections remains active.
+
 Keep tests at observable interfaces. Persistence and migration tests use real temporary databases; browser tests validate the React surface; native Mac checks cover the application shell, VoiceOver, and platform behavior that browser automation cannot establish.
 
 Each task carries verification evidence for its own slice. Record the command or manual scenario, the actual result, and limitations when the task is implemented. Mark a requirement implemented only after its scenarios are verified; OpenSpec validation alone is not that evidence.

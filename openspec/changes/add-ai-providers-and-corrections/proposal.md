@@ -34,4 +34,4 @@ Out of scope: rewording for style or clarity, translation, automatic or backgrou
 
 Open decisions: O-005 keeps crisis-resource behavior, needed before CBT suggestions, including whether a correction request on text that indicates an acute crisis should also show crisis-support guidance. D-020 settles context and cost limits: one field per request, its length shown in the preview, no app spending cap.
 
-Status: planning draft derived from the recorded user decisions; no application implementation is claimed.
+Status: the Claude connection is implemented and verified with synthetic providers; its delivered Settings behavior is recorded in openspec/specs/ai-providers/. Correction requests, live model evaluation and further providers remain in this active change's unchecked tasks. No model is enabled by the committed evaluation results yet.

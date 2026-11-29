@@ -1,0 +1,103 @@
+# ai-providers Specification
+
+## Purpose
+
+Let the person connect an AI provider with their own API key and choose a tested model, without making any journal feature depend on it.
+
+Sources: D-018 and D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §18.5. Verified scope: Claude connection and Settings, using synthetic providers and an in-memory secret store. No live model evaluation is recorded, so the native app offers no model or correction action. Correction requests and further providers remain in add-ai-providers-and-corrections.
+
+## Requirements
+
+### Requirement: Off until the person connects a provider
+
+The system SHALL offer no AI action without a saved provider key and an available tested model, and SHALL keep existing writing, check-ins, reading and backups usable offline without one.
+
+#### Scenario: No provider connected
+
+- **WHEN** no provider key is saved
+- **THEN** no AI action is offered and existing journal features remain usable offline.
+
+#### Scenario: Key removed
+
+- **WHEN** the person removes the saved key
+- **THEN** it is deleted from Keychain, AI actions become unavailable and journal content is unchanged.
+
+### Requirement: Keys only in Keychain
+
+The system SHALL store a provider key only in macOS Keychain, and SHALL never write it to the journal, backups, exports, logs, request records or the interface once it is saved.
+
+#### Scenario: Backup after saving a key
+
+- **WHEN** the person saves a key and a backup runs
+- **THEN** neither the backup nor the journal contains any part of the key.
+
+#### Scenario: Restore on another Mac
+
+- **WHEN** a backup is restored on a Mac where no key was saved
+- **THEN** AI actions stay unavailable until the person saves a key on that Mac.
+
+#### Scenario: Saved key in Settings
+
+- **WHEN** Settings shows a provider with a saved key
+- **THEN** it says that a key is saved without showing any of its characters, and offers to replace or remove it.
+
+### Requirement: Supported providers
+
+The system SHALL offer the delivered Claude connection in Settings, hide adapters that have not been delivered and evaluated, and neither require nor run a local model.
+
+#### Scenario: Undelivered provider
+
+- **WHEN** Settings is opened with only the Claude adapter delivered
+- **THEN** Claude can be connected and OpenAI and OpenRouter are not offered.
+
+### Requirement: Tested model choice with a default
+
+For the connected provider, Settings SHALL offer only models that are available to the key and passed the current evaluation, and SHALL preselect Claude Opus 5.5 only when it is tested and available.
+
+#### Scenario: Default model
+
+- **WHEN** the person connects Claude and Claude Opus 5.5 is both tested and available to the key
+- **THEN** it is selected and any other tested model available to the key can be chosen instead.
+
+#### Scenario: Untested model
+
+- **WHEN** the provider offers a model the app has not evaluated
+- **THEN** Settings does not offer it.
+
+#### Scenario: No evaluated model
+
+- **WHEN** the person connects Claude but no model has passed the current evaluation
+- **THEN** Settings offers no model and no AI action becomes available, while the saved key can still be checked, replaced or removed.
+
+#### Scenario: Chosen model no longer available
+
+- **WHEN** a new key check no longer lists the chosen model
+- **THEN** AI stays unavailable and Settings asks the person to choose another tested model.
+
+### Requirement: Checking a key without journal content
+
+When the person saves a key, the system SHALL check it without journal content and report a rejected key without enabling AI actions; an unreachable provider SHALL leave an explicit unchecked outcome and allow a retry.
+
+#### Scenario: Invalid key
+
+- **WHEN** the provider rejects the saved key
+- **THEN** Settings says the key was not accepted, AI actions stay unavailable and nothing from the journal was sent.
+
+#### Scenario: Provider unreachable during the check
+
+- **WHEN** the check cannot reach the provider
+- **THEN** Settings says the key could not be checked yet and offers Check again.
+
+### Requirement: Requests only to the chosen provider
+
+The system SHALL send provider requests only from the native app over HTTPS to the chosen provider's API host, never from the interface, and SHALL let the person cancel an in-progress check without changing journal content.
+
+#### Scenario: Interface reaching a provider
+
+- **WHEN** interface code tries to contact a provider host directly
+- **THEN** the request is blocked and the saved key is never available to it.
+
+#### Scenario: Cancelled check
+
+- **WHEN** the person cancels a key check in progress
+- **THEN** its late answer is discarded and journal content is unchanged.
