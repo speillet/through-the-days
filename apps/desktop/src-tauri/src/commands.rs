@@ -2,10 +2,11 @@
 //!
 //! Names and camelCase arguments match the calls in `apps/desktop/src/api/tauri.ts`, which the
 //! tests at the end of this file check. Every command except `confirm_exit` and `cancel_exit` runs on
-//! the blocking thread pool, never on the main thread: journal work can wait for a backup that
-//! holds the journal, scrypt takes about a second, and native dialogs and Keychain prompts block
-//! until they are answered. A rejected command is recorded in diagnostics by name and error code
-//! only.
+//! the blocking thread pool, never on the main thread: journal work can wait for a restore or a
+//! migration that holds the journal, scrypt takes about a second, a backup folder can be slow to
+//! answer, and native dialogs and Keychain prompts block until they are answered. Backup commands
+//! hold the journal only to take a snapshot and record its result (see [`AppState`]). A rejected
+//! command is recorded in diagnostics by name and error code only.
 //!
 //! Passphrases arrive as `String` arguments and are moved into `Zeroizing` at once, which wipes
 //! the shell's own copy when it is dropped. Known limit: the passphrase also passes through the
@@ -51,7 +52,8 @@ where
     result
 }
 
-/// Runs `work` on the blocking pool while holding [`Core`].
+/// Runs `work` on the blocking pool while holding [`Core`]. Every journal command waits until it
+/// is done, so `work` never waits for anything outside the app, such as the backup folder.
 async fn with_core<T, F>(
     app: AppHandle,
     operation: &'static str,
@@ -277,8 +279,8 @@ pub async fn purge_expired_trash(app: AppHandle) -> Result<(), CommandError> {
 
 #[tauri::command]
 pub async fn backup_status(app: AppHandle) -> Result<BackupStatus, CommandError> {
-    with_core(app, "backup_status", |core| {
-        Ok(core.backup_status(Utc::now()))
+    blocking(app, "backup_status", |_, state| {
+        Ok(state.backup_status(Utc::now()))
     })
     .await
 }
@@ -296,7 +298,7 @@ pub async fn choose_backup_folder(app: AppHandle) -> Result<BackupStatus, Comman
             .map_err(|_| Error::BackupFolder)?;
         match folder {
             Some(folder) => state.choose_backup_folder(folder, Utc::now()),
-            None => Ok(state.lock().backup_status(Utc::now())),
+            None => Ok(state.backup_status(Utc::now())),
         }
     })
     .await
@@ -323,22 +325,25 @@ pub async fn forget_backup_passphrase(app: AppHandle) -> Result<BackupStatus, Co
     .await
 }
 
+/// Backs up now. The clock is read once no other backup is being published.
 #[tauri::command]
 pub async fn backup_now(app: AppHandle) -> Result<BackupStatus, CommandError> {
-    with_core(app, "backup_now", |core| core.backup_now(Utc::now())).await
+    blocking(app, "backup_now", |_, state| state.backup_now(Utc::now)).await
 }
 
+/// Runs the daily backup when it is due. The clock is read once no other backup is being
+/// published.
 #[tauri::command]
 pub async fn run_daily_backup(app: AppHandle) -> Result<BackupStatus, CommandError> {
-    with_core(app, "run_daily_backup", |core| {
-        core.run_daily_backup(Utc::now())
+    blocking(app, "run_daily_backup", |_, state| {
+        state.run_daily_backup(Utc::now)
     })
     .await
 }
 
 #[tauri::command]
 pub async fn list_backups(app: AppHandle) -> Result<Vec<BackupRecord>, CommandError> {
-    with_core(app, "list_backups", |core| core.list_backups()).await
+    blocking(app, "list_backups", |_, state| state.list_backups()).await
 }
 
 /// Opens the native open dialog for `.age` backups; native state keeps the chosen path.
@@ -360,7 +365,8 @@ pub async fn choose_restore_file(app: AppHandle) -> Result<Option<PickedBackup>,
 }
 
 /// Replaces the journal with a verified backup. `without_safety_backup` is the person's
-/// confirmation that a journal which cannot be backed up first may be replaced anyway.
+/// confirmation that a journal which cannot be backed up first may be replaced anyway. The
+/// clock is read once no other backup is being published.
 #[tauri::command]
 pub async fn restore_backup(
     app: AppHandle,
@@ -370,10 +376,7 @@ pub async fn restore_backup(
 ) -> Result<RestoreOutcome, CommandError> {
     let passphrase = Zeroizing::new(passphrase);
     blocking(app, "restore_backup", move |app, state| {
-        let outcome =
-            state
-                .lock()
-                .restore_backup(source, &passphrase, without_safety_backup, Utc::now())?;
+        let outcome = state.restore_backup(source, &passphrase, without_safety_backup, Utc::now)?;
         // The restored journal brings its own preferences.
         appearance::apply_stored(app, state);
         Ok(outcome)

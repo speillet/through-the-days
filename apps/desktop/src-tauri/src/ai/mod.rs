@@ -9,7 +9,9 @@
 //!
 //! Keychain and the network can both wait for a long time, so neither is used while the session
 //! lock is held. A key change bumps a generation; a check that started before it never applies
-//! its result.
+//! its result. This state has its own locks and never takes those of `AppState` (`launch`,
+//! `secrets`, `backup`, `core`): AI commands use only this state, and erasing app data uses it
+//! after the journal's erasure has released them.
 
 mod boundary;
 mod claude;

@@ -25,7 +25,9 @@ pub use preferences::Preferences;
 pub use reading::{
     DayObservations, Measure, Observation, ReadingReport, ScoreMetric, SearchRequest,
 };
-pub use recovery::{BackupInfo, probe_backup_folder, validate_passphrase, verify_backup};
+pub use recovery::{
+    BackupInfo, BackupSnapshot, probe_backup_folder, validate_passphrase, verify_backup,
+};
 pub use registry::{BackupRecord, list_backups};
 pub use reviews::{Milestone, WeeklyReview};
 pub use schema::schema_version;

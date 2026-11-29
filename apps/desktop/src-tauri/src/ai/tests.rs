@@ -527,7 +527,7 @@ fn the_key_never_reaches_the_settings_records_journal_or_backups() {
     journal
         .set_backup_passphrase(key("synthetic portable backup passphrase"), false, now())
         .unwrap();
-    journal.lock().backup_now(now()).unwrap();
+    journal.backup_now(now).unwrap();
 
     assert!(fixture.settings_text().contains("\"keySaved\": true"));
     for folder in [fixture.data.path(), backups.path()] {

@@ -31,7 +31,7 @@ use std::{
     os::unix::fs::{FileExt, PermissionsExt},
     path::{Path, PathBuf},
     rc::Rc,
-    sync::{Arc, mpsc},
+    sync::{Arc, Mutex, mpsc},
     thread,
     time::Duration as Wait,
 };
@@ -195,6 +195,29 @@ fn execute(path: &Path, sql: &str) {
         .unwrap();
 }
 
+/// Writes the frozen fictional journal of schema version 2, the release before weekly reviews
+/// and milestones, exactly as it stored one: an active Evening entry on 21 November 2026, an
+/// earlier Evening entry of that date in the trash, and display preferences with every field
+/// set.
+fn version_2_journal(path: &Path) {
+    let connection = rusqlite::Connection::open(path).unwrap();
+    connection.execute_batch(fixtures::V2_SCHEMA).unwrap();
+    for (id, revision, payload, trashed_at) in fixtures::V2_ENTRY_ROWS {
+        connection
+            .execute(
+                fixtures::V2_INSERT_ENTRY,
+                rusqlite::params![id, revision, payload, trashed_at],
+            )
+            .unwrap();
+    }
+    connection
+        .execute(
+            fixtures::V2_INSERT_PREFERENCES,
+            [fixtures::V2_DISPLAY_PREFERENCES],
+        )
+        .unwrap();
+}
+
 /// Writes the frozen fictional schema-version-1 journal, with one Morning entry on 22 November
 /// 2026, and returns that entry's id. Version 1 had no trash column and no perceived progress.
 fn previous_journal(path: &Path) -> String {
@@ -324,10 +347,10 @@ fn backed_up_evening() -> (Fixture, Entry, PathBuf) {
             "Synthetic evening to recover.",
         ))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
+    app.backup_now(noon).unwrap();
     let backup = original
         .folder()
-        .join(app.lock().list_backups().unwrap().remove(0).name);
+        .join(app.list_backups().unwrap().remove(0).name);
     (original, kept, backup)
 }
 
@@ -367,12 +390,11 @@ fn first_launch_opens_an_empty_journal_and_asks_for_a_backup_folder() {
         json!({"state": "ready", "fromVersion": null, "message": null, "dataLocation": location})
     );
     assert!(fixture.paths().journal.is_file());
-    let core = app.lock();
-    assert_eq!(core.today(noon()).unwrap(), "2026-11-22");
-    assert!(core.list_entries().unwrap().is_empty());
-    assert!(core.list_backups().unwrap().is_empty());
+    assert_eq!(app.lock().today(noon()).unwrap(), "2026-11-22");
+    assert!(app.lock().list_entries().unwrap().is_empty());
+    assert!(app.list_backups().unwrap().is_empty());
     assert_eq!(
-        serde_json::to_value(core.backup_status(noon())).unwrap(),
+        serde_json::to_value(app.backup_status(noon())).unwrap(),
         json!({
             "state": "needsFolder", "folderName": null, "folderPath": null,
             "passphraseAvailable": false, "remembered": false, "keychainPending": false,
@@ -567,26 +589,25 @@ fn an_older_journal_waits_for_its_protected_upgrade_without_being_changed() {
     assert_eq!(startup.from_version, Some(1));
     assert_eq!(startup.message, None);
 
-    // The journal waits for the upgrade; backup settings stay available.
-    let waiting = {
-        let mut core = app.lock();
-        [
-            core.list_entries().unwrap_err(),
-            core.save_entry(draft("2026-11-22", Slot::Evening, "Synthetic."))
-                .unwrap_err(),
-            core.run_daily_backup(noon()).unwrap_err(),
-            core.backup_now(noon()).unwrap_err(),
-        ]
-    };
+    // The journal waits for the upgrade; backup settings stay available. Each guard is released
+    // at the end of its own statement, so no statement takes the journal twice.
+    let listing = app.lock().list_entries().unwrap_err();
+    let saving = app
+        .lock()
+        .save_entry(draft("2026-11-22", Slot::Evening, "Synthetic."))
+        .unwrap_err();
+    let waiting = [
+        listing,
+        saving,
+        app.run_daily_backup(noon).unwrap_err(),
+        app.backup_now(noon).unwrap_err(),
+    ];
     assert!(
         waiting
             .iter()
             .all(|error| *error == CommandError::not_ready())
     );
-    assert_eq!(
-        app.lock().backup_status(noon()).state,
-        BackupState::NeedsFolder
-    );
+    assert_eq!(app.backup_status(noon()).state, BackupState::NeedsFolder);
     // A restore does not wait for the upgrade: it is a way out, which needs a backup to restore.
     let error = app
         .lock()
@@ -630,7 +651,7 @@ fn an_older_journal_waits_for_its_protected_upgrade_without_being_changed() {
         "Synthetic difficulty from the previous version."
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(status.passphrase_available);
     assert!(!status.remembered);
     assert_eq!(fixture.keychain.contents().item, None);
@@ -650,6 +671,55 @@ fn an_older_journal_upgrades_at_launch_when_its_backup_can_be_made() {
     assert_eq!(
         text_of(&app.lock().journal().unwrap().get(&id).unwrap()),
         "Synthetic previous journal."
+    );
+    assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
+}
+
+/// local-persistence — Safe migrations / Upgrade fictional database, from a journal exactly as
+/// the release before weekly reviews stored it: launch reports version 2 and leaves the journal
+/// unchanged while no backup of it can be made, then a launch with a backup folder and the
+/// remembered passphrase upgrades it with its entries, trash and preferences.
+#[test]
+fn a_version_2_journal_reports_its_version_then_upgrades_at_launch() {
+    let fixture = Fixture::with_keychain(FakeKeychain::holding(PASSPHRASE));
+    fs::create_dir_all(&fixture.paths().data_dir).unwrap();
+    version_2_journal(&fixture.paths().journal);
+    let original = fixture.journal_bytes();
+    let app = fixture.launch();
+    let startup = app.startup_status();
+    assert_eq!(startup.state, StartupState::NeedsMigration);
+    assert_eq!(startup.from_version, Some(2));
+    assert_eq!(startup.message, None);
+    assert_eq!(fixture.journal_bytes(), original);
+    drop(app);
+
+    fixture.store_plan(&BackupPlan {
+        folder: Some(fixture.folder()),
+        remember: true,
+        ..BackupPlan::default()
+    });
+    let app = fixture.launch();
+    assert_eq!(app.startup_status().state, StartupState::Ready);
+    let core = app.lock();
+    let entries = core.list_entries().unwrap();
+    assert_eq!(
+        entries,
+        [serde_json::from_str::<Entry>(fixtures::V2_ENTRY_PAYLOAD).unwrap()]
+    );
+    let trash = core.list_trash().unwrap();
+    assert_eq!(
+        (trash.len(), trash[0].entry.id.as_str(), trash[0].deleted_at),
+        (1, fixtures::V2_TRASHED_ENTRY_ID, fixtures::V2_TRASHED_AT)
+    );
+    assert!(entries[0].include_in_insights && trash[0].entry.include_in_insights);
+    let preferences = core.preferences().unwrap();
+    assert_eq!(
+        (
+            preferences.time_zone.as_str(),
+            preferences.theme.as_str(),
+            preferences.text_scale
+        ),
+        ("Europe/London", "dark", 130)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
 }
@@ -686,7 +756,7 @@ fn retrying_an_upgrade_with_the_session_passphrase_keeps_it_remembered() {
     previous_journal(&fixture.paths().journal);
     let app = fixture.launch();
     assert_eq!(app.startup_status().state, StartupState::NeedsMigration);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(status.passphrase_available && status.remembered);
 
     fs::create_dir(&drive).unwrap();
@@ -699,7 +769,7 @@ fn retrying_an_upgrade_with_the_session_passphrase_keeps_it_remembered() {
         Some(PASSPHRASE)
     );
     assert!(fixture.stored_plan().remember);
-    assert!(app.lock().backup_status(noon()).remembered);
+    assert!(app.backup_status(noon()).remembered);
 }
 
 #[test]
@@ -756,7 +826,7 @@ fn an_upgrade_goes_on_when_the_backup_settings_cannot_be_saved() {
             fixture.keychain.contents().item.as_deref(),
             Some(PASSPHRASE)
         );
-        let status = app.lock().backup_status(noon());
+        let status = app.backup_status(noon());
         assert!(status.passphrase_available && status.remembered);
     }
 }
@@ -926,12 +996,9 @@ fn trying_again_opens_the_journal_once_the_cause_of_a_failed_start_is_gone() {
 fn backup_status_follows_the_folder_passphrase_and_todays_result() {
     let fixture = Fixture::new();
     let app = fixture.launch();
+    assert_eq!(app.backup_now(noon).unwrap_err().code, "needsFolder");
     assert_eq!(
-        app.lock().backup_now(noon()).unwrap_err().code,
-        "needsFolder"
-    );
-    assert_eq!(
-        app.lock().run_daily_backup(noon()).unwrap().state,
+        app.run_daily_backup(noon).unwrap().state,
         BackupState::NeedsFolder
     );
 
@@ -946,13 +1013,10 @@ fn backup_status_follows_the_folder_passphrase_and_todays_result() {
         fixture.folder().file_name().and_then(|name| name.to_str())
     );
     assert_eq!(fixture.stored_plan().folder, Some(fixture.folder()));
-    assert_eq!(
-        app.lock().backup_now(noon()).unwrap_err().code,
-        "needsPassphrase"
-    );
+    assert_eq!(app.backup_now(noon).unwrap_err().code, "needsPassphrase");
     // A due backup without its passphrase is pending, not an error, and writing continues.
     assert_eq!(
-        app.lock().run_daily_backup(noon()).unwrap().state,
+        app.run_daily_backup(noon).unwrap().state,
         BackupState::NeedsPassphrase
     );
     let entry = app
@@ -974,7 +1038,7 @@ fn backup_status_follows_the_folder_passphrase_and_todays_result() {
     assert_eq!(status.state, BackupState::Due);
     assert!(status.passphrase_available && !status.remembered);
 
-    let status = app.lock().run_daily_backup(noon()).unwrap();
+    let status = app.run_daily_backup(noon).unwrap();
     assert_eq!(status.state, BackupState::UpToDate);
     assert_eq!(status.last_success_date.as_deref(), Some("2026-11-22"));
     assert_eq!(status.last_success_at, Some(noon().timestamp()));
@@ -986,11 +1050,10 @@ fn backup_status_follows_the_folder_passphrase_and_todays_result() {
     );
     // Later the same day nothing new is published.
     let later = app
-        .lock()
-        .run_daily_backup(noon() + Duration::hours(3))
+        .run_daily_backup(|| noon() + Duration::hours(3))
         .unwrap();
     assert_eq!(later, status);
-    assert_eq!(app.lock().list_backups().unwrap().len(), 1);
+    assert_eq!(app.list_backups().unwrap().len(), 1);
     assert_eq!(app.lock().journal().unwrap().get(&entry.id).unwrap(), entry);
 }
 
@@ -1007,17 +1070,14 @@ fn a_failed_backup_stays_visible_until_the_settings_change() {
     let app = fixture.launch();
     app.set_backup_passphrase(secret(PASSPHRASE), false, noon())
         .unwrap();
-    let status = app.lock().run_daily_backup(noon()).unwrap();
+    let status = app.run_daily_backup(noon).unwrap();
     assert_eq!(status.state, BackupState::Failed);
     assert_eq!(
         status.last_error,
         Some(CommandError::from(Error::BackupFolder))
     );
     assert_eq!(status.last_success_date.as_deref(), Some("2026-11-21"));
-    assert_eq!(
-        app.lock().backup_now(noon()).unwrap_err().code,
-        "backupFolder"
-    );
+    assert_eq!(app.backup_now(noon).unwrap_err().code, "backupFolder");
     // No success is recorded for a failed attempt.
     assert_eq!(
         fixture.stored_plan().last_success_date.as_deref(),
@@ -1051,7 +1111,7 @@ fn a_failed_daily_backup_pauses_automatic_attempts_for_an_hour() {
     let app = fixture.launch();
     app.set_backup_passphrase(secret(PASSPHRASE), false, noon())
         .unwrap();
-    let failed = app.lock().run_daily_backup(noon()).unwrap();
+    let failed = app.run_daily_backup(noon).unwrap();
     assert_eq!(failed.state, BackupState::Failed);
     assert_eq!(
         failed.last_error,
@@ -1061,14 +1121,12 @@ fn a_failed_daily_backup_pauses_automatic_attempts_for_an_hour() {
     // The drive is back, but the next automatic attempt waits for the hour to pass.
     fs::create_dir(&drive).unwrap();
     let paused = app
-        .lock()
-        .run_daily_backup(noon() + Duration::minutes(59))
+        .run_daily_backup(|| noon() + Duration::minutes(59))
         .unwrap();
     assert_eq!(paused, failed);
     assert!(list_backups(&drive).unwrap().is_empty());
     let retried = app
-        .lock()
-        .run_daily_backup(noon() + Duration::minutes(60))
+        .run_daily_backup(|| noon() + Duration::minutes(60))
         .unwrap();
     assert_eq!(retried.state, BackupState::UpToDate);
     assert_eq!(list_backups(&drive).unwrap().len(), 1);
@@ -1087,15 +1145,12 @@ fn back_up_now_and_a_new_passphrase_try_again_during_the_pause() {
     app.set_backup_passphrase(secret(PASSPHRASE), false, noon())
         .unwrap();
     assert_eq!(
-        app.lock().run_daily_backup(noon()).unwrap().state,
+        app.run_daily_backup(noon).unwrap().state,
         BackupState::Failed
     );
     fs::create_dir(&drive).unwrap();
     // "Back up now" always tries.
-    let status = app
-        .lock()
-        .backup_now(noon() + Duration::minutes(1))
-        .unwrap();
+    let status = app.backup_now(|| noon() + Duration::minutes(1)).unwrap();
     assert_eq!(status.state, BackupState::UpToDate);
     assert_eq!(list_backups(&drive).unwrap().len(), 1);
 
@@ -1103,13 +1158,12 @@ fn back_up_now_and_a_new_passphrase_try_again_during_the_pause() {
     let next_day = noon() + Duration::days(1);
     fs::rename(&drive, &unplugged).unwrap();
     assert_eq!(
-        app.lock().run_daily_backup(next_day).unwrap().state,
+        app.run_daily_backup(|| next_day).unwrap().state,
         BackupState::Failed
     );
     fs::rename(&unplugged, &drive).unwrap();
     let paused = app
-        .lock()
-        .run_daily_backup(next_day + Duration::minutes(1))
+        .run_daily_backup(|| next_day + Duration::minutes(1))
         .unwrap();
     assert_eq!(paused.state, BackupState::Failed);
     assert_eq!(list_backups(&drive).unwrap().len(), 1);
@@ -1117,8 +1171,7 @@ fn back_up_now_and_a_new_passphrase_try_again_during_the_pause() {
     app.set_backup_passphrase(secret(PASSPHRASE), false, next_day)
         .unwrap();
     let status = app
-        .lock()
-        .run_daily_backup(next_day + Duration::minutes(2))
+        .run_daily_backup(|| next_day + Duration::minutes(2))
         .unwrap();
     assert_eq!(status.state, BackupState::UpToDate);
     assert_eq!(list_backups(&drive).unwrap().len(), 2);
@@ -1161,14 +1214,14 @@ fn backups_go_on_while_the_display_preferences_cannot_be_read() {
     );
     // 23:30 UTC is already 23 November in Europe/Paris, the default time zone.
     let late = Utc.with_ymd_and_hms(2026, 11, 22, 23, 30, 0).unwrap();
-    let daily = app.lock().run_daily_backup(late).unwrap();
+    let daily = app.run_daily_backup(|| late).unwrap();
     assert_eq!(daily.state, BackupState::UpToDate);
     assert_eq!(daily.last_error, None);
     assert_eq!(daily.last_success_date.as_deref(), Some("2026-11-23"));
     assert_eq!(app.lock().today(late).unwrap(), "2026-11-23");
-    let explicit = app.lock().backup_now(late).unwrap();
+    let explicit = app.backup_now(|| late).unwrap();
     assert_eq!(explicit.state, BackupState::UpToDate);
-    let backups = app.lock().list_backups().unwrap();
+    let backups = app.list_backups().unwrap();
     assert_eq!(backups.len(), 2);
 
     let outcome = app
@@ -1183,7 +1236,7 @@ fn backups_go_on_while_the_display_preferences_cannot_be_read() {
         )
         .unwrap();
     assert!(outcome.safety_backup);
-    assert_eq!(app.lock().list_backups().unwrap().len(), 3);
+    assert_eq!(app.list_backups().unwrap().len(), 3);
     assert_eq!(app.lock().list_entries().unwrap(), vec![kept]);
     assert_eq!(
         stored_display(&fixture.paths().journal).as_deref(),
@@ -1215,14 +1268,14 @@ fn a_journal_that_cannot_be_backed_up_reports_the_failure_in_the_backup_status()
     );
     app.set_backup_passphrase(secret(PASSPHRASE), false, noon())
         .unwrap();
-    let failed = app.lock().run_daily_backup(noon()).unwrap();
+    let failed = app.run_daily_backup(noon).unwrap();
     assert_eq!(failed.state, BackupState::Failed);
     assert_eq!(failed.last_error, Some(CommandError::from(Error::Damaged)));
     assert_eq!(
-        app.lock().backup_now(noon()).unwrap_err(),
+        app.backup_now(noon).unwrap_err(),
         CommandError::from(Error::Damaged)
     );
-    assert_eq!(app.lock().backup_status(noon()).state, BackupState::Failed);
+    assert_eq!(app.backup_status(noon()).state, BackupState::Failed);
     assert!(list_backups(&fixture.folder()).unwrap().is_empty());
 }
 
@@ -1241,10 +1294,7 @@ fn a_backup_folder_is_checked_before_it_is_chosen() {
         assert_eq!(error, CommandError::from(Error::BackupFolder));
     }
     fs::set_permissions(&read_only, fs::Permissions::from_mode(0o700)).unwrap();
-    assert_eq!(
-        app.lock().backup_status(noon()).state,
-        BackupState::NeedsFolder
-    );
+    assert_eq!(app.backup_status(noon()).state, BackupState::NeedsFolder);
     assert!(!fixture.paths().plan.exists());
 
     let writable = fixture.backups.path().join("synthetic backups");
@@ -1272,10 +1322,7 @@ fn the_data_folder_cannot_be_the_backup_folder() {
             "Choose a folder outside the app's own data folder."
         );
     }
-    assert_eq!(
-        app.lock().backup_status(noon()).state,
-        BackupState::NeedsFolder
-    );
+    assert_eq!(app.backup_status(noon()).state, BackupState::NeedsFolder);
     assert!(!fixture.paths().plan.exists());
 }
 
@@ -1294,8 +1341,8 @@ fn a_restore_still_works_when_earlier_settings_put_backups_in_the_data_folder() 
         .lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic kept entry."))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
-    let backup = app.lock().list_backups().unwrap().remove(0);
+    app.backup_now(noon).unwrap();
+    let backup = app.list_backups().unwrap().remove(0);
     app.lock()
         .save_entry(draft("2026-11-22", Slot::Evening, "Synthetic later entry."))
         .unwrap();
@@ -1327,7 +1374,7 @@ fn the_passphrase_is_remembered_only_when_asked() {
     assert!(fixture.stored_plan().remember);
     drop(app);
     let app = fixture.launch();
-    assert!(app.lock().backup_status(noon()).passphrase_available);
+    assert!(app.backup_status(noon()).passphrase_available);
 
     // Declining Keychain storage keeps a new passphrase for this session only.
     let status = app
@@ -1337,7 +1384,7 @@ fn the_passphrase_is_remembered_only_when_asked() {
     assert_eq!(fixture.keychain.contents().item, None);
     drop(app);
     let app = fixture.launch();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(!status.passphrase_available && !status.remembered);
     assert_eq!(app.startup_status().state, StartupState::Ready);
 
@@ -1357,7 +1404,7 @@ fn a_keychain_failure_keeps_the_session_passphrase_and_writing_available() {
     fixture.keychain.contents().failing = true;
     let app = fixture.launch();
     assert_eq!(app.startup_status().state, StartupState::Ready);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     // A refused read is over: nothing is pending any more.
     assert!(status.remembered && !status.passphrase_available && !status.keychain_pending);
 
@@ -1370,7 +1417,7 @@ fn a_keychain_failure_keeps_the_session_passphrase_and_writing_available() {
     assert!(status.passphrase_available && !status.remembered);
     assert!(!fixture.stored_plan().remember);
     // The warning belongs to that reply only.
-    assert_eq!(app.lock().backup_status(noon()).keychain_warning, None);
+    assert_eq!(app.backup_status(noon()).keychain_warning, None);
 
     // Once nothing is remembered, a refused store only leaves the new passphrase unremembered.
     let status = app
@@ -1404,7 +1451,7 @@ fn a_keychain_failure_keeps_the_session_passphrase_and_writing_available() {
     );
     drop(app);
     fixture.keychain.contents().failing = false;
-    let status = fixture.launch().lock().backup_status(noon());
+    let status = fixture.launch().backup_status(noon());
     assert!(!status.passphrase_available && !status.remembered);
 }
 
@@ -1416,7 +1463,7 @@ fn a_remembered_passphrase_that_is_gone_is_no_longer_reported_as_remembered() {
         ..BackupPlan::default()
     });
     let app = fixture.launch();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(!status.passphrase_available && !status.remembered);
 }
 
@@ -1433,14 +1480,14 @@ fn a_keychain_prompt_at_launch_never_keeps_the_journal_from_opening_or_saving() 
     app.lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic note."))
         .unwrap();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(status.remembered && !status.passphrase_available);
     // The interface can say that the app waits for Keychain.
     assert!(status.keychain_pending);
 
     fixture.keychain.answer();
     launching.join().unwrap();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(status.passphrase_available && !status.keychain_pending);
 }
 
@@ -1458,11 +1505,350 @@ fn a_keychain_prompt_while_remembering_the_passphrase_never_blocks_saving() {
     app.lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic note."))
         .unwrap();
-    assert!(!app.lock().backup_status(noon()).passphrase_available);
+    assert!(!app.backup_status(noon()).passphrase_available);
 
     fixture.keychain.answer();
     let status = remembering.join().unwrap().unwrap();
     assert!(status.passphrase_available && status.remembered);
+}
+
+/// An operation on its own thread whose first access to the backup folder, made without holding
+/// the journal, waits until the test lets the drive answer, as a stalled drive or share does.
+struct StalledDrive<T> {
+    reached: mpsc::Receiver<()>,
+    answer: mpsc::Sender<()>,
+    operation: thread::JoinHandle<T>,
+}
+
+impl<T: Send + 'static> StalledDrive<T> {
+    fn start(operation: impl FnOnce() -> T + Send + 'static) -> Self {
+        let (reach, reached) = mpsc::channel();
+        let (answer, answered) = mpsc::channel::<()>();
+        let operation = thread::spawn(move || {
+            let mut stalled = true;
+            let wait_for_the_drive = move || {
+                if std::mem::take(&mut stalled) {
+                    let _ = reach.send(());
+                    let _ = answered.recv();
+                }
+            };
+            super::backup::drive::observe(wait_for_the_drive, operation)
+        });
+        Self {
+            reached,
+            answer,
+            operation,
+        }
+    }
+
+    /// Whether the operation comes to wait for the drive within `wait`.
+    fn reaches_the_drive(&self, wait: Wait) -> bool {
+        self.reached.recv_timeout(wait).is_ok()
+    }
+
+    /// The drive answers: the operation goes on, and its result is returned.
+    fn answer(self) -> T {
+        let _ = self.answer.send(());
+        self.operation.join().unwrap()
+    }
+}
+
+/// Runs `work` on another thread and returns its result, or `None` while it still waits after
+/// five seconds, as journal work held up by the backup drive would.
+fn promptly<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+    let (done, result) = mpsc::channel();
+    thread::spawn(move || done.send(work()));
+    result.recv_timeout(Wait::from_secs(5)).ok()
+}
+
+/// local-data-protection — Daily backups with launch catch-up / Writing during a backup: while an
+/// explicit or a daily backup waits for its drive, saving and reading go on, and the backup then
+/// records its success with the journal as it was when it started.
+#[test]
+fn saving_and_reading_go_on_while_a_backup_waits_for_its_drive() {
+    type BackUp = fn(&AppState) -> Result<super::BackupStatus, CommandError>;
+    let back_ups: [BackUp; 2] = [|app| app.backup_now(noon), |app| app.run_daily_backup(noon)];
+    for back_up in back_ups {
+        let fixture = Fixture::new();
+        let app = Arc::new(ready_with_backups(&fixture));
+        let morning = app
+            .lock()
+            .save_entry(draft(
+                "2026-11-22",
+                Slot::Morning,
+                "Synthetic morning before the backup.",
+            ))
+            .unwrap();
+        let backing_up = StalledDrive::start({
+            let app = Arc::clone(&app);
+            move || back_up(&app)
+        });
+        assert!(backing_up.reaches_the_drive(Wait::from_secs(30)));
+
+        let saving = {
+            let app = Arc::clone(&app);
+            move || {
+                app.lock().save_entry(draft(
+                    "2026-11-22",
+                    Slot::Evening,
+                    "Synthetic evening saved during the backup.",
+                ))
+            }
+        };
+        let evening = promptly(saving)
+            .expect("saving does not wait for the backup drive")
+            .unwrap();
+        let reading = {
+            let app = Arc::clone(&app);
+            move || app.lock().entries_on("2026-11-22")
+        };
+        let entries = promptly(reading)
+            .expect("reading does not wait for the backup drive")
+            .unwrap();
+        assert_eq!(entries, vec![morning.clone(), evening]);
+
+        let status = backing_up.answer().unwrap();
+        assert_eq!(status.state, BackupState::UpToDate);
+        assert_eq!(status.backup_count, 1);
+        assert_eq!(
+            fixture.stored_plan().last_success_date.as_deref(),
+            Some("2026-11-22")
+        );
+        // The backup holds the journal as it was when the backup started.
+        let backup = list_backups(&fixture.folder()).unwrap().remove(0);
+        let check = TempDir::new().unwrap();
+        let mut restored = Journal::open(&check.path().join("check.sqlite")).unwrap();
+        restored
+            .restore_from(&fixture.folder().join(&backup.name), PASSPHRASE)
+            .unwrap();
+        assert_eq!(restored.list().unwrap(), vec![morning]);
+    }
+}
+
+/// local-data-protection — Daily backups with launch catch-up / Settings changed during a backup:
+/// a folder or a passphrase chosen while a backup waits for its drive is kept. That backup's result
+/// describes the settings it started with, so it is not recorded for the new ones, and the next
+/// daily backup uses them.
+#[test]
+fn settings_chosen_while_a_backup_waits_for_its_drive_are_kept() {
+    let fixture = Fixture::new();
+    let app = Arc::new(ready_with_backups(&fixture));
+    let second = fixture.backups.path().join("synthetic second drive");
+    fs::create_dir(&second).unwrap();
+
+    let backing_up = StalledDrive::start({
+        let app = Arc::clone(&app);
+        move || app.run_daily_backup(noon)
+    });
+    assert!(backing_up.reaches_the_drive(Wait::from_secs(30)));
+    let choosing = {
+        let app = Arc::clone(&app);
+        let second = second.clone();
+        move || app.choose_backup_folder(second, noon())
+    };
+    let chosen = promptly(choosing)
+        .expect("choosing a folder does not wait for the backup drive")
+        .unwrap();
+    assert_eq!(chosen.state, BackupState::Due);
+    // The backup was published in the first folder; the second one still needs today's backup.
+    assert_eq!(backing_up.answer().unwrap(), chosen);
+    assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
+    assert_eq!(
+        fixture.stored_plan(),
+        BackupPlan {
+            folder: Some(second.clone()),
+            ..BackupPlan::default()
+        }
+    );
+
+    let backing_up = StalledDrive::start({
+        let app = Arc::clone(&app);
+        move || app.backup_now(noon)
+    });
+    assert!(backing_up.reaches_the_drive(Wait::from_secs(30)));
+    let renewing = {
+        let app = Arc::clone(&app);
+        move || app.set_backup_passphrase(secret("another synthetic passphrase"), false, noon())
+    };
+    let renewed = promptly(renewing)
+        .expect("a new passphrase does not wait for the backup drive")
+        .unwrap();
+    assert_eq!(renewed.state, BackupState::Due);
+    // The backup made with the previous passphrase is published but not recorded.
+    let status = backing_up.answer().unwrap();
+    assert_eq!(
+        (status.state, status.last_success_date, status.backup_count),
+        (BackupState::Due, None, 1)
+    );
+    assert_eq!(fixture.stored_plan().last_success_date, None);
+
+    let status = app
+        .run_daily_backup(|| noon() + Duration::minutes(1))
+        .unwrap();
+    assert_eq!(
+        (status.state, status.backup_count),
+        (BackupState::UpToDate, 2)
+    );
+    let newest = list_backups(&second).unwrap().remove(0);
+    verify_backup(&second.join(newest.name), "another synthetic passphrase").unwrap();
+}
+
+/// local-data-protection — Daily backups with launch catch-up / Writing during a backup: when the
+/// backup drive stops answering while its backups are counted or listed, as each time the window
+/// is focused once today's backup is made, saving goes on.
+#[test]
+fn counting_backups_on_a_drive_that_stops_answering_never_blocks_saving() {
+    let fixture = Fixture::new();
+    let app = Arc::new(ready_with_backups(&fixture));
+    assert_eq!(
+        app.run_daily_backup(noon).unwrap().state,
+        BackupState::UpToDate
+    );
+    type Listing = fn(&AppState) -> Result<usize, CommandError>;
+    let listings: [Listing; 3] = [
+        |app| Ok(app.backup_status(noon()).backup_count),
+        |app| Ok(app.run_daily_backup(noon)?.backup_count),
+        |app| Ok(app.list_backups()?.len()),
+    ];
+    for (day, listing) in (19..).zip(listings) {
+        let listing_backups = StalledDrive::start({
+            let app = Arc::clone(&app);
+            move || listing(&app)
+        });
+        assert!(listing_backups.reaches_the_drive(Wait::from_secs(30)));
+        let saving = {
+            let app = Arc::clone(&app);
+            let date = format!("2026-11-{day}");
+            move || {
+                app.lock().save_entry(draft(
+                    &date,
+                    Slot::Morning,
+                    "Synthetic note saved while the drive does not answer.",
+                ))
+            }
+        };
+        promptly(saving)
+            .expect("saving does not wait for the backup drive")
+            .unwrap();
+        assert_eq!(listing_backups.answer().unwrap(), 1);
+    }
+}
+
+/// Backups wait for each other, so two of them never write in the backup folder and its registry
+/// at once, although neither holds the journal while it is published. A restore waits too, since
+/// it publishes a safety backup first. Each reads the time once it may start, so what waited is
+/// dated after what it waited for, not when it was requested.
+#[test]
+fn a_backup_or_a_restore_waits_while_a_backup_is_published() {
+    let fixture = Fixture::new();
+    let app = Arc::new(ready_with_backups(&fixture));
+    app.lock()
+        .save_entry(draft(
+            "2026-11-22",
+            Slot::Morning,
+            "Synthetic morning kept safe.",
+        ))
+        .unwrap();
+    // The time read by the operations that wait, which moves on while they wait.
+    let time = Arc::new(Mutex::new(noon()));
+    let clock = || {
+        let time = Arc::clone(&time);
+        move || *time.lock().unwrap()
+    };
+    let first = StalledDrive::start({
+        let app = Arc::clone(&app);
+        move || app.backup_now(noon)
+    });
+    assert!(first.reaches_the_drive(Wait::from_secs(30)));
+    let second = StalledDrive::start({
+        let app = Arc::clone(&app);
+        let clock = clock();
+        move || app.backup_now(clock)
+    });
+    assert!(!second.reaches_the_drive(Wait::from_millis(500)));
+
+    *time.lock().unwrap() = noon() + Duration::minutes(1);
+    first.answer().unwrap();
+    assert!(second.reaches_the_drive(Wait::from_secs(30)));
+    let name = list_backups(&fixture.folder()).unwrap().remove(0).name;
+    let (restored, restoring) = mpsc::channel();
+    thread::spawn({
+        let app = Arc::clone(&app);
+        let clock = clock();
+        move || {
+            let source = RestoreSource::Registered { name };
+            restored.send(app.restore_backup(source, PASSPHRASE, false, clock))
+        }
+    });
+    assert!(restoring.recv_timeout(Wait::from_millis(500)).is_err());
+
+    *time.lock().unwrap() = noon() + Duration::minutes(2);
+    let status = second.answer().unwrap();
+    assert_eq!(
+        status.last_success_at,
+        Some((noon() + Duration::minutes(1)).timestamp())
+    );
+    let outcome = restoring
+        .recv_timeout(Wait::from_secs(120))
+        .expect("the restore goes on once the backup is published")
+        .unwrap();
+    assert_eq!((outcome.entries, outcome.safety_backup), (1, true));
+    // Newest first: the restore's safety backup, the backup that waited, then the first one.
+    let created: Vec<i64> = list_backups(&fixture.folder())
+        .unwrap()
+        .iter()
+        .map(|backup| backup.created_at)
+        .collect();
+    assert_eq!(
+        created,
+        [2, 1, 0].map(|minutes| (noon() + Duration::minutes(minutes)).timestamp())
+    );
+}
+
+/// A passphrase entered before the launch has read the remembered one can start a backup that
+/// then waits for its drive. The launch adopts what it read for the open journal without waiting
+/// for that drive, so it never keeps a passphrase change waiting for it either.
+#[test]
+fn the_launch_never_waits_for_a_backup_drive_once_the_journal_is_open() {
+    let fixture = Fixture::remembering();
+    let app = Arc::new(fixture.state());
+    let (opened, journal_opened) = mpsc::channel();
+    let (answer_keychain, keychain_answered) = mpsc::channel::<()>();
+    let (launched, launch_finished) = mpsc::channel();
+    let launching = thread::spawn({
+        let app = Arc::clone(&app);
+        move || {
+            let pending = app.open_at_launch(noon(), || {});
+            let _ = opened.send(());
+            // Keychain answers late, as when its prompt waits behind the window.
+            let _ = keychain_answered.recv();
+            app.finish_launch(pending, noon());
+            let _ = launched.send(());
+        }
+    });
+    journal_opened.recv().unwrap();
+    app.set_backup_passphrase(secret(PASSPHRASE), true, noon())
+        .unwrap();
+    let backing_up = StalledDrive::start({
+        let app = Arc::clone(&app);
+        move || app.backup_now(noon)
+    });
+    assert!(backing_up.reaches_the_drive(Wait::from_secs(30)));
+
+    answer_keychain.send(()).unwrap();
+    let finished = launch_finished.recv_timeout(Wait::from_secs(5)).is_ok();
+    let forgetting = {
+        let app = Arc::clone(&app);
+        move || app.forget_backup_passphrase(noon())
+    };
+    let forgotten = promptly(forgetting);
+    // The drive answers, so a launch that waits for it ends too and the test fails, not hangs.
+    backing_up.answer().unwrap();
+    launching.join().unwrap();
+    assert!(finished, "the launch does not wait for the backup drive");
+    forgotten
+        .expect("forgetting the passphrase does not wait for the backup drive")
+        .unwrap();
 }
 
 /// local-data-protection — Keychain prompt unanswered with the journal open: a passphrase
@@ -1475,7 +1861,7 @@ fn a_keychain_prompt_at_launch_never_holds_up_a_new_passphrase() {
     fixture.keychain.show_read_prompt();
     let (app, launching) = launch_in_background(&fixture);
     fixture.keychain.wait_for_prompt();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::NeedsPassphrase);
     assert!(status.keychain_pending);
 
@@ -1508,10 +1894,10 @@ fn a_keychain_prompt_at_launch_never_holds_up_a_new_passphrase() {
     assert!(!status.keychain_pending);
 
     // The earlier passphrase read late is discarded: the day's backup uses the new one.
-    let status = app.lock().run_daily_backup(noon()).unwrap();
+    let status = app.run_daily_backup(noon).unwrap();
     assert_eq!(status.state, BackupState::UpToDate);
     assert!(!status.remembered && !status.keychain_pending);
-    let backup = app.lock().list_backups().unwrap().remove(0);
+    let backup = app.list_backups().unwrap().remove(0);
     app.lock()
         .restore_backup(
             RestoreSource::Registered { name: backup.name },
@@ -1549,7 +1935,7 @@ fn a_keychain_prompt_at_launch_never_holds_up_forgetting_the_passphrase() {
     assert!(!status.passphrase_available && !status.remembered && !status.keychain_pending);
 
     // Keychain still held the passphrase when the launch read it, but it stays forgotten.
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::NeedsPassphrase);
     assert!(!status.passphrase_available && !status.remembered && !status.keychain_pending);
     assert!(!fixture.stored_plan().remember);
@@ -1573,7 +1959,7 @@ fn an_older_journal_waits_for_the_remembered_passphrase_before_its_status_is_rep
     };
     assert!(startup.recv_timeout(Wait::from_millis(300)).is_err());
     // Backup settings stay available meanwhile, so the opening screen can say what it waits for.
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::NeedsPassphrase);
     assert!(status.keychain_pending);
     assert_eq!(fixture.journal_bytes(), original);
@@ -1628,7 +2014,7 @@ fn a_late_keychain_read_at_launch_never_upgrades_with_a_replaced_passphrase() {
     assert_eq!(backups.len(), 1);
     verify_backup(&fixture.folder().join(&backups[0].name), NEW).unwrap();
     assert_eq!(fixture.keychain.contents().item.as_deref(), Some(NEW));
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert!(status.passphrase_available && status.remembered && !status.keychain_pending);
 }
 
@@ -1642,7 +2028,7 @@ fn unreadable_backup_settings_are_reported_and_kept_until_a_folder_is_chosen() {
     fs::write(&fixture.paths().plan, unreadable).unwrap();
     let app = fixture.launch();
     assert_eq!(app.startup_status().state, StartupState::Ready);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::SettingsUnreadable);
     assert!(!status.passphrase_available && !status.remembered);
     assert_eq!(status.folder_path, None);
@@ -1650,7 +2036,7 @@ fn unreadable_backup_settings_are_reported_and_kept_until_a_folder_is_chosen() {
     app.set_backup_passphrase(secret(PASSPHRASE), true, noon())
         .unwrap();
     assert_eq!(
-        app.lock().run_daily_backup(noon()).unwrap().state,
+        app.run_daily_backup(noon).unwrap().state,
         BackupState::SettingsUnreadable
     );
     assert_eq!(fs::read(&fixture.paths().plan).unwrap(), unreadable);
@@ -1664,7 +2050,7 @@ fn unreadable_backup_settings_are_reported_and_kept_until_a_folder_is_chosen() {
     assert!(stored.remember);
     drop(app);
     let app = fixture.launch();
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::Due);
     assert!(status.passphrase_available);
 }
@@ -1722,7 +2108,7 @@ fn a_passphrase_change_applies_to_the_session_when_the_backup_settings_cannot_be
     assert_eq!(chosen.unwrap_err(), CommandError::from(Error::Storage));
     assert_eq!(stored_meanwhile.folder, Some(fixture.folder()));
     assert!(stored_meanwhile.remember);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(
         status.folder_path,
         Some(fixture.folder().display().to_string())
@@ -1750,8 +2136,8 @@ fn a_backup_stays_done_when_its_success_cannot_be_recorded() {
 
     let data_dir = fixture.paths().data_dir;
     fs::set_permissions(&data_dir, fs::Permissions::from_mode(0o500)).unwrap();
-    let daily = app.lock().run_daily_backup(noon());
-    let explicit = app.lock().backup_now(noon());
+    let daily = app.run_daily_backup(noon);
+    let explicit = app.backup_now(noon);
     fs::set_permissions(&data_dir, fs::Permissions::from_mode(0o700)).unwrap();
 
     for status in [daily.unwrap(), explicit.unwrap()] {
@@ -1763,9 +2149,9 @@ fn a_backup_stays_done_when_its_success_cannot_be_recorded() {
 
     drop(app);
     let app = fixture.launch();
-    assert_eq!(app.lock().backup_status(noon()).state, BackupState::Due);
+    assert_eq!(app.backup_status(noon()).state, BackupState::Due);
     assert_eq!(
-        app.lock().run_daily_backup(noon()).unwrap().state,
+        app.run_daily_backup(noon).unwrap().state,
         BackupState::UpToDate
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 3);
@@ -1783,8 +2169,8 @@ fn restore_publishes_a_safety_backup_first_and_brings_back_the_backed_up_journal
             "Synthetic entry in the backup.",
         ))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
-    let backup = app.lock().list_backups().unwrap().remove(0);
+    app.backup_now(noon).unwrap();
+    let backup = app.list_backups().unwrap().remove(0);
     app.lock()
         .save_entry(edited(&kept, "Synthetic edit made after the backup."))
         .unwrap();
@@ -1826,7 +2212,7 @@ fn restore_publishes_a_safety_backup_first_and_brings_back_the_backed_up_journal
         )
         .unwrap_err();
     assert_eq!(error, CommandError::from(Error::Restore));
-    assert_eq!(app.lock().list_backups().unwrap().len(), 1);
+    assert_eq!(app.list_backups().unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap().len(), 2);
 
     let restored_at = noon() + Duration::minutes(5);
@@ -1862,7 +2248,7 @@ fn restore_publishes_a_safety_backup_first_and_brings_back_the_backed_up_journal
     );
 
     // The safety backup, listed first, holds the journal as it was before the restore.
-    let safety = app.lock().list_backups().unwrap().remove(0);
+    let safety = app.list_backups().unwrap().remove(0);
     assert_eq!(safety.created_at, restored_at.timestamp());
     let check = TempDir::new().unwrap();
     let mut replaced = Journal::open(&check.path().join("check.sqlite")).unwrap();
@@ -1880,6 +2266,79 @@ fn restore_publishes_a_safety_backup_first_and_brings_back_the_backed_up_journal
     );
 }
 
+/// local-data-protection — Safe restore; weekly-reviews — Authorship and source freshness;
+/// personal-timeline — User-owned milestones: a journal whose only records are weekly notes,
+/// or a milestone, gets a safety backup before a restore replaces it, so what was written since
+/// the last backup stays recoverable.
+#[test]
+fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
+    fn write_notes(journal: &Journal) {
+        journal
+            .save_weekly_notes("2026-11-16", "Synthetic notes for the week.", 0)
+            .unwrap();
+    }
+    fn add_milestone(journal: &Journal) {
+        journal
+            .save_milestone(journal_core::Milestone::new(
+                "2026-11-22",
+                "Synthetic milestone",
+            ))
+            .unwrap();
+    }
+    let written = |journal: &Journal| {
+        (
+            journal.weekly_review("2026-11-16").unwrap().notes,
+            journal.milestones().unwrap(),
+        )
+    };
+    for write in [write_notes as fn(&Journal), add_milestone] {
+        let fixture = Fixture::new();
+        let app = ready_with_backups(&fixture);
+        app.backup_now(noon).unwrap();
+        let without_them = app.list_backups().unwrap().remove(0);
+        write(app.lock().journal().unwrap());
+        let before = written(app.lock().journal().unwrap());
+        assert!(app.lock().list_entries().unwrap().is_empty());
+        assert!(app.lock().list_trash().unwrap().is_empty());
+
+        let restored_at = noon() + Duration::minutes(5);
+        let outcome = app
+            .lock()
+            .restore_backup(
+                RestoreSource::Registered {
+                    name: without_them.name.clone(),
+                },
+                PASSPHRASE,
+                false,
+                restored_at,
+            )
+            .unwrap();
+        assert_eq!(
+            outcome,
+            RestoreOutcome {
+                entries: 0,
+                safety_backup: true,
+                set_aside: None
+            },
+            "{before:?}"
+        );
+        assert_eq!(
+            written(app.lock().journal().unwrap()),
+            (String::new(), vec![])
+        );
+
+        // The safety backup, listed first, holds the notes or the milestone the restore replaced.
+        let safety = app.list_backups().unwrap().remove(0);
+        assert_eq!(safety.created_at, restored_at.timestamp());
+        let check = TempDir::new().unwrap();
+        let mut replaced = Journal::open(&check.path().join("check.sqlite")).unwrap();
+        replaced
+            .restore_from(&fixture.folder().join(&safety.name), PASSPHRASE)
+            .unwrap();
+        assert_eq!(written(&replaced), before);
+    }
+}
+
 #[test]
 fn restoring_the_oldest_of_thirty_backups_survives_its_pruning_by_the_safety_backup() {
     let fixture = Fixture::new();
@@ -1892,10 +2351,10 @@ fn restoring_the_oldest_of_thirty_backups_survives_its_pruning_by_the_safety_bac
             "Synthetic entry in the oldest backup.",
         ))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
-    let oldest = app.lock().list_backups().unwrap().remove(0);
+    app.backup_now(noon).unwrap();
+    let oldest = app.list_backups().unwrap().remove(0);
     register_stand_ins(&fixture.folder(), noon().timestamp(), 29);
-    assert_eq!(app.lock().list_backups().unwrap().len(), 30);
+    assert_eq!(app.list_backups().unwrap().len(), 30);
     app.lock()
         .save_entry(draft("2026-11-22", Slot::Evening, "Synthetic later entry."))
         .unwrap();
@@ -1915,7 +2374,7 @@ fn restoring_the_oldest_of_thirty_backups_survives_its_pruning_by_the_safety_bac
     assert_eq!(app.lock().list_entries().unwrap(), vec![kept]);
     // Retention removed the restored file only after the restore had copied it.
     assert!(!fixture.folder().join(&oldest.name).exists());
-    assert_eq!(app.lock().list_backups().unwrap().len(), 30);
+    assert_eq!(app.list_backups().unwrap().len(), 30);
 }
 
 /// local-data-protection — Safe restore: a safety backup that fails while the current journal
@@ -1934,11 +2393,11 @@ fn a_failed_safety_backup_of_a_readable_journal_cancels_the_restore() {
         .lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic kept entry."))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
+    app.backup_now(noon).unwrap();
     let elsewhere = TempDir::new().unwrap();
     let copy = elsewhere.path().join("synthetic copy.ttd.age");
     fs::copy(
-        drive.join(app.lock().list_backups().unwrap()[0].name.clone()),
+        drive.join(app.list_backups().unwrap()[0].name.clone()),
         &copy,
     )
     .unwrap();
@@ -1978,7 +2437,7 @@ fn a_failed_safety_backup_of_a_readable_journal_cancels_the_restore() {
         assert_eq!(app.lock().list_entries().unwrap().len(), 2);
     }
     assert_eq!(
-        app.lock().backup_status(noon()).last_error,
+        app.backup_status(noon()).last_error,
         Some(CommandError::from(Error::BackupFolder))
     );
 
@@ -1998,7 +2457,7 @@ fn a_failed_safety_backup_of_a_readable_journal_cancels_the_restore() {
     );
     assert_eq!(app.lock().list_entries().unwrap(), vec![kept]);
     // The evening note written after the last backup is in the safety backup.
-    let safety = app.lock().list_backups().unwrap().remove(0);
+    let safety = app.list_backups().unwrap().remove(0);
     assert_eq!(safety.created_at, restored_at.timestamp());
     let check = TempDir::new().unwrap();
     let mut replaced = Journal::open(&check.path().join("check.sqlite")).unwrap();
@@ -2025,8 +2484,8 @@ fn a_backup_that_cannot_be_reached_is_reported_as_unavailable() {
     app.lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic kept entry."))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
-    let backup = app.lock().list_backups().unwrap().remove(0);
+    app.backup_now(noon).unwrap();
+    let backup = app.list_backups().unwrap().remove(0);
     let registered = || RestoreSource::Registered {
         name: backup.name.clone(),
     };
@@ -2065,7 +2524,7 @@ fn a_backup_that_cannot_be_reached_is_reported_as_unavailable() {
     fs::remove_file(&copy).unwrap();
     unavailable(RestoreSource::Picked);
 
-    assert_eq!(app.lock().list_backups().unwrap(), vec![backup]);
+    assert_eq!(app.list_backups().unwrap(), vec![backup]);
     assert!(
         names_in(&fixture.paths().data_dir)
             .iter()
@@ -2083,8 +2542,8 @@ fn a_restore_that_cannot_copy_its_backup_reports_a_storage_failure() {
         .lock()
         .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic kept entry."))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
-    let backup = app.lock().list_backups().unwrap().remove(0);
+    app.backup_now(noon).unwrap();
+    let backup = app.list_backups().unwrap().remove(0);
     let data_dir = fixture.paths().data_dir;
     fs::set_permissions(&data_dir, fs::Permissions::from_mode(0o500)).unwrap();
     let error = app
@@ -2110,8 +2569,8 @@ fn a_damaged_journal_is_replaced_once_the_person_confirms_a_restore_without_a_sa
         let fixture = Fixture::new();
         let app = ready_with_backups(&fixture);
         fill(&app);
-        app.lock().backup_now(noon()).unwrap();
-        let backup = app.lock().list_backups().unwrap().remove(0);
+        app.backup_now(noon).unwrap();
+        let backup = app.list_backups().unwrap().remove(0);
         drop(app);
         let (offset, length) = root_page(&fixture.paths().journal, table);
         damage(&fixture.paths().journal, offset, length);
@@ -2135,7 +2594,7 @@ fn a_damaged_journal_is_replaced_once_the_person_confirms_a_restore_without_a_sa
             .unwrap_err();
         assert_eq!(error, CommandError::safety_backup_failed(), "{table}");
         assert_eq!(fixture.journal_bytes(), damaged, "{table}");
-        assert_eq!(app.lock().list_backups().unwrap().len(), 1, "{table}");
+        assert_eq!(app.list_backups().unwrap().len(), 1, "{table}");
 
         let outcome = app
             .lock()
@@ -2394,10 +2853,10 @@ fn a_new_mac_restores_with_only_the_backup_file_and_its_passphrase() {
             "Synthetic evening to recover.",
         ))
         .unwrap();
-    app.lock().backup_now(noon()).unwrap();
+    app.backup_now(noon).unwrap();
     let backup = original
         .folder()
-        .join(app.lock().list_backups().unwrap().remove(0).name);
+        .join(app.list_backups().unwrap().remove(0).name);
 
     // A clean Mac: no folder, no Keychain item, an empty journal.
     let clean = Fixture::new();
@@ -2510,7 +2969,7 @@ fn erasing_removes_app_data_and_secrets_but_never_the_backup_folder() {
     assert!(!fixture.paths().plan.exists());
     assert!(leftovers.iter().all(|leftover| !leftover.exists()));
     assert_eq!(fixture.keychain.contents().item, None);
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::NeedsFolder);
     assert!(!status.passphrase_available && !status.remembered);
     assert_eq!(names_in(&fixture.folder()), folder_before);
@@ -2519,10 +2978,7 @@ fn erasing_removes_app_data_and_secrets_but_never_the_backup_folder() {
     let app = fixture.launch();
     assert!(app.lock().list_entries().unwrap().is_empty());
     assert_eq!(reading_records(&app), (String::new(), 0, None, 0));
-    assert_eq!(
-        app.lock().backup_status(noon()).state,
-        BackupState::NeedsFolder
-    );
+    assert_eq!(app.backup_status(noon()).state, BackupState::NeedsFolder);
 }
 
 /// D-11: a Keychain error from erasing comes only after the journal and the backup settings were
@@ -2547,7 +3003,7 @@ fn an_incomplete_erasure_is_reported_after_the_journal_and_settings_are_erased()
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert!(app.lock().list_entries().unwrap().is_empty());
     assert!(!fixture.paths().plan.exists());
-    let status = app.lock().backup_status(noon());
+    let status = app.backup_status(noon());
     assert_eq!(status.state, BackupState::NeedsFolder);
     assert!(!status.passphrase_available && !status.remembered);
     // Only the Keychain item remains.

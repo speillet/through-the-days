@@ -87,7 +87,7 @@ The system SHALL provide encrypted local backups and a tested restore path befor
 
 ### Requirement: Safe restore
 
-The system SHALL validate a backup before making it active and SHALL preserve the current journal when the backup cannot be reached, decrypted or validated, or when the safety backup of a readable current journal fails. When a backup folder and the session passphrase are available and the current journal holds entries, the system SHALL publish a safety backup of it before replacing it, and SHALL skip that safety backup only if the journal cannot be read and the person explicitly confirms it.
+The system SHALL validate a backup before making it active and SHALL preserve the current journal when the backup cannot be reached, decrypted or validated, or when the safety backup of a readable journal fails. When a backup folder and the session passphrase are available and the current journal holds entries, trash, weekly notes or milestones, the system SHALL publish a safety backup of it before replacing it, and SHALL skip it only if the journal cannot be read and the person confirms it.
 
 #### Scenario: Backup replaced before it is copied
 
@@ -113,6 +113,11 @@ The system SHALL validate a backup before making it active and SHALL preserve th
 
 - **WHEN** the current journal cannot be read to make its safety backup
 - **THEN** the restore replaces it only after the person explicitly confirms restoring without a safety backup.
+
+#### Scenario: Weekly notes or a milestone without any entry
+
+- **WHEN** a backup folder and the session passphrase are available and the current journal holds no entry, active or in the trash, but weekly notes or a milestone written since the last backup
+- **THEN** a safety backup that brings those notes or that milestone back is published before the journal is replaced, and the restore reports it; a journal whose only reading record is a generated weekly summary is replaced without one.
 
 #### Scenario: Clean restore
 
@@ -169,7 +174,7 @@ The system SHALL store configured API credentials using macOS Keychain and SHALL
 
 ### Requirement: Daily backups with launch catch-up
 
-The system SHALL perform a daily encrypted local backup while active and catch up on the next launch after a missed day, without requiring an MVP background service or inventing historical snapshots.
+The system SHALL perform a daily encrypted local backup while active and catch up on the next launch after a missed day, without requiring an MVP background service or inventing historical snapshots. Journal writing and reading SHALL remain usable while a daily or explicit backup is made, however slowly the backup folder answers.
 
 #### Scenario: App active on a new day
 
@@ -190,6 +195,16 @@ The system SHALL perform a daily encrypted local backup while active and catch u
 
 - **WHEN** a due backup fails, for example because part of the journal cannot be read
 - **THEN** the backup status reports the failure and its cause instead of staying due, and journal writing remains available.
+
+#### Scenario: Writing during a backup
+
+- **WHEN** a daily or explicit backup is being made, including while its folder is slow or stops answering
+- **THEN** saving and reading entries continue without waiting for it, and the backup holds the journal as it was when the backup started.
+
+#### Scenario: Settings changed during a backup
+
+- **WHEN** the person chooses another backup folder, or changes or forgets the passphrase, while a backup is being made
+- **THEN** the new settings are kept and that backup's result is not recorded for them, so today's backup is still due with the new settings.
 
 ### Requirement: Recoverable pre-migration backup
 
