@@ -21,6 +21,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = "0.4"
 zeroize = "1"
+# HTTPS from the native shell to the chosen AI provider's API host only (D-018): rustls with ring
+# and the bundled webpki roots, without gzip, cookies or JSON helpers.
+ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 
 # Copying a backup to restore without following symbolic links or waiting for named pipes.
 [target.'cfg(unix)'.dependencies]

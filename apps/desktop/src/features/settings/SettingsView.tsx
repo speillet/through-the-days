@@ -8,6 +8,7 @@ import { TAB_STOP } from '../../components/keyboard';
 import { Notice } from '../../components/Notice';
 import { useNavigation, type SettingsSection } from '../../state/navigation';
 import { usePreferences } from '../../state/preferences';
+import { AiSection } from './AiSection';
 import { AppearanceSection } from './AppearanceSection';
 import { BackupSection } from './BackupSection';
 import { EraseSection } from './EraseSection';
@@ -23,6 +24,7 @@ const SETTINGS_SECTIONS: readonly { id: SettingsSection; title: string; Body: Co
   { id: 'timeZone', title: 'Time zone', Body: TimeZoneSection },
   { id: 'gentle', title: 'Gentle view', Body: GentleSection },
   { id: 'backups', title: 'Backups', Body: BackupSection },
+  { id: 'ai', title: 'AI assistance', Body: AiSection },
   { id: 'privacy', title: 'Privacy', Body: PrivacySection },
   { id: 'erase', title: 'Erase app data', Body: EraseSection },
 ];

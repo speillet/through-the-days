@@ -53,6 +53,18 @@ export function PrivacySection() {
       </div>
 
       <div className="privacy__block">
+        <h3 className="backup-group__title">Optional AI assistance</h3>
+        <p className="settings-text">
+          AI assistance is off unless you save an API key for a provider. The key stays in macOS Keychain on this Mac and
+          is never saved in the journal or backups. Saving it sends one check to the provider, with no journal content.
+        </p>
+        <p className="settings-text">
+          The app keeps a record of each AI request on this Mac: when it ran, the provider, the model and its outcome,
+          never the key or your writing.
+        </p>
+      </div>
+
+      <div className="privacy__block">
         <h3 className="backup-group__title">Deleting entries</h3>
         <p className="settings-text">
           Deleted entries stay in the trash for 30 days. After that, they are removed from the journal on this Mac.

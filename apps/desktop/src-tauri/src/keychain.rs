@@ -1,8 +1,9 @@
-//! Optional storage of the backup passphrase in macOS Keychain (D-006).
+//! Secrets kept in macOS Keychain: the optional backup passphrase (D-006) and the AI provider
+//! key (D-018).
 //!
-//! The passphrase is a generic password item: service [`SERVICE`] (a separate service for
-//! development builds, so they never read the release item) and account [`ACCOUNT`]. Other
-//! platforms have no store: nothing is remembered and the passphrase lives for the session.
+//! Each secret is a generic password item ([`Item`]): a service, separate for development
+//! builds so they never read the release items, and an account. Other platforms have no store:
+//! a passphrase lives for the session and no provider key can be saved.
 //!
 //! Any operation can wait for the person to answer a macOS prompt, for example after a rebuild
 //! changed the app's signature, so callers never hold the journal while they use the store. The
@@ -11,44 +12,64 @@
 
 use zeroize::Zeroizing;
 
-/// Keychain service of the backup passphrase item.
+/// A generic password item in the login Keychain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Item {
+    pub service: &'static str,
+    pub account: &'static str,
+}
+
+/// The remembered backup passphrase.
+pub const BACKUP_PASSPHRASE: Item = Item {
+    service: BACKUP_SERVICE,
+    account: "backup-passphrase",
+};
+
+/// The person's Claude API key. It is read only by the native shell, never sent to the renderer.
+pub const CLAUDE_KEY: Item = Item {
+    service: AI_SERVICE,
+    account: "claude-api-key",
+};
+
 #[cfg(not(debug_assertions))]
-pub const SERVICE: &str = "com.throughthedays.app.backup";
-/// Keychain service of the backup passphrase item in development builds.
+const BACKUP_SERVICE: &str = "com.throughthedays.app.backup";
 #[cfg(debug_assertions)]
-pub const SERVICE: &str = "com.throughthedays.app.dev.backup";
-/// Keychain account of the backup passphrase item.
-pub const ACCOUNT: &str = "backup-passphrase";
+const BACKUP_SERVICE: &str = "com.throughthedays.app.dev.backup";
+#[cfg(not(debug_assertions))]
+const AI_SERVICE: &str = "com.throughthedays.app.ai";
+#[cfg(debug_assertions)]
+const AI_SERVICE: &str = "com.throughthedays.app.dev.ai";
 
 /// The secret store could not complete the operation. It never carries the secret or details.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeychainError;
 
-/// Where a remembered backup passphrase is kept between sessions.
+/// Where one secret is kept between sessions.
 pub trait SecretStore: Send + Sync {
-    /// The remembered passphrase, or `None` when nothing is stored.
+    /// The stored secret, or `None` when nothing is stored.
     fn read(&self) -> Result<Option<Zeroizing<String>>, KeychainError>;
-    /// Stores `passphrase`, replacing any earlier one.
-    fn store(&self, passphrase: &str) -> Result<(), KeychainError>;
-    /// Removes the remembered passphrase; succeeds when nothing is stored.
+    /// Stores `secret`, replacing any earlier one.
+    fn store(&self, secret: &str) -> Result<(), KeychainError>;
+    /// Removes the stored secret; succeeds when nothing is stored.
     fn delete(&self) -> Result<(), KeychainError>;
 }
 
-/// The secret store of this platform: macOS Keychain, or no store elsewhere.
-pub fn platform_store() -> Box<dyn SecretStore> {
+/// The store of `item` on this platform: macOS Keychain, or no store elsewhere.
+pub fn platform_store(item: Item) -> Box<dyn SecretStore> {
     #[cfg(target_os = "macos")]
     {
-        Box::new(macos::Keychain)
+        Box::new(macos::Keychain(item))
     }
     #[cfg(not(target_os = "macos"))]
     {
+        let _ = item;
         Box::new(Unavailable)
     }
 }
 
 #[cfg(target_os = "macos")]
 mod macos {
-    use super::{ACCOUNT, KeychainError, SERVICE, SecretStore};
+    use super::{Item, KeychainError, SecretStore};
     use security_framework::passwords::{
         PasswordOptions, delete_generic_password, generic_password, set_generic_password,
     };
@@ -57,12 +78,13 @@ mod macos {
     /// `errSecItemNotFound` from the Security framework.
     const ITEM_NOT_FOUND: i32 = -25300;
 
-    /// The login Keychain of the person's macOS account.
-    pub struct Keychain;
+    /// One item in the login Keychain of the person's macOS account.
+    pub struct Keychain(pub Item);
 
     impl SecretStore for Keychain {
         fn read(&self) -> Result<Option<Zeroizing<String>>, KeychainError> {
-            match generic_password(PasswordOptions::new_generic_password(SERVICE, ACCOUNT)) {
+            let Item { service, account } = self.0;
+            match generic_password(PasswordOptions::new_generic_password(service, account)) {
                 Ok(bytes) => {
                     let bytes = Zeroizing::new(bytes);
                     let text = std::str::from_utf8(&bytes).map_err(|_| KeychainError)?;
@@ -73,12 +95,13 @@ mod macos {
             }
         }
 
-        fn store(&self, passphrase: &str) -> Result<(), KeychainError> {
-            set_generic_password(SERVICE, ACCOUNT, passphrase.as_bytes()).map_err(|_| KeychainError)
+        fn store(&self, secret: &str) -> Result<(), KeychainError> {
+            set_generic_password(self.0.service, self.0.account, secret.as_bytes())
+                .map_err(|_| KeychainError)
         }
 
         fn delete(&self) -> Result<(), KeychainError> {
-            match delete_generic_password(SERVICE, ACCOUNT) {
+            match delete_generic_password(self.0.service, self.0.account) {
                 Ok(()) => Ok(()),
                 Err(error) if error.code() == ITEM_NOT_FOUND => Ok(()),
                 Err(_) => Err(KeychainError),
@@ -87,7 +110,7 @@ mod macos {
     }
 }
 
-/// No secret store: a passphrase is never remembered.
+/// No secret store: nothing is ever remembered.
 #[cfg(not(target_os = "macos"))]
 pub struct Unavailable;
 
@@ -97,7 +120,7 @@ impl SecretStore for Unavailable {
         Ok(None)
     }
 
-    fn store(&self, _passphrase: &str) -> Result<(), KeychainError> {
+    fn store(&self, _secret: &str) -> Result<(), KeychainError> {
         Err(KeychainError)
     }
 
@@ -234,13 +257,13 @@ pub mod fake {
             Ok(contents.item.clone().map(Zeroizing::new))
         }
 
-        fn store(&self, passphrase: &str) -> Result<(), KeychainError> {
+        fn store(&self, secret: &str) -> Result<(), KeychainError> {
             self.pass_prompt(false);
             let mut contents = self.contents();
             if contents.failing {
                 return Err(KeychainError);
             }
-            contents.item = Some(passphrase.to_owned());
+            contents.item = Some(secret.to_owned());
             Ok(())
         }
 
@@ -258,12 +281,24 @@ pub mod fake {
 
 #[cfg(all(test, debug_assertions))]
 mod tests {
-    use super::{ACCOUNT, SERVICE};
+    use super::{BACKUP_PASSPHRASE, CLAUDE_KEY, Item};
 
     #[test]
-    fn development_builds_use_their_own_keychain_item() {
-        // Tests are debug builds: they must never read or write the release item.
-        assert_eq!(SERVICE, "com.throughthedays.app.dev.backup");
-        assert_eq!(ACCOUNT, "backup-passphrase");
+    fn development_builds_use_their_own_keychain_items() {
+        // Tests are debug builds: they must never read or write the release items.
+        assert_eq!(
+            BACKUP_PASSPHRASE,
+            Item {
+                service: "com.throughthedays.app.dev.backup",
+                account: "backup-passphrase"
+            }
+        );
+        assert_eq!(
+            CLAUDE_KEY,
+            Item {
+                service: "com.throughthedays.app.dev.ai",
+                account: "claude-api-key"
+            }
+        );
     }
 }

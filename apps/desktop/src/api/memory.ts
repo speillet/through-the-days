@@ -39,6 +39,17 @@ import type {
   TrashItem,
 } from './types';
 import { MEMORY_STORAGE_KEY } from './memory-key';
+import {
+  PREVIEW_AI_STORAGE_KEY,
+  PREVIEW_TESTED_MODELS,
+  aiStatusOf,
+  checkedAiState,
+  emptyAiState,
+  normaliseKey,
+  readAiState,
+  type PreviewAiOptions,
+  type PreviewAiState,
+} from './ai-preview';
 
 export { MEMORY_STORAGE_KEY };
 const SYNTHETIC_BACKUP_FOLDER = 'Synthetic backups';
@@ -86,6 +97,10 @@ export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = Object.freeze
   needsPassphrase: 'Enter your backup passphrase first.',
   keychain: 'macOS Keychain could not store or read the backup passphrase. You can still type it when needed.',
   confirmation: 'Type ERASE in capital letters to confirm.',
+  aiKeyFormat: 'Paste the whole API key, without spaces or line breaks.',
+  aiKeychain: 'macOS Keychain could not store, read or remove the API key. Try again.',
+  aiModel: 'Choose one of the tested models listed in Settings.',
+  aiNoKey: 'Save an API key in Settings first.',
   unknown: UNKNOWN_ERROR_MESSAGE,
 });
 
@@ -110,6 +125,8 @@ export interface MemoryApiOptions {
    * a restore or an erase replaces the older journal first.
    */
   startup?: Partial<StartupStatus>;
+  /** The synthetic AI provider (ai-preview.ts): tested and available models, reachability. */
+  ai?: PreviewAiOptions;
 }
 
 interface StoredEntry {
@@ -583,6 +600,28 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     if (startup.state !== 'ready') throw failure('notReady');
   }
 
+  // The synthetic AI provider: settings outside the journal, like ai-settings.json.
+  const aiOptions = options.ai ?? {};
+  const testedModels = aiOptions.testedModels ?? PREVIEW_TESTED_MODELS;
+
+  function loadAi(): PreviewAiState {
+    try {
+      const raw = storage.getItem(PREVIEW_AI_STORAGE_KEY);
+      return raw ? readAiState(JSON.parse(raw)) : emptyAiState();
+    } catch {
+      return emptyAiState();
+    }
+  }
+
+  function commitAi(state: PreviewAiState) {
+    try {
+      storage.setItem(PREVIEW_AI_STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Like the native settings file: the session goes on.
+    }
+    return aiStatusOf(state, testedModels);
+  }
+
   function journalToday(state: PersistedState): string {
     return todayIn(state.journal.preferences.timeZone, now());
   }
@@ -1040,8 +1079,50 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       planUnreadable = false;
       automaticFailureAt = null;
       simulatedNewerJournal = false;
+      try {
+        storage.removeItem(PREVIEW_AI_STORAGE_KEY);
+      } catch {
+        // Nothing stored.
+      }
       startup = startupStatusOf('ready');
       return { ...startup };
+    },
+
+    async aiStatus() {
+      return aiStatusOf(loadAi(), testedModels);
+    },
+
+    async saveAiKey(key) {
+      const normalised = normaliseKey(key);
+      if (normalised === null) throw failure('aiKeyFormat');
+      const saved: PreviewAiState = {
+        ...loadAi(),
+        keySaved: true,
+        keyRejected: normalised.includes('rejected'),
+        check: 'notChecked',
+        available: [],
+      };
+      return commitAi(checkedAiState(saved, aiOptions, testedModels));
+    },
+
+    async checkAiKey() {
+      const state = loadAi();
+      if (!state.keySaved) throw failure('aiNoKey');
+      return commitAi(checkedAiState(state, aiOptions, testedModels));
+    },
+
+    async removeAiKey() {
+      return commitAi(emptyAiState());
+    },
+
+    async selectAiModel(model) {
+      const state = loadAi();
+      if (!aiStatusOf(state, testedModels).models.some((offered) => offered.id === model)) throw failure('aiModel');
+      return commitAi({ ...state, model });
+    },
+
+    async cancelAiRequest() {
+      // The simulated provider answers at once: there is never a request to cancel.
     },
 
     onFlushRequest() {

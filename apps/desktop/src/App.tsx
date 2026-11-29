@@ -23,6 +23,7 @@ import { PathView } from './features/reading/PathView';
 import { ReadingProvider, useReading } from './features/reading/state';
 import './features/reading/reading.css';
 import { TrashView } from './features/trash/TrashView';
+import { AiProvider } from './state/ai';
 import { BackupProvider } from './state/backup';
 import { TodayProvider } from './state/clock';
 import { installExitFlush } from './state/exit';
@@ -60,11 +61,13 @@ function Workspace() {
     <PreferencesProvider key={journalKey}>
       <TodayProvider>
         <BackupProvider>
-          <FocusModeProvider>
-            <ReadingProvider>
-              <Shell />
-            </ReadingProvider>
-          </FocusModeProvider>
+          <AiProvider>
+            <FocusModeProvider>
+              <ReadingProvider>
+                <Shell />
+              </ReadingProvider>
+            </FocusModeProvider>
+          </AiProvider>
         </BackupProvider>
       </TodayProvider>
     </PreferencesProvider>

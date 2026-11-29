@@ -118,6 +118,10 @@ export type ErrorCode =
   | 'needsPassphrase'
   | 'keychain'
   | 'confirmation'
+  | 'aiKeyFormat'
+  | 'aiKeychain'
+  | 'aiModel'
+  | 'aiNoKey'
   | 'unknown';
 
 /** Every rejected command resolves to this shape with an English message. */
@@ -273,4 +277,35 @@ export interface Milestone {
   title: string;
   notes: string;
   revision: number;
+}
+
+/** The only AI provider offered so far (D-018). */
+export type AiProvider = 'claude';
+
+/**
+ * The outcome of the last key check: 'notChecked' until a check finishes, then the provider
+ * accepted the key, rejected it, or could not be reached (the key is checked again before the
+ * first request).
+ */
+export type KeyCheck = 'notChecked' | 'accepted' | 'rejected' | 'unreachable';
+
+export interface AiModel {
+  id: string;
+  /** English display name from the provider, such as "Claude Opus 5.5". */
+  name: string;
+}
+
+/** AI connection as Settings shows it. Never the key itself. */
+export interface AiStatus {
+  provider: AiProvider;
+  /** A key is saved in macOS Keychain. */
+  keySaved: boolean;
+  check: KeyCheck;
+  /** Models available to the key that passed the app's correction evaluation. */
+  models: AiModel[];
+  selectedModel: string | null;
+  /** The chosen model is no longer available or tested; the person must choose another. */
+  modelUnavailable: boolean;
+  /** AI actions can be offered: a key that was not rejected and a tested model chosen. */
+  ready: boolean;
 }

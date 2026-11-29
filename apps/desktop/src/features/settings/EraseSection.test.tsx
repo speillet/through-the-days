@@ -60,6 +60,7 @@ describe('Erase app data', () => {
     expect(text).toContain('your display preferences');
     expect(text).toContain('the backup settings on this Mac');
     expect(text).toContain('the backup passphrase, including the copy remembered in macOS Keychain');
+    expect(text).toContain('the AI provider key saved in macOS Keychain, the chosen model and the record of AI requests');
     expect(text).toContain('Backup files in your backup folder are not deleted.');
     expect(text).toContain('Erasing is not forensic');
   });
@@ -151,6 +152,24 @@ describe('Erase app data', () => {
     await expect(api.listEntries()).resolves.toEqual([]);
   });
 
+  it('says the API key may remain in Keychain when only its removal failed', async () => {
+    const user = userEvent.setup();
+    const api = createTestApi();
+    const realErase = api.eraseAppData.bind(api);
+    vi.spyOn(api, 'eraseAppData').mockImplementation(async (confirmation) => {
+      await realErase(confirmation);
+      throw { code: 'aiKeychain', message: ERROR_MESSAGES.aiKeychain };
+    });
+    const { probes } = await renderErase(api);
+    await confirmErase(user);
+    await vi.waitFor(() => expect(probes.startup?.journalKey).toBe(1));
+    expect(probes.startup?.noticeTone).toBe('warning');
+    expect(probes.startup?.notice).toContain(
+      'Your journal, backup settings and AI settings on this Mac were erased, but the API key could not be removed from macOS Keychain.',
+    );
+    expect(probes.startup?.notice).toContain('search for “throughthedays”');
+  });
+
   it('reopens every view with a warning when erasing did not finish for another reason', async () => {
     const user = userEvent.setup();
     const api = createTestApi();
@@ -201,6 +220,7 @@ describe('Erase app data', () => {
     await api.chooseBackupFolder();
     await api.setBackupPassphrase('fictional-garden-lantern', true);
     await api.backupNow();
+    await api.saveAiKey('synthetic-test-key-0001');
     const { probes } = await renderErase(api);
 
     await user.click(screen.getByRole('button', { name: 'Erase all app data…' }));
@@ -222,6 +242,7 @@ describe('Erase app data', () => {
       remembered: false,
       lastSuccessAt: null,
     });
+    await expect(api.aiStatus()).resolves.toMatchObject({ keySaved: false, selectedModel: null, ready: false });
     // The backup file itself is still in the folder for a later restore.
     await api.chooseBackupFolder();
     await expect(api.listBackups()).resolves.toHaveLength(1);
