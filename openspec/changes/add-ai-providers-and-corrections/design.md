@@ -4,7 +4,7 @@
 
 See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; worksheet-answer corrections wait for the manual worksheets.
 
-Status: draft design. Confirmed user decisions are listed first; everything under "Proposed implementation approach" is an engineering proposal to verify during implementation, not a product decision.
+Status: the Claude connection is implemented and tested with synthetic providers. Sections marked implemented describe verified code; remaining approaches await their tasks and verification. Confirmed user decisions are listed first; engineering choices are not additional product decisions.
 
 ## Decisions
 
