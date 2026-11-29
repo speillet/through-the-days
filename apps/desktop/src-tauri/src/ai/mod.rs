@@ -1,4 +1,5 @@
 //! Optional AI assistance through a provider the person connects with their own key (D-018).
+//! The first assistant is requested spelling, grammar and punctuation corrections (D-019).
 //!
 //! The key lives only in macOS Keychain and in this process while it runs: no command returns
 //! it, and it is never written to the journal, backups, the settings file, the request records
@@ -14,6 +15,9 @@
 
 mod boundary;
 mod claude;
+mod corrections;
+#[cfg(test)]
+mod evaluation;
 mod evaluations;
 pub mod http;
 mod records;
@@ -25,15 +29,19 @@ use crate::{diagnostics, error::CommandError, keychain::SecretStore, paths};
 use boundary::{Outcome, Requests};
 use chrono::{DateTime, Utc};
 use claude::{DEFAULT_MODEL, MAX_MODEL_PAGES, ModelsPage};
+pub use corrections::Correction;
 use http::Transport;
 use records::{Record, Surface};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 pub use settings::KeyCheck;
 use settings::{AvailableModel, Settings};
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, PoisonError,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 use zeroize::Zeroizing;
 
@@ -65,6 +73,34 @@ pub struct AiStatus {
     pub ready: bool,
 }
 
+/// Where a correction request comes from. Only Today's writing so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CorrectionSurface {
+    TodayWriting,
+}
+
+/// A correction request the person consented to, as `CorrectionRequest` in `types.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CorrectionRequest {
+    pub surface: CorrectionSurface,
+    /// The model the preview named; the request is refused if it is no longer the chosen one.
+    pub model: String,
+    /// The field's plain text, one segment per paragraph, list item or quote line, exactly as
+    /// the preview showed it.
+    pub segments: Vec<String>,
+}
+
+/// Checked corrections, as `CorrectionsResult` in `types.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CorrectionsResult {
+    /// Identifies the request record, to count the corrections accepted when the review closes.
+    pub request_id: String,
+    pub corrections: Vec<Correction>,
+}
+
 /// Files of the AI settings in the application data folder.
 struct Files {
     data_dir: PathBuf,
@@ -78,6 +114,9 @@ struct Session {
     key: Option<Zeroizing<String>>,
     /// Changes with every key change, so a check that started earlier is discarded.
     generation: u64,
+    /// The key was accepted by a check in this session; until then, a check runs before the
+    /// first request.
+    checked: bool,
 }
 
 pub struct Ai {
@@ -90,6 +129,8 @@ pub struct Ai {
     changes: Mutex<()>,
     session: Mutex<Session>,
     requests: Requests,
+    /// Makes request IDs unique within the session.
+    request_count: AtomicU64,
 }
 
 /// What a key check found.
@@ -128,8 +169,10 @@ impl Ai {
                 settings,
                 key: None,
                 generation: 0,
+                checked: false,
             }),
             requests: Requests::default(),
+            request_count: AtomicU64::new(0),
         }
     }
 
@@ -142,6 +185,7 @@ impl Ai {
             evaluations::tested_models(
                 evaluations::CLAUDE_RESULTS,
                 evaluations::CORRECTIONS_PROMPT_VERSION,
+                &evaluations::case_ids(evaluations::CORRECTION_CASES),
             ),
         )
     }
@@ -175,6 +219,7 @@ impl Ai {
             }
             let mut session = self.session();
             session.generation = session.generation.wrapping_add(1);
+            session.checked = false;
             session.key = Some(key.clone());
             session.settings.key_saved = true;
             session.settings.check = KeyCheck::NotChecked;
@@ -204,6 +249,7 @@ impl Ai {
         }
         let mut session = self.session();
         session.generation = session.generation.wrapping_add(1);
+        session.checked = false;
         session.key = None;
         session.settings = Settings::default();
         self.persist(&session.settings);
@@ -220,6 +266,150 @@ impl Ai {
         session.settings.model = Some(model.to_owned());
         self.persist(&session.settings);
         Ok(status(&session.settings, &self.tested))
+    }
+
+    /// Sends one field for corrections, after the person's consent to exactly this request.
+    ///
+    /// Nothing is sent unless a key and a tested model are ready and the model is the one the
+    /// preview named. The key is checked again once per session, and whenever the last check
+    /// could not reach the provider; a model no longer offered after that check stops the
+    /// request. A field whose request could exceed the model's context is refused before
+    /// sending. Every outcome is recorded as metadata; the text and the answer are not kept.
+    pub fn request_corrections(
+        &self,
+        request: CorrectionRequest,
+        now: DateTime<Utc>,
+    ) -> Result<CorrectionsResult, CommandError> {
+        if request
+            .segments
+            .iter()
+            .all(|segment| segment.trim().is_empty())
+        {
+            return Ok(CorrectionsResult {
+                request_id: String::new(),
+                corrections: Vec::new(),
+            });
+        }
+        let (key, generation) = self.saved_key()?;
+        let needs_check = {
+            let session = self.session();
+            let current = status(&session.settings, &self.tested);
+            if current.model_unavailable {
+                return Err(CommandError::ai_model_unavailable());
+            }
+            if !current.ready || current.selected_model.as_deref() != Some(request.model.as_str()) {
+                return Err(CommandError::ai_not_ready());
+            }
+            !session.checked || session.settings.check != KeyCheck::Accepted
+        };
+        if needs_check {
+            self.check_with(&key, generation, now);
+            let session = self.session();
+            match session.settings.check {
+                KeyCheck::Accepted => {}
+                KeyCheck::Rejected => return Err(CommandError::ai_key_rejected()),
+                KeyCheck::Unreachable | KeyCheck::NotChecked => {
+                    return Err(CommandError::ai_unavailable());
+                }
+            }
+            if !status(&session.settings, &self.tested).ready {
+                return Err(CommandError::ai_model_unavailable());
+            }
+        }
+        let context = self
+            .session()
+            .settings
+            .available
+            .iter()
+            .find(|model| model.id == request.model)
+            .and_then(|model| model.max_input_tokens);
+        let body = corrections::request_body(&request.model, &request.segments);
+        if context.is_some_and(|limit| corrections::upper_bound_tokens(&body) > limit) {
+            return Err(CommandError::ai_too_long());
+        }
+
+        let id = format!(
+            "{:x}-{:x}",
+            now.timestamp_micros(),
+            self.request_count.fetch_add(1, Ordering::Relaxed)
+        );
+        let outcome = self.requests.run(
+            Arc::clone(&self.transport),
+            corrections::request(&key, body),
+        );
+        let result = match outcome {
+            Outcome::Answered(response) => {
+                corrections::read(&response, &request.segments).map_err(|failure| match failure {
+                    corrections::Failure::KeyRejected => records::Outcome::KeyRejected,
+                    corrections::Failure::RequestFailed => records::Outcome::RequestFailed,
+                    corrections::Failure::Unavailable => records::Outcome::Unreachable,
+                    corrections::Failure::Refused => records::Outcome::Refused,
+                    corrections::Failure::InvalidOutput => records::Outcome::InvalidOutput,
+                })
+            }
+            Outcome::Unreachable => Err(records::Outcome::Unreachable),
+            Outcome::TimedOut => Err(records::Outcome::TimedOut),
+            Outcome::Cancelled => Err(records::Outcome::Cancelled),
+        };
+        let (outcome, offered, served) = match &result {
+            Ok(answer) => (
+                records::Outcome::Completed,
+                Some(u32::try_from(answer.corrections.len()).unwrap_or(u32::MAX)),
+                answer
+                    .model
+                    .clone()
+                    .filter(|served| *served != request.model),
+            ),
+            Err(outcome) => (*outcome, None, None),
+        };
+        self.record(Record {
+            id: Some(id.clone()),
+            surface: Surface::TodayWriting,
+            provider: PROVIDER.to_owned(),
+            model: Some(request.model.clone()),
+            served_model: served,
+            prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
+            started_at: now.timestamp(),
+            ended_at: Utc::now().timestamp().max(now.timestamp()),
+            outcome,
+            corrections_offered: offered,
+            corrections_accepted: offered.map(|_| 0),
+        });
+        if result == Err(records::Outcome::KeyRejected) {
+            let mut session = self.session();
+            if session.generation == generation {
+                session.settings.check = KeyCheck::Rejected;
+                self.persist(&session.settings);
+            }
+        }
+        match result {
+            Ok(answer) => Ok(CorrectionsResult {
+                request_id: id,
+                corrections: answer.corrections,
+            }),
+            Err(outcome) => Err(match outcome {
+                records::Outcome::KeyRejected => CommandError::ai_key_rejected(),
+                records::Outcome::RequestFailed => CommandError::ai_request_failed(),
+                records::Outcome::Refused => CommandError::ai_refused(),
+                records::Outcome::InvalidOutput => CommandError::ai_invalid_output(),
+                records::Outcome::TimedOut => CommandError::ai_timed_out(),
+                records::Outcome::Cancelled => CommandError::ai_cancelled(),
+                records::Outcome::Unreachable | records::Outcome::Completed => {
+                    CommandError::ai_unavailable()
+                }
+            }),
+        }
+    }
+
+    /// Records how many corrections of a request the person accepted, once the review closes.
+    pub fn finish_corrections(&self, request_id: &str, accepted: u32) {
+        if request_id.is_empty() {
+            return;
+        }
+        let stored = records::set_accepted(&self.files.records, request_id, accepted);
+        if stored.is_err() {
+            diagnostics::record("store AI request record", "storage");
+        }
     }
 
     /// Cancels the request in progress; its result, if any, is never applied.
@@ -287,9 +477,11 @@ impl Ai {
     fn check_with(&self, key: &Zeroizing<String>, generation: u64, now: DateTime<Utc>) {
         let checked = self.list_models(key);
         self.record(Record {
+            id: None,
             surface: Surface::KeyCheck,
             provider: PROVIDER.to_owned(),
             model: None,
+            served_model: None,
             prompt_version: None,
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
@@ -306,9 +498,10 @@ impl Ai {
         if session.generation != generation {
             return;
         }
-        let settings = &mut session.settings;
         match checked {
             Checked::Accepted(available) => {
+                session.checked = true;
+                let settings = &mut session.settings;
                 settings.check = KeyCheck::Accepted;
                 settings.available = available;
                 let offered = status(settings, &self.tested).models;
@@ -316,8 +509,8 @@ impl Ai {
                     settings.model = Some(DEFAULT_MODEL.to_owned());
                 }
             }
-            Checked::Rejected => settings.check = KeyCheck::Rejected,
-            Checked::Unreachable => settings.check = KeyCheck::Unreachable,
+            Checked::Rejected => session.settings.check = KeyCheck::Rejected,
+            Checked::Unreachable => session.settings.check = KeyCheck::Unreachable,
             Checked::Cancelled => return,
         }
         self.persist(&session.settings);

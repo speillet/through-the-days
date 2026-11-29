@@ -21,7 +21,8 @@
     "openspec": "OPENSPEC_TELEMETRY=0 openspec",
     "spec:list": "OPENSPEC_TELEMETRY=0 openspec list",
     "spec:validate": "OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive",
-    "smoke:native": "npm run smoke:native --workspace @through-the-days/desktop"
+    "smoke:native": "npm run smoke:native --workspace @through-the-days/desktop",
+    "eval:corrections": "cargo test -p through-the-days --lib --locked -- --ignored --exact ai::evaluation::tests::live_correction_evaluation --nocapture"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.1.1",
