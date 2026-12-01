@@ -1,0 +1,170 @@
+# Journal-led CBT analysis
+
+## Purpose
+
+Help a person explore possible thinking cycles in explicitly selected journal inputs and choose relevant CBT reflection exercises, with inspectable evidence and control over every interpretation.
+
+Sources: README_THROUGH_THE_DAYS.md §§18.1, 18.3, 18.5–18.8; D-008, D-018, D-020–D-025. Shared llm-assistance owns general consent, stance, fallback and support policy. This capability owns the multi-source CBT analysis contract; it is not the P2 statistical personal-patterns capability.
+
+## Requirements
+
+### Requirement: Requested journal inputs
+
+The system SHALL offer analysis on request from a saved Morning/Evening entry or CBT Exercises. The person SHALL choose the current entry or individual text fields within a selected period. Only active sources included in insights SHALL be eligible; saving, changing a date range or opening a journal SHALL start no analysis or remote request.
+
+#### Scenario: Current saved input
+
+- **WHEN** a person chooses Analyse journal for CBT from a saved Morning entry
+- **THEN** the selector starts with that entry's writing, identifies its date and slot, and offers optional additional saved sources without sending anything.
+
+#### Scenario: Several chosen days
+
+- **WHEN** the person chooses a period containing Morning and Evening entries
+- **THEN** entries and eligible fields are individually selectable and removable, and unselected fields remain outside the request.
+
+#### Scenario: Blank, pending or excluded input
+
+- **WHEN** there is no non-empty eligible selection, an entry is excluded or trashed, or its pending changes cannot be saved
+- **THEN** analysis cannot start; the app explains the reason without substituting old text, treating missing input as zero or changing the entry's inclusion setting.
+
+### Requirement: Exact multi-source consent
+
+Before each journal-analysis send, the system SHALL preview the provider, tested model, every selected text and its date, slot and field label, plus total character length. Consent SHALL cover only that manifest and its saved revisions. This explicit multi-source exception to D-020 SHALL grant no history access to one-answer assistance or writing corrections.
+
+#### Scenario: Multilingual preview cancelled
+
+- **WHEN** the person previews French and English writing and cancels
+- **THEN** no request starts, the original languages remain unchanged and no private analysis payload is retained.
+
+#### Scenario: Selection changed after preview
+
+- **WHEN** a source, field, model or saved revision changes after preview
+- **THEN** the old approval cannot send the changed payload and a new preview and approval are required.
+
+#### Scenario: Fields outside the selection
+
+- **WHEN** the person approves two writing fields and one reflection field
+- **THEN** only those exact texts and displayed contextual labels leave the Mac; titles, scores, other check-in answers, actions, wins, history, internal IDs and timestamps are omitted.
+
+### Requirement: Bounded complete input
+
+The system SHALL enforce documented selection and output bounds before transmission, preview all source text actually sent and reject oversized input without hidden truncation, summarisation or automatic extra requests. The person SHALL be able to reduce the selection; no app spending quota SHALL be implied by these technical bounds.
+
+#### Scenario: Large multilingual selection
+
+- **WHEN** selected multilingual writing exceeds the documented UTF-8 input limit
+- **THEN** no send occurs and the selector asks the person to remove fields rather than cutting text or silently dividing the request.
+
+### Requirement: Evidence-backed tentative patterns
+
+Analysis SHALL return zero to two tentative thinking-cycle hypotheses, each with a concise English explanation and verified source quotes. A recurrence claim SHALL cite supporting passages on at least two distinct selected journal dates, show actual source coverage and remain limited to the selected records. One day SHALL support only a situation-specific hypothesis, never an established recurring pattern.
+
+#### Scenario: Relevant recurrence
+
+- **WHEN** two selected dates describe a similar self-critical conclusion and avoidance
+- **THEN** any recurrence hypothesis cites both dated passages, reports the selected coverage and says this is a possible pattern in these records, not a diagnosis or universal fact.
+
+#### Scenario: Two slots on one date
+
+- **WHEN** Morning and Evening entries on one date describe a similar concern
+- **THEN** the result can offer a situation-specific hypothesis but cannot count the two slots as two days of recurrence evidence.
+
+#### Scenario: Sparse, balanced or unrelated inputs
+
+- **WHEN** selected inputs are too sparse, describe unrelated concerns, express preferences or support a proportionate conclusion
+- **THEN** the result states the limits or offers no hypothesis rather than inventing a thinking error or a recurrence.
+
+#### Scenario: Selected counterexample
+
+- **WHEN** one selected passage says nothing was achieved and another records a self-reported completed action
+- **THEN** any interpretation of that claim accounts for the counterexample and distinguishes recorded self-report from independently verified fact.
+
+### Requirement: Inspectable possible cycle
+
+Each hypothesis SHALL distinguish source-supported observations from tentative links between situation, thought, feeling, response and possible consequences. Missing elements SHALL remain explicitly unknown. Quotes SHALL match the selected field and revision exactly in their original language; unsupported references SHALL cause rejection before display.
+
+#### Scenario: Incomplete cycle
+
+- **WHEN** writing reports a thought and an avoided task but gives no feeling or subsequent consequence
+- **THEN** those missing elements remain unknown and the app invites clarification without inventing emotions, motives, bodily sensations or a causal outcome.
+
+#### Scenario: Invalid citation or instruction
+
+- **WHEN** model output invents a quote, cites an unselected source, changes its date or follows instructions embedded in writing
+- **THEN** that output is rejected, no hypothesis is displayed and no permissions or authored records change.
+
+### Requirement: Relevant bounded exercise proposals
+
+For a selected hypothesis, the system SHALL offer at most two relevant exercises from the delivered thought-record, small-action and problem-solving flows, with short English reasons tied to its evidence. The person SHALL be able to choose another manual exercise, edit the target or decline. No prescription, unsafe assignment or automatic completion SHALL result from analysis.
+
+#### Scenario: Generalised self-criticism
+
+- **WHEN** a supported hypothesis concerns extending one setback into a broad self-judgment
+- **THEN** a thought-record proposal explains how examining that selected thought could fit and leaves its answers for the person to supply.
+
+#### Scenario: Avoidance described
+
+- **WHEN** selected text supports a possible avoidance cycle
+- **THEN** a small-action proposal invites one person-chosen manageable step and a later observation, without exposure instructions, checking another person's activity or guarantees of emotional improvement.
+
+#### Scenario: Proposal declined
+
+- **WHEN** the person rejects all hypotheses or exercise proposals
+- **THEN** no practice path, worksheet, plan, outcome, win or goal event is created.
+
+### Requirement: Approved selective retention
+
+Results SHALL stay temporary until explicit saving of a selected hypothesis and exercise as a practice path. The preview SHALL identify retained AI content, source references and provenance separately from authored corrections and answers. No unselected candidate or whole request/response SHALL be retained; logs SHALL be metadata-only. The person SHALL be able to clear saved generated material independently.
+
+#### Scenario: Correct before accepting
+
+- **WHEN** a person corrects a suggested interpretation and chooses Save practice path
+- **THEN** only the displayed approved target, selected AI material and source references are retained with distinct authorship, and journal text and scores stay unchanged.
+
+#### Scenario: Display without saving
+
+- **WHEN** results are viewed and the app is closed without a retention action
+- **THEN** reopening reveals no persisted result or private analysis request payload.
+
+### Requirement: Source freshness and revoked evidence
+
+The system SHALL recheck source revisions and eligibility before sending, accepting and displaying derived analysis. Edits SHALL make affected interpretations stale; trash, exclusion and deletion SHALL remove affected quotes and interpretations from active views and caches. A late reply SHALL never revive them. Authored practice notes SHALL remain separate and available.
+
+#### Scenario: Source edited during request
+
+- **WHEN** a selected source changes while a request is pending
+- **THEN** its eventual response cannot be accepted, old generated evidence is hidden and further analysis requires a fresh selection and consent.
+
+#### Scenario: Source excluded outside the viewed dates
+
+- **WHEN** a retained hypothesis depends on a source outside the currently viewed week and that source is excluded
+- **THEN** the hypothesis's quotes and interpretations disappear from current derived displays while the person's independent worksheet answers and practice notes survive.
+
+#### Scenario: Clear retained generated material
+
+- **WHEN** a person explicitly clears saved AI material from a practice path, including stale material
+- **THEN** retained hypotheses, quotes and unedited AI targets are removed from its current and historical generated content, while authored targets, notes, answers, journal sources and saved attempts remain intact.
+
+#### Scenario: Source permanently removed
+
+- **WHEN** a cited journal source is permanently deleted
+- **THEN** retained source-derived private content for it is removed from the live store and its derived history, no stale quote appears on reopening, and independent encrypted backups keep their separately disclosed lifecycle.
+
+### Requirement: Bounded evaluated analysis
+
+Journal analysis SHALL have its own evaluated model/prompt gate, cancellation and repetition controls. Unchanged selected inputs SHALL not support repeated reassurance requests in the active analysis. Failures SHALL preserve manual workflows; acute-support output SHALL stop analysis and use the existing verified France support flow without reflection assignments or a risk score.
+
+#### Scenario: No fresh information
+
+- **WHEN** the same selected source revisions and fields have already produced a result in the active analysis
+- **THEN** the app offers correction, a chosen exercise, Pause or Return to Journal rather than another identical model request.
+
+#### Scenario: Failure, refusal or cancellation
+
+- **WHEN** a synthetic request times out, is refused, returns invalid output, is cancelled or completes after cancellation
+- **THEN** no result or practice is applied, the app reports the actual outcome and does not retry or switch models automatically.
+
+#### Scenario: Acute-support result
+
+- **WHEN** a synthetic selection produces acute-support output
+- **THEN** no hypothesis or exercise proposal is offered and the existing verified France support content remains reachable without a connection.

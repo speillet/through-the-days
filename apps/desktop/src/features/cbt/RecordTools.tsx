@@ -1,3 +1,4 @@
+import type { CbtPractice } from '../../api/practice-types';
 import { useState, type ReactNode } from 'react';
 import { toCommandError } from '../../api/client';
 import type { CbtActionPlan, CbtSession } from '../../api/cbt-types';
@@ -12,7 +13,7 @@ export function recordedTime(seconds: number, timeZone: string): string {
   catch { return 'Recorded time unavailable'; }
 }
 
-export function SaveStatus<T extends CbtSession | CbtActionPlan>({ draft, read, onDiscard }: {
+export function SaveStatus<T extends CbtSession | CbtActionPlan | CbtPractice>({ draft, read, onDiscard }: {
   draft: CbtDraft<T>; read(): Promise<T>; onDiscard(): void;
 }) {
   const { pending, saving, error } = draft.current();

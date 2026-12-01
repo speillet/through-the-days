@@ -1,3 +1,4 @@
+import type { CbtPractice, CbtPracticeAttempt, CbtPracticeCreated, CbtPracticeTrash, CbtJournalSource, CbtSourceManifest, CbtAnalysisStatus, CbtAnalysisPreview, CbtAnalysisResult } from './practice-types';
 import type { CbtResult, CbtEvidence } from "./cbt-types";
 import type { CbtSession, CbtTrashItem, CbtActionPlan, CbtPlanTrashItem } from './cbt-types';
 // Native implementation of JournalApi. Argument objects use the camelCase names
@@ -51,6 +52,25 @@ async function call<T>(command: string, args?: Record<string, unknown>, fallback
 
 export function createTauriApi(): JournalApi {
   return {
+    createCbtPractice: (request) => call<CbtPracticeCreated>('create_cbt_practice', { request }),
+    cbtJournalSources: (from,to) => call<CbtJournalSource[]>('cbt_journal_sources', { from,to }),
+    cbtSourceManifest: (selections) => call<CbtSourceManifest>('cbt_source_manifest', { selections }),
+    cbtPractices: () => call<CbtPractice[]>('cbt_practices'),
+    cbtPractice: (id) => call<CbtPractice>('cbt_practice', { id }),
+    saveCbtPractice: (practice) => call<CbtPractice>('save_cbt_practice', { practice }),
+    clearCbtPracticeAnalysis: (id, revision) => call<CbtPractice>('clear_cbt_practice_analysis', { id, revision }),
+    cbtPracticeHistory: (id) => call<CbtPractice[]>('cbt_practice_history', { id }),
+    cbtPracticeAttempts: (id) => call<CbtPracticeAttempt[]>('cbt_practice_attempts', { id }),
+    createCbtPracticeAttempt: (id,revision,date,exercise,operationId) => call<CbtPracticeAttempt>('create_cbt_practice_attempt', { id,revision,date,exercise,operationId }),
+    trashCbtPractice: async (id,revision) => { await call<null>('trash_cbt_practice', { id,revision }); },
+    cbtPracticeTrash: () => call<CbtPracticeTrash[]>('cbt_practice_trash'),
+    restoreCbtPractice: (id) => call<CbtPractice>('restore_cbt_practice', { id }),
+    deleteCbtPracticePermanently: async (id) => { await call<null>('delete_cbt_practice_permanently', { id }); },
+    cbtAnalysisStatus: () => call<CbtAnalysisStatus>('cbt_analysis_status'),
+    prepareCbtJournalAnalysis: (model,selections) => call<CbtAnalysisPreview>('prepare_cbt_journal_analysis', { model,selections }),
+    sendCbtJournalAnalysis: (id) => call<CbtAnalysisResult>('send_cbt_journal_analysis', { id }),
+    acceptCbtJournalAnalysis: (request) => call<CbtPracticeCreated>('accept_cbt_journal_analysis', { request }),
+    cancelCbtJournalAnalysis: async () => { await call<null>('cancel_cbt_journal_analysis'); },
     cbtEvidence: (from, to) => call<CbtEvidence>('cbt_evidence', { from, to }),
     cbtSessions: () => call<CbtSession[]>('cbt_sessions'),
     cbtSession: (id) => call<CbtSession>('cbt_session', { id }),

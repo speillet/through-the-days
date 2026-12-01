@@ -1,3 +1,4 @@
+import type { CbtPractice } from '../../api/practice-types';
 // Acknowledged autosave for the two authored CBT aggregates. Pending input outlives a view.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toCommandError, useApi, type JournalApi } from '../../api/client';
@@ -6,8 +7,8 @@ import type { CommandError } from '../../api/types';
 import { wellFormed } from '../../state/autosave';
 import { registerFlusher } from '../../state/flush';
 
-type Record = CbtSession | CbtActionPlan;
-type Kind = 'session' | 'plan';
+type Record = CbtSession | CbtActionPlan | CbtPractice;
+type Kind = 'session' | 'plan' | 'practice';
 interface Snapshot<T> { value: T; pending: boolean; saving: boolean; error: CommandError | null }
 interface LiveDraft {
   readonly api: JournalApi; readonly kind: Kind;
@@ -71,8 +72,9 @@ export class CbtDraft<T extends Record> {
           this.acknowledged = edits;
           this.value = edits === this.edits ? saved : { ...this.value, revision: saved.revision,
             createdAt: saved.createdAt, updatedAt: saved.updatedAt,
-            ...('completedAt' in saved ? { completedAt: saved.completedAt } : {
-              outcomeAt: saved.outcomeAt, reminderConsumedAt: saved.reminderConsumedAt, reviewAt: saved.reviewAt, plannedAt: saved.plannedAt }) };
+            ...('completedAt' in saved ? { completedAt: saved.completedAt } : 'outcomeAt' in saved ? {
+              outcomeAt: saved.outcomeAt, reminderConsumedAt: saved.reminderConsumedAt, reviewAt: saved.reviewAt, plannedAt: saved.plannedAt } : {
+              finishedAt: saved.finishedAt, reviewAt: saved.reviewAt, analysis: saved.analysis, targetOrigin: saved.targetOrigin }) };
           this.error = null;
         } catch (error) {
           this.error = toCommandError(error);

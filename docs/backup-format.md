@@ -22,6 +22,8 @@ A backup holds the whole journal database at one consistent moment:
 - every active entry with its writing, check-in answers, actions and small wins;
 - the trash: entries deleted less than 30 days earlier, with their deletion time;
 - authored weekly notes and private timeline milestones, with their identities and revisions;
+- CBT worksheets, action plans and their correction histories/trash;
+- practice paths, selected retained hypotheses, authored review notes, correction histories/trash and valid typed attempt associations;
 - optional local weekly summaries and their source fingerprints, subject to freshness checks after restore;
 - the display preferences stored in the journal, exactly as stored, including preferences that this version cannot read (D-016).
 
@@ -50,7 +52,7 @@ The image is a consistent copy of the live database:
 2. `VACUUM` rebuilds the in-memory copy without free pages. The copy's temporary storage is in memory too (`temp_store=MEMORY`), so the rebuild never spills to a temporary file.
 3. The copy is serialised, and bytes 18 and 19 of its header (the file-format versions) are set to 1. The live journal uses WAL mode (value 2); SQLite [documents this change](https://www.sqlite.org/c3ref/deserialize.html) so that an image can be deserialised. Restoring into the live journal sets WAL mode again.
 
-The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This CBT development build writes version 4 and can read versions 1, 2, 3 and 4. The age envelope and backup format version remain unchanged.
+The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This CBT development build writes version 5 and can read versions 1, 2, 3, 4 and 5. The age envelope and backup format version remain unchanged.
 
 The plaintext exists only in memory. Every SQLite connection that holds decrypted content (the snapshot, the staged copy of a backup and its rebuilt copy) is an in-memory database whose temporary storage is also in memory (`temp_store=MEMORY`). `VACUUM`, integrity checks and upgrades therefore never spill decrypted pages to temporary files, whatever the journal's size. Snapshots, verification and restore never write decrypted data to disk; a restore writes only into the live journal.
 
@@ -124,7 +126,7 @@ A backup is validated when it is created and again before it is restored:
 - decryption with the passphrase, which authenticates every chunk;
 - the magic and format version 1;
 - an SQLite header and `PRAGMA integrity_check` returning `ok` (page structure, indexes, unique and check constraints);
-- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`, plus `weekly_reviews` and `timeline_milestones` from schema 3, and `cbt_sessions`, `cbt_session_history`, `cbt_action_plans`, `cbt_plan_history` from schema 4, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
+- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`, plus `weekly_reviews` and `timeline_milestones` from schema 3, and `cbt_sessions`, `cbt_session_history`, `cbt_action_plans`, `cbt_plan_history` from schema 4, and `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations`, `cbt_practice_links` from schema 5, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
 - a supported schema version; an older one is upgraded first (see [Schema versions](#schema-versions));
 - every entry passes the validation used when saving it (date, slot, score ranges, emotion identifiers, actions, small wins and document structure), its columns match its content, its revision is at least 1, and a completed entry still meets the completion rule. The document may contain only the editor's node and mark types (links are not among them), no empty text nodes, and at most 32 levels of nesting, counting the document itself as the first;
 - at most one active entry for each date and slot;
@@ -138,7 +140,7 @@ The schema objects are checked by name only, because their definitions are not t
 
 ## Schema versions
 
-A restore accepts schema versions 1, 2, 3 and 4. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated as version 4. A backup with a newer or unknown version is refused, and the journal is unchanged.
+A restore accepts schema versions 1, 2, 3, 4 and 5. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated as version 5. A backup with a newer or unknown version is refused, and the journal is unchanged.
 
 The upgrade from version 1 to version 2:
 
@@ -155,7 +157,7 @@ Restoring replaces the entire journal (entries, trash and preferences) with the 
 1. The backup is decrypted, validated and rebuilt with this build's schema in memory (see [Validation](#validation)). Any failure stops the restore here, and the live journal is unchanged.
 2. The rebuilt copy replaces the live database through SQLite's online backup API. The replacement is committed as a whole or rolled back. It copies every page, so it also replaces a live journal with damaged pages (see [Damaged journal files](#damaged-journal-files)).
 
-**Safety backup (desktop app).** Before replacing a journal that contains entries, weekly notes or milestones, the desktop app publishes a regular backup of it when a folder is chosen and the passphrase is available in this session. Entries in the trash count, and so do weekly notes and milestones in a journal without any entry (`Journal::holds_reading_records`); a generated weekly summary alone does not, as it is rebuilt from entries. If that safety backup fails, the restore is cancelled.
+**Safety backup (desktop app).** Before replacing a journal that contains entries, weekly notes, milestones, CBT exercises or practice paths, the desktop app publishes a regular backup of it when a folder is chosen and the passphrase is available in this session. Records in the trash count, including a path-only/path-trash-only journal without exercises or entries (`Journal::holds_cbt_records`); weekly notes and milestones also count (`Journal::holds_reading_records`); a generated weekly summary alone does not, as it is rebuilt from entries. If that safety backup fails, the restore is cancelled.
 
 When the current journal cannot be read, because a read fails or its snapshot reports `damaged` (see [Damaged journal files](#damaged-journal-files)), no safety backup of it can be made: the restore stops with `safetyBackupFailed`, and the person can then confirm replacing the journal without one. Any other failure, such as `backupFolder` for a disconnected drive, cancels the restore with that error even with this confirmation, and the restore dialog names the cause.
 
@@ -307,7 +309,7 @@ The `journal-core` tests exercise this contract with real temporary SQLite datab
 | Excessive scrypt work factor refused before key derivation | `recovery.rs`: `a_backup_demanding_excessive_key_derivation_work_is_refused_at_once` |
 | Restoring a version-1 pre-migration backup into a current journal | `recovery.rs`: `pre_migration_backup_of_an_older_schema_restores_into_a_current_journal` |
 | Restoring the pre-migration backup of a journal exactly as version 2 stored it: entries, trash times and preferences come back, every entry included in insights | `recovery.rs`: `pre_migration_backup_of_a_version_2_journal_restores_its_trash_and_preferences` |
-| Weekly notes and milestones call for a safety backup; a generated summary alone does not | `recovery.rs`: `weekly_notes_and_milestones_are_reading_records_but_a_summary_alone_is_not`; `apps/desktop/src-tauri/src/state/tests.rs`: `weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore` |
+| Weekly notes and milestones call for a safety backup; a generated summary alone does not | `recovery.rs`: `weekly_notes_and_milestones_are_reading_records_but_a_summary_alone_is_not`; `apps/desktop/src-tauri/src/state/tests.rs`: `authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore` |
 | Interrupted and failed backups keep the previous backup; only validated backups are listed | `recovery.rs`: `failed_backup_keeps_the_previous_valid_backup_and_lists_only_validated_ones`, `backup_that_cannot_be_registered_is_not_reported_or_left_behind`; `src/recovery.rs`: `a_published_backup_that_cannot_be_registered_is_removed` |
 | Folder and registry problems fail before the snapshot is encrypted, with `backupFolder` or `backupRegistry` | `recovery.rs`: `folder_and_registry_problems_fail_before_the_snapshot_is_encrypted` |
 | Publishing on a file system without exclusive renames; an existing file is never replaced | `src/recovery.rs`: `a_folder_without_exclusive_renames_still_receives_registered_backups`, `the_rename_fallback_never_replaces_an_existing_file`, `a_refused_rename_is_a_folder_failure_without_a_fallback` |
@@ -344,3 +346,13 @@ Two checks are manual:
 - **Power loss.** No test cuts power. The full-flush settings are checked by the unit tests above.
 
 Schema 4 adds separate authored CBT worksheets and action plans with revision history and 30-day trash. Restoration validates current payloads and contiguous canonical histories, preserving original timestamps and explicitly retained AI annotations. A protected pre-migration backup is required for a live schema-3 journal before this upgrade. Provider credentials, settings and technical request records stay outside journal images.
+
+## Schema-5 practice recovery
+
+Four additive tables hold paths, path history, attempt-operation identities and typed links to the existing worksheet/plan authorities. Canonical restore validates all identities, contiguous histories, dates, source references and parent/child associations before replacing a journal. Schemas 1–4 upgrade behind the existing protected-backup flow, with no fabricated paths. The encrypted envelope stays version 1.
+
+An operation tombstone retains only the random operation/record identities, exercise kind and chosen date after an exercise is permanently removed. It prevents a delayed retry from recreating the deleted exercise; it retains no answer/outcome text and leaves with the path. Deleting a path preserves independent exercises and journal sources.
+
+A permanent journal-source deletion or explicit Clear saved AI material action scrubs generated content and unedited AI targets from the live path and its history. Authored targets, notes and exercises stay independent. A new canonical backup excludes removed generated material; already published encrypted backups keep their earlier snapshots until separately pruned/deleted. Provider credentials and metadata-only request logs remain outside all journal backups.
+
+Verification: `tests/cbt_practice.rs` covers schema-4 upgrade, path-only/path-trash-only encrypted recovery, deleted-attempt retry refusal, invalid association rejection, independent erasure and source revocation; native state tests cover safety backups when paths or path trash are the only records.

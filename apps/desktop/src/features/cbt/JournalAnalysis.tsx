@@ -1,0 +1,533 @@
+import { useEffect, useRef, useState } from 'react';
+import { toCommandError, useApi } from '../../api/client';
+import type {
+  CbtAnalysisPreview,
+  CbtAnalysisResult,
+  CbtAnalysisStatus,
+  CbtExercise,
+  CbtJournalSource,
+  CbtPracticeCreated,
+  CbtSourceSelection,
+} from '../../api/practice-types';
+import { Button } from '../../components/Button';
+import { Notice } from '../../components/Notice';
+import { TextArea, TextField } from '../../components/TextField';
+import { addDays } from '../../domain/dates';
+import {
+  ANALYSIS_STANCES,
+  EXERCISES,
+  EXERCISE_REASONS,
+  SOURCE_FIELDS,
+} from '../../domain/practice';
+import { useNavigation } from '../../state/navigation';
+import { usePreferences } from '../../state/preferences';
+import { HypothesisEvidence } from './HypothesisEvidence';
+import { CbtSupport } from './Support';
+
+const key = (source: CbtSourceSelection) => `${source.entryId}:${source.field}`;
+export function JournalAnalysis({
+  date,
+  entryId,
+  onCreated,
+  onManual,
+}: {
+  date: string;
+  entryId?: string;
+  onCreated(created: CbtPracticeCreated): void;
+  onManual(): void;
+}) {
+  const api = useApi(),
+    { navigate } = useNavigation(),
+    { visibility } = usePreferences();
+  const [from, setFrom] = useState(() =>
+      addDays(date, -6) < '0001-01-01' ? '0001-01-01' : addDays(date, -6),
+    ),
+    [to, setTo] = useState(date);
+  const [sources, setSources] = useState<CbtJournalSource[]>([]),
+    [selected, setSelected] = useState<CbtSourceSelection[]>([]),
+    [status, setStatus] = useState<CbtAnalysisStatus | null>(null);
+  const [preview, setPreview] = useState<CbtAnalysisPreview | null>(null),
+    [result, setResult] = useState<CbtAnalysisResult | null>(null),
+    [chosen, setChosen] = useState<number | null>(null);
+  const [target, setTarget] = useState(''),
+    [exercise, setExercise] = useState<CbtExercise>('thoughtRecord');
+  const [attemptDate, setAttemptDate] = useState(date);
+  const [checking, setChecking] = useState(false);
+  const activePreview = useRef<CbtAnalysisPreview | null>(null),
+    sourceCheck = useRef(0);
+  activePreview.current = preview;
+  const [error, setError] = useState<string | null>(null),
+    [busy, setBusy] = useState(false),
+    [loading, setLoading] = useState(true),
+    [refresh, setRefresh] = useState(0);
+  const first = useRef(true),
+    serial = useRef(0),
+    accepting = useRef(false),
+    operation = useRef(crypto.randomUUID()),
+    completed = useRef('');
+  const heading = useRef<HTMLHeadingElement>(null),
+    previewButton = useRef<HTMLButtonElement>(null);
+  const selectedKey = JSON.stringify(
+    selected.map((source) => `${key(source)}:${source.revision}`).sort(),
+  );
+  useEffect(() => {
+    const token = ++serial.current;
+    setLoading(true);
+    setChecking(false);
+    setSources([]);
+    setPreview(null);
+    setResult(null);
+    setChosen(null);
+    setSelected([]);
+    setError(null);
+    void Promise.all([api.cbtJournalSources(from, to), api.cbtAnalysisStatus()])
+      .then(([records, current]) => {
+        if (token !== serial.current) return;
+        setSources(records);
+        setStatus(current);
+        if (first.current && entryId) {
+          const writing = records.find(
+            (source) => source.entryId === entryId && source.field === 'writing',
+          );
+          if (writing)
+            setSelected([
+              {
+                entryId: writing.entryId,
+                revision: writing.revision,
+                field: writing.field,
+              },
+            ]);
+        }
+        first.current = false;
+      })
+      .catch((caught) => {
+        if (token === serial.current) setError(toCommandError(caught).message);
+      })
+      .finally(() => {
+        if (token === serial.current) setLoading(false);
+      });
+    return () => {
+      serial.current++;
+      void api.cancelCbtJournalAnalysis().catch(() => {});
+    };
+  }, [api, from, to, refresh, entryId]);
+  useEffect(() => {
+    const invalidate = () => {
+      serial.current++;
+      setChecking(false);
+      setPreview(null);
+      setResult(null);
+      setChosen(null);
+      setSources([]);
+      setSelected([]);
+      setBusy(false);
+      setRefresh((value) => value + 1);
+      void api.cancelCbtJournalAnalysis().catch(() => {});
+    };
+    const recheck = () => {
+      if (accepting.current) return;
+      const current = activePreview.current;
+      if (!current) {
+        invalidate();
+        return;
+      }
+      const token = ++sourceCheck.current,
+        epoch = serial.current;
+      setChecking(true);
+      void Promise.all([
+        api.cbtSourceManifest(
+          current.manifest.sources.map((source) => ({
+            entryId: source.entryId,
+            revision: source.revision,
+            field: source.field,
+          })),
+        ),
+        api.cbtAnalysisStatus(),
+      ])
+        .then(([manifest, status]) => {
+          if (token !== sourceCheck.current || epoch !== serial.current) return;
+          if (
+            manifest.fingerprint !== current.manifest.fingerprint ||
+            !status.ready ||
+            status.model !== current.model
+          )
+            invalidate();
+          else setChecking(false);
+        })
+        .catch(() => {
+          if (token === sourceCheck.current && epoch === serial.current) invalidate();
+        });
+    };
+    window.addEventListener('journal-changed', recheck);
+    window.addEventListener('focus', recheck);
+    return () => {
+      serial.current++;
+      sourceCheck.current++;
+      window.removeEventListener('journal-changed', recheck);
+      window.removeEventListener('focus', recheck);
+    };
+  }, [api]);
+  useEffect(() => {
+    if (preview || result || chosen !== null) heading.current?.focus();
+  }, [preview, result, chosen]);
+  function changeSelection(source: CbtJournalSource, checked: boolean) {
+    serial.current++;
+    setChecking(false);
+    setPreview(null);
+    setResult(null);
+    setChosen(null);
+    setError(null);
+    setSelected((current) =>
+      checked
+        ? [
+            ...current,
+            {
+              entryId: source.entryId,
+              revision: source.revision,
+              field: source.field,
+            },
+          ]
+        : current.filter((item) => key(item) !== key(source)),
+    );
+    void api.cancelCbtJournalAnalysis().catch(() => {});
+  }
+  async function prepare() {
+    if (!status?.model || busy) return;
+    const token = ++serial.current;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.prepareCbtJournalAnalysis(status.model, selected);
+      if (token === serial.current) setPreview(next);
+      else void api.cancelCbtJournalAnalysis().catch(() => {});
+    } catch (caught) {
+      if (token === serial.current) setError(toCommandError(caught).message);
+    } finally {
+      if (token === serial.current) setBusy(false);
+    }
+  }
+  async function send() {
+    if (!preview || busy) return;
+    const token = ++serial.current;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await api.sendCbtJournalAnalysis(preview.id);
+      if (token === serial.current) {
+        setResult(response);
+        completed.current = selectedKey;
+      }
+    } catch (caught) {
+      if (token === serial.current) {
+        setError(toCommandError(caught).message);
+        setPreview(null);
+      }
+    } finally {
+      if (token === serial.current) setBusy(false);
+    }
+  }
+  async function save() {
+    if (!result || chosen === null || busy) return;
+    const token = serial.current;
+    setBusy(true);
+    setError(null);
+    accepting.current = true;
+    try {
+      const created = await api.acceptCbtJournalAnalysis({
+        id: result.id,
+        candidate: chosen,
+        target,
+        date: attemptDate,
+        exercise,
+        operationId: operation.current,
+      });
+      if (token === serial.current) onCreated(created);
+    } catch (caught) {
+      if (token === serial.current) setError(toCommandError(caught).message);
+    } finally {
+      accepting.current = false;
+      if (token === serial.current) setBusy(false);
+    }
+  }
+  function discard() {
+    serial.current++;
+    setChecking(false);
+    setPreview(null);
+    setResult(null);
+    setChosen(null);
+    setBusy(false);
+    setError(null);
+    void api.cancelCbtJournalAnalysis().catch(() => {});
+    previewButton.current?.focus();
+  }
+  const fieldCount = selected.length,
+    characters = sources
+      .filter((source) => selected.some((item) => key(item) === key(source)))
+      .reduce((sum, source) => sum + Array.from(source.text).length, 0);
+  const same = completed.current === selectedKey;
+  const openSource = (index: number) => {
+    const source = preview?.manifest.sources[index];
+    if (source) navigate('today', { date: source.date, slot: source.slot });
+  };
+  return (
+    <section className="cbt-analysis" aria-label="Journal-led CBT analysis">
+      <h2 tabIndex={-1} ref={heading}>
+        {result
+          ? 'Explore possible connections'
+          : preview
+            ? 'Review before sending'
+            : 'Start from your journal'}
+      </h2>
+      <p>
+        Choose saved writing to explore, then decide whether a possible thinking cycle and an
+        exercise fit your experience.
+      </p>
+      <Button variant="quiet" disabled={busy} onClick={onManual}>
+        Start a manual thought record
+      </Button>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {checking ? <p role="status">Checking selected sources…</p> : null}
+      <div hidden={checking}>
+        {!preview && !result ? (
+          <>
+            <div className="cbt-source-range">
+              <TextField
+                label="First source date"
+                type="date"
+                min="0001-01-01"
+                max={to}
+                value={from}
+                onChange={(event) => setFrom(event.target.value)}
+              />
+              <TextField
+                label="Last source date"
+                type="date"
+                min={from}
+                max="9999-12-31"
+                value={to}
+                onChange={(event) => setTo(event.target.value)}
+              />
+            </div>
+            <p className="reading-meta">
+              Choose up to 14 calendar dates and 28 entries. Selected fields are sent in full, up to
+              24,000 UTF-8 bytes including their labels. At most 512 exact passages are available
+              for citation. Reduce the selection if it is too large.
+            </p>
+            {loading ? (
+              <p role="status">Opening eligible journal inputs…</p>
+            ) : !sources.length ? (
+              <p>
+                No saved, nonempty inputs included in insights are available in this period. You can
+                choose another period or a manual exercise.
+              </p>
+            ) : (
+              <fieldset disabled={busy}>
+                <legend>Choose individual inputs</legend>
+                {sources.map((source) => (
+                  <div key={key(source)} className="cbt-source-choice">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selected.some((item) => key(item) === key(source))}
+                        onChange={(event) => changeSelection(source, event.target.checked)}
+                      />
+                      <span>
+                        {source.date} · {source.slot === 'morning' ? 'Morning' : 'Evening'} ·{' '}
+                        {SOURCE_FIELDS[source.field]}
+                      </span>
+                    </label>
+                    <details>
+                      <summary>Read this input</summary>
+                      <p className="cbt-preserve">{source.text}</p>
+                    </details>
+                  </div>
+                ))}
+              </fieldset>
+            )}
+            {visibility.scores ? (
+              <p className="reading-meta">
+                {fieldCount} selected fields · {characters} characters
+              </p>
+            ) : null}
+            {!status?.ready ? (
+              <p role="status">
+                Journal analysis is not available for this model yet. Connect an available model in
+                Settings when offered; manual exercises remain available.
+              </p>
+            ) : null}
+            {same ? (
+              <p>
+                These inputs have already been explored here. You can choose an exercise, add new
+                information in your journal or pause.
+              </p>
+            ) : null}
+            <Button
+              ref={previewButton}
+              variant="primary"
+              busy={busy}
+              disabled={loading || !fieldCount || !status?.ready || same}
+              onClick={() => void prepare()}
+            >
+              Preview journal analysis
+            </Button>
+          </>
+        ) : null}
+        {preview && !result ? (
+          <>
+            <p>
+              <strong>OpenAI · {preview.model}</strong>
+            </p>
+            <p>
+              Approving sends the following exact selected texts, chosen dates, slots and field
+              labels to OpenAI under your provider account. The request also identifies exact
+              passages within these same texts for citation; no other journal content is included.
+            </p>
+            <p>
+              {preview.manifest.characters} characters · {preview.manifest.bytes} UTF-8 bytes of
+              source data
+            </p>
+            <ol className="cbt-consent-sources">
+              {preview.manifest.sources.map((source, index) => (
+                <li key={key(source)}>
+                  <h3>
+                    Source {index + 1} · {source.date} ·{' '}
+                    {source.slot === 'morning' ? 'Morning' : 'Evening'} ·{' '}
+                    {SOURCE_FIELDS[source.field]}
+                  </h3>
+                  <p className="cbt-preserve">{source.text}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="settings-actions">
+              <Button variant="primary" busy={busy} onClick={() => void send()}>
+                Send selected journal text
+              </Button>
+              <Button onClick={discard}>{busy ? 'Cancel analysis' : 'Cancel send preview'}</Button>
+            </div>
+          </>
+        ) : null}
+        {result ? (
+          <>
+            {result.acuteSupport ? (
+              <CbtSupport urgent />
+            ) : (
+              <>
+                <p role="status">{ANALYSIS_STANCES[result.stance]}</p>
+                {visibility.scores ? (
+                  <p className="reading-meta">
+                    Selected coverage: {preview?.manifest.days} journal dates ·{' '}
+                    {preview?.manifest.sources.length} text fields. This is not a measure of how
+                    often a pattern occurs in your life.
+                  </p>
+                ) : null}
+                {result.hypotheses.map((hypothesis, index) => (
+                  <article key={index} className="cbt-hypothesis">
+                    <h3>Possible connection {index + 1}</h3>
+                    <HypothesisEvidence
+                      hypothesis={hypothesis}
+                      sources={preview?.manifest.sources ?? []}
+                      onSource={openSource}
+                    />
+                    <h4>Exercises that might fit</h4>
+                    {hypothesis.exercises.map((id) => (
+                      <p key={id}>
+                        <strong>{EXERCISES[id]}</strong> · {EXERCISE_REASONS[id]}
+                      </p>
+                    ))}
+                    <Button
+                      aria-pressed={chosen === index}
+                      disabled={busy}
+                      onClick={() => {
+                        setChosen(index);
+                        setTarget(
+                          hypothesis.cycle.thought?.quote ?? hypothesis.evidence[0]?.quote ?? '',
+                        );
+                        setExercise(hypothesis.exercises[0]);
+                        operation.current = crypto.randomUUID();
+                      }}
+                    >
+                      Choose this hypothesis
+                    </Button>
+                  </article>
+                ))}
+                {chosen !== null ? (
+                  <div className="cbt-retain">
+                    <h3>Choose what to practise</h3>
+                    <TextArea
+                      label="My reflection target"
+                      value={target}
+                      onChange={(event) => {
+                        setTarget(event.target.value);
+                        operation.current = crypto.randomUUID();
+                      }}
+                    />
+                    <p className="reading-meta">
+                      The starting point came from the selected AI hypothesis. Edit it to say what
+                      you want to explore; worksheet answers stay yours to write.
+                    </p>
+                    <label className="field">
+                      <span className="field__label">Chosen exercise</span>
+                      <select
+                        value={exercise}
+                        onChange={(event) => {
+                          setExercise(event.target.value as CbtExercise);
+                          operation.current = crypto.randomUUID();
+                        }}
+                      >
+                        {Object.entries(EXERCISES).map(([id, label]) => (
+                          <option key={id} value={id}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <TextField
+                      label="First attempt date"
+                      type="date"
+                      min="0001-01-01"
+                      max="9999-12-31"
+                      value={attemptDate}
+                      onChange={(event) => {
+                        setAttemptDate(event.target.value);
+                        operation.current = crypto.randomUUID();
+                      }}
+                    />
+                    <p>
+                      Save only this displayed hypothesis and its quotes, your confirmed target, the
+                      selected source references and AI provenance. The first exercise will be dated{' '}
+                      {attemptDate}. Other hypotheses and the complete request are not saved.
+                    </p>
+                    <details>
+                      <summary>Source references and AI provenance to retain</summary>
+                      <p>
+                        OpenAI · {result.model} · {result.promptVersion} · {result.schemaVersion}
+                      </p>
+                      <ul>
+                        {preview?.manifest.sources.map((source) => (
+                          <li key={key(source)}>
+                            {source.date} · {source.slot} · {SOURCE_FIELDS[source.field]}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                    <Button
+                      variant="primary"
+                      busy={busy}
+                      disabled={!target.trim()}
+                      onClick={() => void save()}
+                    >
+                      Save practice path
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            )}
+            <Button variant="quiet" disabled={busy} onClick={discard}>
+              Discard analysis
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}

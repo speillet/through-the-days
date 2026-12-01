@@ -1,8 +1,10 @@
 # CBT development preview
 
+The later [journal-led practice flow](cbt-journal-practice.md) adds explicit multi-source analysis and flexible dated attempts. Its separate model/prompt/schema gate does not change the one-answer contract documented below. Current journal schema is 5; references to schema 4 describe the original worksheet migration.
+
 Manual records and the OpenAI prototype were implemented on 29 November; Weekly Review and timeline integration followed on 30 November 2026, on `feat/manual-cbt`. This is a development preview, with synthetic automated and native smoke evidence; it is not a claim of clinical effectiveness or completed native manual acceptance.
 
-The 30 November clarification adds a **planned** journal-led flow: select saved inputs, inspect possible thinking cycles, correct/accept a target and practise through separate dated attempts. See [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) and D-023–D-025. The currently implemented one-answer help below does not analyse entries or create that multi-day practice path; the new tasks are all unchecked.
+The 30 November clarification led to the separate journal-led flow implemented on 1 December: select saved inputs, inspect possible thinking cycles, correct/accept a target and practise through dated attempts. See [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md), D-023–D-025 and its independent [evidence](cbt-journal-practice.md). The one-answer help below retains its narrower context; manual native acceptance remains open.
 
 ## Using the exercises
 

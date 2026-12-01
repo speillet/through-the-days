@@ -108,7 +108,7 @@ impl CbtActionPlan {
         }
     }
 
-    fn local_instant(local: &str, zone: &str) -> Result<Option<i64>, Error> {
+    pub(crate) fn local_instant(local: &str, zone: &str) -> Result<Option<i64>, Error> {
         let zone: chrono_tz::Tz = zone.parse().map_err(|_| Error::Cbt)?;
         if local.is_empty() {
             return Ok(None);
@@ -171,7 +171,7 @@ impl Journal {
     /// Trashed authored records also deserve a safety backup before a restore replaces them.
     pub fn holds_cbt_records(&self) -> Result<bool, Error> {
         Ok(self.connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM cbt_sessions) OR EXISTS(SELECT 1 FROM cbt_action_plans)",
+            "SELECT EXISTS(SELECT 1 FROM cbt_sessions) OR EXISTS(SELECT 1 FROM cbt_action_plans) OR EXISTS(SELECT 1 FROM cbt_practice_paths)",
             [],
             |row| row.get(0),
         )?)
@@ -319,11 +319,23 @@ impl Journal {
 
     fn persist_cbt_plan(
         &self,
-        mut plan: CbtActionPlan,
+        plan: CbtActionPlan,
         now: i64,
         consume_reminder: bool,
     ) -> Result<CbtActionPlan, Error> {
         let transaction = self.write_transaction()?;
+        let plan = self.write_cbt_plan(&transaction, plan, now, consume_reminder)?;
+        transaction.commit()?;
+        Ok(plan)
+    }
+
+    pub(crate) fn write_cbt_plan(
+        &self,
+        transaction: &rusqlite::Connection,
+        mut plan: CbtActionPlan,
+        now: i64,
+        consume_reminder: bool,
+    ) -> Result<CbtActionPlan, Error> {
         let existing: Option<(String, Option<i64>)> = transaction
             .query_row(
                 "SELECT payload,trashed_at FROM cbt_action_plans WHERE id=?1",
@@ -389,7 +401,15 @@ impl Journal {
             "INSERT INTO cbt_plan_history(plan_id,revision,payload) VALUES(?1,?2,?3)",
             params![plan.id, plan.revision, payload],
         )?;
-        transaction.commit()?;
+        if previous.is_none()
+            && let Some(session) = &plan.session_id
+        {
+            let path: Option<String> = transaction.query_row("SELECT link.practice_id FROM cbt_practice_links link JOIN cbt_practice_paths path ON path.id=link.practice_id WHERE link.session_id=?1 AND path.trashed_at IS NULL",[session],|row|row.get(0)).optional()?;
+            if let Some(path) = path {
+                transaction.execute("INSERT INTO cbt_practice_operations(operation_id,practice_id,record_id,exercise,attempt_date) VALUES(?1,?2,?1,?3,?4)",params![plan.id,path,if plan.kind==CbtPlanKind::Activation {"smallAction"} else {"problemSolving"},plan.date])?;
+                transaction.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id) VALUES(?1,?2,NULL,?3)",params![plan.id,path,plan.id])?;
+            }
+        }
         Ok(plan)
     }
 }

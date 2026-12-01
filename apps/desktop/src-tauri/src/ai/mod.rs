@@ -15,6 +15,9 @@
 
 mod boundary;
 mod cbt;
+pub mod journal_analysis;
+#[cfg(test)]
+mod journal_analysis_tests;
 pub use cbt::{CbtRequest, CbtResult};
 /// Distinct Tauri state for the OpenAI connection.
 pub struct OpenAi(pub Ai);
@@ -139,6 +142,9 @@ pub struct Ai {
     /// Makes request IDs unique within the session.
     request_count: AtomicU64,
     last_cbt: Mutex<Option<(u8, u64)>>,
+    analysis: Mutex<Option<journal_analysis::Operation>>,
+    last_analysis: Mutex<Option<String>>,
+    analysis_tested: bool,
 }
 
 /// What a key check found.
@@ -201,6 +207,9 @@ impl Ai {
             requests: Requests::default(),
             request_count: AtomicU64::new(0),
             last_cbt: Mutex::new(None),
+            analysis: Mutex::new(None),
+            last_analysis: Mutex::new(None),
+            analysis_tested: journal_analysis::evaluated(),
         }
     }
 
@@ -285,7 +294,7 @@ impl Ai {
     /// Deletes the key from Keychain and forgets the AI settings; journal content is unchanged.
     /// A request in progress is cancelled first.
     pub fn remove_key(&self) -> Result<AiStatus, CommandError> {
-        self.requests.cancel();
+        self.cancel();
         let _changing = self.changes();
         if self.keychain.delete().is_err() {
             diagnostics::record("remove AI key", "aiKeychain");
@@ -302,6 +311,7 @@ impl Ai {
 
     /// Chooses one of the offered models.
     pub fn select_model(&self, model: &str) -> Result<AiStatus, CommandError> {
+        self.cancel();
         let mut session = self.session();
         let offered = self.current_status(&session.settings).models;
         if !offered.iter().any(|offered| offered.id == model) {
@@ -408,6 +418,7 @@ impl Ai {
             provider: self.provider.to_owned(),
             model: Some(request.model.clone()),
             prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
+            schema_version: None,
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
             outcome,
@@ -511,6 +522,7 @@ impl Ai {
             provider: self.provider.into(),
             model: Some(request.model),
             prompt_version: Some(cbt::PROMPT_VERSION.into()),
+            schema_version: None,
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
             outcome,
@@ -545,12 +557,13 @@ impl Ai {
     /// Cancels the request in progress; its result, if any, is never applied.
     pub fn cancel(&self) {
         self.requests.cancel();
+        *self.analysis.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
     /// Erases the key from Keychain, the AI settings and the request records. Every step runs;
     /// a Keychain failure is reported first, then a file that could not be removed.
     pub fn erase(&self) -> Result<(), CommandError> {
-        self.requests.cancel();
+        self.cancel();
         let _changing = self.changes();
         let keychain = self.keychain.delete();
         let mut session = self.session();
@@ -612,6 +625,7 @@ impl Ai {
             provider: self.provider.to_owned(),
             model: None,
             prompt_version: None,
+            schema_version: None,
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
             outcome: match &checked {

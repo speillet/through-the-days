@@ -1,8 +1,16 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
 
 // Tauri loads the development server from a fixed local port (tauri.conf.json devUrl).
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  input:
+    mode === 'e2e'
+      ? {
+          main: fileURLToPath(new URL('./index.html', import.meta.url)),
+          practice: fileURLToPath(new URL('./e2e/practice-harness.html', import.meta.url)),
+        }
+      : undefined,
   plugins: [react()],
   server: {
     host: '127.0.0.1',
@@ -13,4 +21,4 @@ export default defineConfig({
   },
   clearScreen: false,
   build: { target: 'safari16' },
-});
+}));

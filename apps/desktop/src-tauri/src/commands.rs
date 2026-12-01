@@ -33,7 +33,11 @@ use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 use zeroize::Zeroizing;
 
 /// Runs `work` on the blocking pool with the application state.
-async fn blocking<T, F>(app: AppHandle, operation: &'static str, work: F) -> Result<T, CommandError>
+pub(crate) async fn blocking<T, F>(
+    app: AppHandle,
+    operation: &'static str,
+    work: F,
+) -> Result<T, CommandError>
 where
     T: Send + 'static,
     F: FnOnce(&AppHandle, &AppState) -> Result<T, CommandError> + Send + 'static,
@@ -67,7 +71,7 @@ where
 }
 
 /// Runs `work` on the blocking pool with the open journal.
-async fn with_journal<T, F>(
+pub(crate) async fn with_journal<T, F>(
     app: AppHandle,
     operation: &'static str,
     work: F,
@@ -621,6 +625,9 @@ pub async fn restore_backup(
 ) -> Result<RestoreOutcome, CommandError> {
     let passphrase = Zeroizing::new(passphrase);
     blocking(app, "restore_backup", move |app, state| {
+        if let Some(ai) = app.try_state::<OpenAi>() {
+            ai.0.cancel();
+        }
         let outcome = state.restore_backup(source, &passphrase, without_safety_backup, Utc::now)?;
         // The restored journal brings its own preferences.
         appearance::apply_stored(app, state);
@@ -653,6 +660,9 @@ pub async fn erase_app_data(
     confirmation: String,
 ) -> Result<StartupStatus, CommandError> {
     blocking(app, "erase_app_data", move |app, state| {
+        if let Some(ai) = app.try_state::<OpenAi>() {
+            ai.0.cancel();
+        }
         let erased = state.erase_app_data(&confirmation, Utc::now());
         // A fresh journal has the default, system appearance.
         appearance::apply_stored(app, state);
@@ -793,24 +803,26 @@ mod tests {
 
     /// The shell's commands with their argument names as the renderer must send them.
     fn native_commands() -> Commands {
-        let source = include_str!("commands.rs");
-        source
-            .split(concat!("#[tauri::", "command]"))
-            .skip(1)
-            .map(|segment| {
-                let start = segment.find("fn ").unwrap() + 3;
-                let open = start + segment[start..].find('(').unwrap();
-                let close = open + segment[open..].find(')').unwrap();
-                let arguments = segment[open + 1..close]
-                    .split(',')
-                    .filter_map(|parameter| parameter.split(':').next())
-                    .map(str::trim)
-                    .filter(|parameter| !parameter.is_empty() && *parameter != "app")
-                    .map(camel_case)
-                    .collect();
-                (segment[start..open].trim().to_owned(), arguments)
-            })
-            .collect()
+        [
+            include_str!("commands.rs"),
+            include_str!("practice_commands.rs"),
+        ]
+        .into_iter()
+        .flat_map(|source| source.split(concat!("#[tauri::", "command]")).skip(1))
+        .map(|segment| {
+            let start = segment.find("fn ").unwrap() + 3;
+            let open = start + segment[start..].find('(').unwrap();
+            let close = open + segment[open..].find(')').unwrap();
+            let arguments = segment[open + 1..close]
+                .split(',')
+                .filter_map(|parameter| parameter.split(':').next())
+                .map(str::trim)
+                .filter(|parameter| !parameter.is_empty() && *parameter != "app")
+                .map(camel_case)
+                .collect();
+            (segment[start..open].trim().to_owned(), arguments)
+        })
+        .collect()
     }
 
     /// Commands registered with `generate_handler!` in `lib.rs`.

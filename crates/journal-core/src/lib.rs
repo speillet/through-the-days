@@ -7,6 +7,9 @@
 mod action_plans;
 mod cbt;
 mod cbt_evidence;
+mod cbt_hypotheses;
+mod cbt_practice;
+mod cbt_sources;
 mod emotions;
 mod error;
 mod fsutil;
@@ -23,6 +26,15 @@ mod store;
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
 pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
 pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource};
+pub use cbt_hypotheses::{CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind, CbtQuote};
+pub use cbt_practice::{
+    CbtPractice, CbtPracticeAttempt, CbtPracticeCreated, CbtPracticeStart, CbtPracticeStatus,
+    CbtPracticeTrash, CbtRetainedAnalysis, CbtRetainedSource, CbtTargetOrigin,
+};
+pub use cbt_sources::{
+    CBT_SOURCE_BYTES, CBT_SOURCE_DAYS, CbtJournalSource, CbtRemoteSource, CbtSourceField,
+    CbtSourceManifest, CbtSourceSelection,
+};
 pub use emotions::{Emotion, EmotionFamily, EmotionVocabulary, emotion_vocabulary};
 pub use error::Error;
 pub use model::{Action, Depth, Entry, Reflection, Slot, Win, document_text};

@@ -22,6 +22,7 @@ export type SettingsSection =
   'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'ai' | 'privacy' | 'erase';
 
 export interface NavigateOptions {
+  practiceId?: string;
   sessionId?: string;
   planId?: string;
   sourceEntryId?: string;

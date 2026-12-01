@@ -92,7 +92,7 @@ function Shell() {
         if (input.kind === 'entry') {
           navigate('today', { date: input.date, slot: input.slot });
         } else if (input.kind === 'cbt') {
-          navigate('cbt', input.recordKind === 'session' ? { sessionId: input.id } : { planId: input.id });
+          navigate('cbt', input.recordKind === 'session' ? { sessionId: input.id } : input.recordKind === 'plan' ? { planId: input.id } : { practiceId: input.id });
         } else {
           setReadingDate(input.week);
           navigate('weekly');
@@ -141,7 +141,7 @@ function Shell() {
         </div>
         <ViewErrorBoundary resetKey={requestId} onError={leaveFocusMode}>
           {view === 'cbt' ? (
-            <CbtView key={requestId} initialSessionId={target?.sessionId} initialPlanId={target?.planId}
+            <CbtView key={requestId} initialPracticeId={target?.practiceId} initialSessionId={target?.sessionId} initialPlanId={target?.planId}
               sourceEntryId={target?.sourceEntryId} initialDate={target?.date} />
           ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />

@@ -1,3 +1,4 @@
+import { scrubPracticeSources, type JournalAnalysisFixture } from './practice-preview';
 // Browser-preview and test implementation of JournalApi. It keeps synthetic data
 // in Web Storage under one key, so reloading the page behaves like restarting the
 // app, and reproduces journal-core's rules (crates/journal-core/src) and the native
@@ -127,6 +128,8 @@ function isFailure(value: unknown): value is CommandError {
 }
 
 export interface MemoryApiOptions {
+  /** Explicit synthetic journal-analysis transport for isolated browser tests only. */
+  journalAnalysis?: JournalAnalysisFixture;
   /** Defaults to window.localStorage (or a private in-memory store when unavailable). */
   storage?: Storage;
   /** Clock for today, trash retention and backup times. */
@@ -280,6 +283,9 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     cbtPlans: (value.cbtPlans ?? []) as JournalSnapshot['cbtPlans'],
     cbtSessionHistory: (value.cbtSessionHistory ?? {}) as JournalSnapshot['cbtSessionHistory'],
     cbtPlanHistory: (value.cbtPlanHistory ?? {}) as JournalSnapshot['cbtPlanHistory'],
+    cbtPractices: (value.cbtPractices ?? []) as JournalSnapshot['cbtPractices'],
+    cbtPracticeHistory: (value.cbtPracticeHistory ?? {}) as JournalSnapshot['cbtPracticeHistory'],
+    cbtPracticeLinks: (value.cbtPracticeLinks ?? []) as JournalSnapshot['cbtPracticeLinks'],
   };
 }
 
@@ -567,6 +573,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
   }
 
   function commit(loaded: Loaded): void {
+    if (loaded.state.journal) scrubPracticeSources(loaded.state.journal, new Set(entriesOf(loaded.state).map(row => row.entry.id)));
     const { state, damagedJournal, damagedPlan } = loaded;
     const stored = {
       ...state,
@@ -751,7 +758,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     return (
       (state.journal.milestones ?? []).length > 0 ||
       Object.values(state.journal.weeklyReviews ?? {}).some((review) => review.notes !== '')
-      || (state.journal.cbtSessions ?? []).length > 0 || (state.journal.cbtPlans ?? []).length > 0
+      || (state.journal.cbtSessions ?? []).length > 0 || (state.journal.cbtPlans ?? []).length > 0 || (state.journal.cbtPractices ?? []).length > 0
     );
   }
 
@@ -769,7 +776,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       const result = work(loaded.state.journal);
       if (write) commit(loaded);
       return result;
-    }, nowUnix, () => activeEntries(load().state)),
+    }, nowUnix, () => activeEntries(load().state), options.journalAnalysis),
     async startupStatus() {
       return { ...startup };
     },
