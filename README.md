@@ -45,13 +45,30 @@ Optional OpenAI reflection is available for one CBT answer or explicitly selecte
 You need macOS 13 or later, the Xcode Command Line Tools, Node.js 22.20 or later, and [rustup](https://rustup.rs) (the pinned Rust toolchain installs itself).
 
 ```sh
-npm ci
-npm run build:mac
+make setup
+make run
 ```
 
-The app is created at `target/release/bundle/macos/Through the Days.app`. Open it from there or move it to Applications.
+`make run` builds and opens the release app at `target/release/bundle/macos/Through the Days.app`. Use `make build` to compile without opening it, or `make open` to open an existing build. Quit the running app with ⌘Q before opening a newly built version so that the new binary can start. `make help` lists the shortcuts. These commands use the `make` supplied with the Xcode Command Line Tools; no additional task runner is needed.
 
-For development, `npm run dev` starts the app with live reloading. Development builds keep their data in a separate `com.throughthedays.app.dev` folder, so they never open your real journal. `npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` run the checks; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
+For a debug build with a separate development journal:
+
+```sh
+make run PROFILE=debug   # Build and open.
+make open PROFILE=debug  # Open an existing debug build without recompiling.
+```
+
+`make dev` (or `npm run dev`) starts the app with live reloading. Debug and live-reloading builds keep their data in a separate `com.throughthedays.app.dev` folder, so they never open your real journal. Release builds use the regular journal folder. `make build` and `make run` use ad-hoc signing unless you supply `APPLE_SIGNING_IDENTITY`.
+
+The original npm commands remain available:
+
+```sh
+npm ci
+npm run build:mac
+open -n "target/release/bundle/macos/Through the Days.app"
+```
+
+`npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` run the checks; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
 
 ## Learn more
 
