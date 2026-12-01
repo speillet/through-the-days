@@ -40,6 +40,22 @@ function checkIn(page: Page) {
   return page.getByRole('region', { name: 'Check-in' });
 }
 
+async function expectWritingBeforeCheckIn(page: Page) {
+  const writing = page.getByRole('region', { name: 'Morning journal', exact: true });
+  const reflection = checkIn(page);
+  await expect(writing).toBeVisible();
+  await expect(reflection).toBeVisible();
+  const precedes = await writing.evaluate(
+    (element, other) => other !== null && Boolean(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING),
+    await reflection.elementHandle(),
+  );
+  expect(precedes, 'writing precedes optional reflection in document order').toBe(true);
+  const writingBox = await writing.boundingBox();
+  const reflectionBox = await reflection.boundingBox();
+  if (!writingBox || !reflectionBox) throw new Error('Writing and check-in must both have visible layout bounds.');
+  expect(writingBox.y + writingBox.height, 'writing is above optional reflection').toBeLessThanOrEqual(reflectionBox.y);
+}
+
 /** The saved writing as plain text, extracted as journal-core's document_text does. */
 function documentText(entry: Entry): string {
   return plainText(entry.document);
@@ -69,6 +85,14 @@ test('writes with the keyboard alone and recovers the exact text after a restart
   expect(await todayInRail.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
   await page.keyboard.press('Enter');
 
+  await expectWritingBeforeCheckIn(page);
+  const selectedDepth = page.getByRole('group', { name: 'Writing depth' }).getByRole('radio', { checked: true });
+  await tabTo(page, selectedDepth);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Bold', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(journalPage(page)).toBeFocused();
+
   const writeDirectly = checkIn(page).getByRole('button', { name: 'Write directly' });
   await tabTo(page, writeDirectly);
   expect(await writeDirectly.evaluate((element) => getComputedStyle(element).outlineStyle)).not.toBe('none');
@@ -81,6 +105,7 @@ test('writes with the keyboard alone and recovers the exact text after a restart
 
   await page.reload();
   await expect(journalPage(page)).toHaveText(words);
+  await expectWritingBeforeCheckIn(page);
   const [saved] = await savedEntries(page);
   expect(documentText(saved)).toBe(words);
   expect(saved).toMatchObject({ date: TODAY, slot: 'morning', mood: null, energy: null, complete: false });
@@ -153,6 +178,7 @@ test('Gentle view hides score scales but keeps small wins, writing and the backu
   await expect(page.getByRole('group', { name: 'Mood' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'How is my energy?' })).toHaveCount(0);
   await expect(page.getByText(/About 30 seconds|About 5–10 minutes/)).toHaveCount(0);
+  await expectWritingBeforeCheckIn(page);
 
   await checkIn(page).getByRole('button', { name: 'Small wins and pride' }).click();
   await expect(page.getByRole('group', { name: 'What did I manage to do, even if it felt small?' })).toBeVisible();

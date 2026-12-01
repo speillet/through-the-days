@@ -244,14 +244,14 @@
   place-items: center;
 }
 
-/* Today workspace: check-in beside the journal page, stacked above it when narrow. */
+/* Today workspace: writing first, optional reflection below at every width. */
 
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    'checkin'
-    'page';
+    'page'
+    'checkin';
   gap: var(--space-5);
   align-items: start;
 }
@@ -264,28 +264,6 @@
 .workspace__page {
   grid-area: page;
   min-width: 0;
-}
-
-@container main (min-width: 960px) {
-  .workspace {
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-    grid-template-areas: 'checkin page';
-  }
-
-  .workspace__checkin {
-    position: sticky;
-    top: var(--space-4);
-  }
-}
-
-/* All emotion words need a readable surface; other stages retain the sidebar. */
-.workspace:has(.emotion-picker) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'checkin' 'page';
-}
-
-.workspace:has(.emotion-picker) .workspace__checkin {
-  position: static;
 }
 
 /* Focus mode: only the page remains, centred. */

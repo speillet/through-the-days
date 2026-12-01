@@ -4,7 +4,7 @@
 
 .emotion-wheel {
   width: 100%;
-  max-width: 44rem;
+  max-width: 35rem;
   align-self: center;
 }
 
@@ -135,7 +135,7 @@
 .emotion-bubble:has(:disabled), .emotion-bubble:has(:disabled) input { cursor: default; }
 
 /* At a readable size, the same words settle into a circular, hand-spaced cloud. */
-@container emotions (min-width: 36rem) {
+@container emotions (min-width: 35rem) {
   .emotion-wheel { padding-block: 2.25rem; }
   .emotion-wheel__cloud {
     display: block; aspect-ratio: 1; padding: 0; border-radius: 50%;

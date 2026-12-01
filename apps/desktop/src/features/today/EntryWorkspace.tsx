@@ -1,4 +1,4 @@
-// One entry: writing depth, the optional check-in beside the journal page, the
+// One entry: writing depth, the optional check-in below the journal page, the
 // editor, save state and completion. Nothing is saved until the first answer or
 // keystroke; from then on every change is saved progressively. An entry whose
 // writing this version cannot edit exactly stays read-only, so it is never changed.
@@ -234,24 +234,6 @@ export function EntryWorkspace({
       ) : null}
 
       <div className={classNames('workspace', (!showCheckIn || focusMode) && 'workspace--single')}>
-        {showCheckIn ? (
-          <div className="workspace__checkin" hidden={focusMode}>
-            <CbtReviewReminder enabled={!focusMode && !readOnly && date === today} />
-            {depth === 'quick' ? (
-              <QuickCheckIn values={values} readOnly={readOnly} onChange={update} />
-            ) : (
-              <CheckIn
-                slot={slot}
-                values={values}
-                showScores={visibility.scores}
-                readOnly={readOnly}
-                onChange={update}
-                onWriteDirectly={writeDirectly}
-              />
-            )}
-          </div>
-        ) : null}
-
         <section className="workspace__page journal-page" aria-labelledby={pageTitleId}>
           <header className="journal-page__header">
             <h2 id={pageTitleId} className="slot-label">
@@ -322,6 +304,24 @@ export function EntryWorkspace({
             </div>
           </footer>
         </section>
+
+        {showCheckIn ? (
+          <div className="workspace__checkin" hidden={focusMode}>
+            <CbtReviewReminder enabled={!focusMode && !readOnly && date === today} />
+            {depth === 'quick' ? (
+              <QuickCheckIn values={values} readOnly={readOnly} onChange={update} />
+            ) : (
+              <CheckIn
+                slot={slot}
+                values={values}
+                showScores={visibility.scores}
+                readOnly={readOnly}
+                onChange={update}
+                onWriteDirectly={writeDirectly}
+              />
+            )}
+          </div>
+        ) : null}
       </div>
 
       {!focusMode && entry ? (
