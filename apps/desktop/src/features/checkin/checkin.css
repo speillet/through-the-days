@@ -224,6 +224,150 @@
 
 /* Emotion words ------------------------------------------------------------------ */
 
+/* A quiet instrument for each independent momentary self-report. */
+.score-scale--dial {
+  container-type: inline-size;
+  padding: var(--space-3);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-lg);
+  background: var(--color-page);
+}
+
+.score-scale--dial .score-scale__legend {
+  padding-inline: var(--space-1);
+  font-family: var(--font-writing);
+  font-size: var(--text-lg);
+}
+
+.feeling-dial {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 320 / 300;
+  align-self: center;
+}
+
+.feeling-dial__arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.feeling-dial__reading {
+  position: absolute;
+  inset: 25% 24% 20%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.feeling-dial__reading > svg { color: var(--color-text-muted); flex-shrink: 0; }
+.feeling-dial__value {
+  font-family: var(--font-writing);
+  font-size: 3.25rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.feeling-dial__meaning { font-size: var(--text-sm); text-transform: capitalize; }
+.feeling-dial__out-of { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.score-scale--dial .feeling-dial__option {
+  position: absolute;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.feeling-dial__option .score-scale__number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--color-page);
+  font-size: var(--text-sm);
+}
+
+.feeling-dial__option:hover .score-scale__number { background: var(--color-sunken); }
+.feeling-dial__option.score-scale__option--checked .score-scale__number {
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--dial-colour);
+  font-weight: 750;
+}
+
+.feeling-dial__endpoints {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.feeling-dial__endpoints > span { max-width: 44%; }
+.feeling-dial__endpoints > :last-child { text-align: right; }
+.feeling-dial__summary { min-height: 32px; border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
+
+/* The wheel navigates families; only a word radio records an emotion. */
+.emotion-wheel {
+  position: relative;
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+  align-self: center;
+  margin-block: var(--space-2);
+}
+.emotion-wheel > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.emotion-wheel__centre {
+  position: absolute;
+  inset: 29%;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  text-align: center;
+  font-family: var(--font-writing);
+  font-size: var(--text-lg);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.emotion-wheel__family {
+  position: absolute;
+  width: 46%;
+  min-height: 72px;
+  padding: 4px 8px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  text-wrap: balance;
+}
+.emotion-wheel__family:hover { text-decoration: underline; text-decoration-color: var(--wheel-colour); text-underline-offset: 3px; }
+.emotion-wheel__family:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+
+@media (forced-colors: active) {
+  .feeling-dial__arc path { stroke: GrayText; }
+  .feeling-dial__option.score-scale__option--checked .score-scale__number { border-color: Highlight; }
+  .emotion-wheel > svg { display: none; }
+  .emotion-wheel__family { background: ButtonFace; color: ButtonText; border: 1px solid ButtonText; }
+}
+
 .emotion-family {
   display: flex;
   flex-direction: column;

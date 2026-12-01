@@ -1,5 +1,11 @@
 # Development status
 
+## Feeling-control visual update on December 1, 2026
+
+The check-in now uses circular mood/energy controls, an energy gradient from red through amber to green, readable numeric/word values and an explicit unanswered state. A four-family wheel navigates the original emotion words, preserving explicit choice, descriptions, another-emotion text and independent scores. Pride/progress retain their original linear controls. No data schema, completion rule, provider or AI behavior changes.
+
+Verification: TypeScript, 610 interface cases and all 156 compiled WebKit/Chromium journeys pass. The family-navigation test first failed without the wheel; a later focus regression exposed returning to the first word instead of the selected word and passes after correction. Browser screenshots cover light/dark, 720×560 at 150% text and forced-colour/reduced-motion emulation. Keyboard zero/arrow/Clear and original independent-save/Gentle behavior are verified. The frontend and ad-hoc-signed debug app build successfully; codesign verification and all ten native synthetic smoke launches pass. All records are synthetic. Physical VoiceOver/keyboard and hardware-offline milestone acceptance remain open.
+
 ## Journal-led CBT software on December 1, 2026
 
 The `feat/manual-cbt` continuation implements D-023–D-025: explicit saved-journal selection, exact consent, evidence-checked optional hypotheses, corrected/accepted targets and flexible practice paths with separate dated attempts. Schema 5 adds protected persistence/recovery while existing worksheets/plans keep their answers and outcomes. Source changes hide retained generated content; permanent source deletion or explicit generated-data removal scrubs path history without deleting authored notes. Existing Weekly Review/timeline counts remain independent.

@@ -167,7 +167,7 @@ One entry per day is enough: unfilled slots must not be treated as failures. Eac
 The creation flow is **short, modular and progressively saved**. Guided screens precede free-form writing but must not block it if the person skips answers.
 
 1. **Time slot:** Morning or Evening; editable; at most one entry per slot and date.
-2. **Current state:** valence/mood `0..10`, energy `0..10`, optional emotion labels and the four-family picker.
+2. **Current state:** valence/mood `0..10` and energy `0..10` on numbered dials, with a red-to-green energy progression, plus optional emotion words reached through a labelled four-family wheel. Clear restores an unanswered score; colour never substitutes for text or infers an emotion (D-026).
 3. **What I did:** quick categories (`work`, `walking`, `exercise`, `reading`, `social`, `rest`, `creative`, `self-care`, `other`) and/or free-text actions. Multiple actions, none mandatory; resting can be a valuable action.
 4. **Small wins:** optional text prompt **“What did I manage to do, even if it felt small?”** with **“Nothing to add today”** shortcut.
 5. **Pride and perceived progress:** distinct optional scores `1..10`, with **“What am I proud of?”** and **“How much do I feel I moved forward?”**. Missing answers are `NULL`, not zero; neither optional score changes completion.

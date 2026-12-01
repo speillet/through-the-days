@@ -512,3 +512,25 @@ describe('Text typed into an add field', () => {
     expect(screen.queryByRole('list', { name: 'Small wins' })).not.toBeInTheDocument();
   });
 });
+
+it('uses the emotion wheel to reach words without selecting or changing an answer', async () => {
+  const user = userEvent.setup();
+  const { api } = createJournal();
+  await renderToday(api);
+  await chooseScore(user, 'Mood', 3);
+  await chooseScore(user, 'How is my energy?', 2);
+  await waitForSaved();
+  const before = await onlyEntry(api);
+  await user.click(screen.getByRole('button', { name: 'Explore unpleasant, higher energy emotions' }));
+  expect(screen.getByRole('radio', { name: 'Anxious' })).toHaveFocus();
+  expect(await onlyEntry(api)).toEqual(before);
+  await user.keyboard(' ');
+  await waitForSaved();
+  expect(await onlyEntry(api)).toMatchObject({ emotion: 'anxious', mood: 3, energy: 2 });
+  expect(screen.getByLabelText('Chosen emotion')).toHaveTextContent('Anxious');
+  await user.click(screen.getByRole('radio', { name: 'Worried' }));
+  await waitForSaved();
+  await user.click(screen.getByRole('button', { name: 'Explore unpleasant, higher energy emotions' }));
+  expect(screen.getByRole('radio', { name: 'Worried' })).toHaveFocus();
+  expect(await onlyEntry(api)).toMatchObject({ emotion: 'worried', mood: 3, energy: 2 });
+});
