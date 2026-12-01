@@ -9,6 +9,7 @@ import { classNames } from '../../components/classNames';
 import { TAB_STOP } from '../../components/keyboard';
 import { TextField } from '../../components/TextField';
 import { EMOTION_FAMILIES, EMOTIONS, emotionById, emotionsInFamily, type Emotion } from '../../domain/emotions';
+import { EmotionWheel } from './EmotionWheel';
 
 interface EmotionPickerProps {
   emotion: string;
@@ -23,6 +24,7 @@ export function EmotionPicker({ emotion, anotherEmotion, onEmotionChange, onAnot
   const [anotherOpen, setAnotherOpen] = useState(anotherEmotion !== '');
   const [focusAnother, setFocusAnother] = useState(false);
   const anotherRef = useRef<HTMLInputElement>(null);
+  const familyRefs = useRef(new Map<string, HTMLDivElement>());
   const chosen = emotionById(emotion) ?? null;
   const shown = described ?? chosen;
 
@@ -38,9 +40,15 @@ export function EmotionPicker({ emotion, anotherEmotion, onEmotionChange, onAnot
       <p id={`${id}-hint`} className="emotion-picker__hint">
         Optional. Choose the word that feels closest, even if it doesn't match your scores.
       </p>
+      <EmotionWheel chosen={chosen?.label ?? null} onExplore={family => {
+        const group = familyRefs.current.get(family);
+        const word = group?.querySelector<HTMLInputElement>('input:checked') ?? group?.querySelector<HTMLInputElement>('input');
+        word?.focus();
+      }}/>
       {EMOTION_FAMILIES.map((family) => (
         <div
           key={family.id}
+          ref={node => { if (node) familyRefs.current.set(family.id, node); else familyRefs.current.delete(family.id); }}
           className="emotion-family"
           data-family={family.id}
           role="group"
