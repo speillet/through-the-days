@@ -6,9 +6,27 @@ import type { Page } from '@playwright/test';
 import type { Entry } from '../src/api/types';
 import { documentText as plainText } from '../src/domain/entry';
 import { MEMORY_STORAGE_KEY } from '../src/api/memory-key';
-import { expect, openView, seedJournal, storedJournal, tabTo, test } from './fixtures';
+import { entry, expect, openView, seedJournal, storedJournal, tabTo, test } from './fixtures';
 
 const TODAY = '2026-11-22';
+const EMOTION_WORDS_BY_FAMILY = [
+  {
+    label: 'Unpleasant, higher energy',
+    words: ['Anxious', 'Worried', 'Frustrated', 'Tense', 'Irritated', 'Annoyed', 'Stressed', 'Panicked', 'Angry'],
+  },
+  {
+    label: 'Pleasant, higher energy',
+    words: ['Joyful', 'Excited', 'Curious', 'Motivated', 'Proud', 'Energised', 'Inspired', 'Confident', 'Hopeful'],
+  },
+  {
+    label: 'Unpleasant, lower energy',
+    words: ['Sad', 'Melancholy', 'Down', 'Tired', 'Exhausted', 'Discouraged', 'Lonely', 'Gloomy', 'Unmotivated'],
+  },
+  {
+    label: 'Pleasant, lower energy',
+    words: ['Calm', 'Relaxed', 'Serene', 'Peaceful', 'Grateful', 'Content', 'Comforted', 'Tranquil', 'At Ease'],
+  },
+] as const;
 
 function journalPage(page: Page, slot: 'Morning' | 'Evening' = 'Morning') {
   return page.getByRole('textbox', { name: new RegExp(`^${slot} journal, Sunday 22 November 2026`) });
@@ -180,27 +198,68 @@ test('carries score and emotion meaning in words, not colour alone', async ({ pa
   await chooseScore(page, 'Mood', /^5,/);
   await expect(mood).toContainText('Selected: 5, neutral');
 
-  const families = [
-    'Unpleasant, higher energy',
-    'Pleasant, higher energy',
-    'Unpleasant, lower energy',
-    'Pleasant, lower energy',
-  ];
-  for (const family of families) {
-    const group = page.getByRole('group', { name: family, exact: true });
+  const cloud = page.getByRole('group', { name: 'Emotion word cloud' });
+  await expect(cloud.getByRole('radio')).toHaveCount(36);
+  for (const family of EMOTION_WORDS_BY_FAMILY) {
+    const group = cloud.getByRole('group', { name: family.label, exact: true });
     await expect(group).toBeVisible();
-    const chips = group.getByRole('radio');
-    const count = await chips.count();
-    expect(count).toBeGreaterThan(0);
-    // Each word is named in text (its English label first), so no chip relies on its family colour.
-    for (let index = 0; index < count; index += 1) {
-      await expect(chips.nth(index)).toHaveAccessibleName(/^[A-Z][a-z]+(?:-[a-z]+)?\b/);
+    await expect(group.getByRole('radio')).toHaveCount(9);
+    // Every original word is named exactly once inside its quadrant, independently of colour.
+    for (const word of family.words) {
+      await expect(group.getByRole('radio', { name: word, exact: true })).toHaveCount(1);
     }
   }
-  const anxious = page.getByRole('radio', { name: /^Anxious/ });
+  const anxious = cloud.getByRole('radio', { name: 'Anxious', exact: true });
   await anxious.focus();
   await page.keyboard.press('Space');
+  await expect(anxious).toBeChecked();
   await expect(page.getByText('Chosen:')).toContainText('Anxious');
+});
+
+test('browses emotions without saving and selects every bubble at its pointer centre', async ({ page }) => {
+  const saved = entry(TODAY, 'morning', 'Fictional words for the geometric emotion cloud.', {
+    mood: 3,
+    energy: 2,
+    emotion: 'calm',
+    anotherEmotion: 'Fictional feeling in my own words.',
+  });
+  await seedJournal(page, { active: [saved] });
+  const cloud = page.getByRole('group', { name: 'Emotion word cloud' });
+  const anxious = cloud.getByRole('radio', { name: 'Anxious', exact: true });
+  await anxious.hover();
+  await expect(anxious).toHaveAccessibleDescription('Uneasy about something that might happen.');
+  await expect(page.getByText('Anxious:', { exact: true })).toBeVisible();
+  await anxious.focus();
+  await expect(anxious).toBeFocused();
+  await expect(anxious).not.toBeChecked();
+  await expect(cloud.getByRole('radio', { name: 'Calm', exact: true })).toBeChecked();
+  await expect(cloud.getByRole('group', { name: 'Chosen emotion' })).toHaveText('Calm');
+  await expect(page.getByRole('textbox', { name: 'Another emotion', exact: true })).toHaveValue(saved.anotherEmotion);
+  // Give any unintended autosave enough time to run, without a wall-clock sleep.
+  await page.clock.fastForward(2_000);
+  expect(await savedEntries(page)).toEqual([saved]);
+
+  for (const family of EMOTION_WORDS_BY_FAMILY) {
+    for (const word of family.words) {
+      const radio = cloud.getByRole('radio', { name: word, exact: true });
+      await radio.scrollIntoViewIfNeeded();
+      const box = await radio.boundingBox();
+      expect(box, `${word}: a visible pointer target`).not.toBeNull();
+      if (!box) throw new Error(`${word} has no pointer target.`);
+      // Real coordinates expose an overlapping bubble or an obstructed centre.
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(radio, `${word}: its own centre selects it`).toBeChecked();
+    }
+  }
+  await expect(saveStatus(page)).toHaveText('Saved', { timeout: 10_000 });
+  expect(await savedEntries(page)).toEqual([
+    expect.objectContaining({ mood: 3, energy: 2, emotion: 'at-ease', anotherEmotion: saved.anotherEmotion }),
+  ]);
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'At Ease', exact: true })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Mood', exact: true }).getByRole('radio', { name: /^3,/ })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'How is my energy?', exact: true }).getByRole('radio', { name: /^2,/ })).toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Another emotion', exact: true })).toHaveValue(saved.anotherEmotion);
 });
 
 test('keeps an entry that can no longer be saved open, with its reload offer, when another view is chosen', async ({ page }) => {

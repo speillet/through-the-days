@@ -10,7 +10,7 @@ import { hasPrideWin, isBlank, promotePride } from '../../domain/entry';
 import type { EntryChange } from '../../state/autosave';
 import { ActionsPicker } from './ActionsPicker';
 import { EmotionPicker } from './EmotionPicker';
-import { FeelingDial } from './FeelingDial';
+import { FeelingScale } from './FeelingScale';
 import { ScoreScale } from './ScoreScale';
 import { ENERGY_SCALE, MOOD_SCALE, PRIDE_SCALE, PROGRESS_SCALE } from './scales';
 import type { StageId } from './stages';
@@ -71,15 +71,21 @@ export function QuadrantNote({ mood, energy }: { mood: number | null; energy: nu
 /** Mood and energy, the two scores a completed entry needs. */
 export function FeelingScores({ values, onChange }: Pick<FieldsProps, 'values' | 'onChange'>) {
   return (
-    <>
-      <FeelingDial kind="mood" wording={MOOD_SCALE} value={values.mood} onChange={(value) => onChange(setScore('mood', value))} />
-      <FeelingDial kind="energy"
+    <div className="feeling-scores">
+      <FeelingScale
+        kind="mood"
+        wording={MOOD_SCALE}
+        value={values.mood}
+        onChange={(value) => onChange(setScore('mood', value))}
+      />
+      <FeelingScale
+        kind="energy"
         wording={ENERGY_SCALE}
         value={values.energy}
         onChange={(value) => onChange(setScore('energy', value))}
       />
       <QuadrantNote mood={values.mood} energy={values.energy} />
-    </>
+    </div>
   );
 }
 

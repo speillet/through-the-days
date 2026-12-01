@@ -1,5 +1,15 @@
 # Development status
 
+## Compact scores and emotion cloud on December 1, 2026
+
+D-027 refines the earlier dial presentation: mood and energy use compact numbered strips, while all 36 original emotion words appear directly in four labelled quadrants as distinct, stable geometric bubbles. The shapes have family-coloured fills at rest, stronger fill/halo on hover or keyboard focus and persistent non-colour selection markers. Descriptions, another-emotion text, independent scores and Gentle view are retained. The feeling stage gains space for the cloud; other stages and Quick Check-in keep their compact layout. No schema, API, completion rule or AI behavior changes.
+
+Software evidence includes the 610-case interface run, 27 focused Check-in/Gentle cases after the focus-description regression correction, all 158 compiled WebKit/Chromium journeys and a final 14-case writing rerun after the fill/focus updates. Both browser engines exercise actual pointer selection of all 36 words. Direct 720×560, 150% text and dark checks also reach every bubble without horizontal overflow. All records are synthetic.
+
+Light/dark and forced-colour/reduced-motion captures verify readable filled shapes and selected markers. Actual SVG fill/text measurements give minimum contrast ratios of 8.41:1 in light mode, 5.07:1 in dark mode and 5.65:1 when active. At 720×560 with 150% text, the smallest measured bubble target is 132×78px, with no label overflow. Browser keyboard checks using native radios pass zero → ArrowRight 1 → Clear and energy 10. Final ad-hoc-signed debug/release builds include the forced-colour/centre corrections and pass strict codesign verification; all ten isolated native smoke launches pass with disposable development journals.
+
+The verified check-in requirements are synced to main specs. Original physical keyboard, VoiceOver and hardware-offline milestone acceptance remains open, and the change is not archived. The next section records the earlier dial version's evidence.
+
 ## Feeling-control visual update on December 1, 2026
 
 The check-in now uses circular mood/energy controls, an energy gradient from red through amber to green, readable numeric/word values and an explicit unanswered state. A four-family wheel navigates the original emotion words, preserving explicit choice, descriptions, another-emotion text and independent scores. Pride/progress retain their original linear controls. No data schema, completion rule, provider or AI behavior changes.
