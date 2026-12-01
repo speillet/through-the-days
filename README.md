@@ -9,7 +9,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 ## What you can do now
 
 - **Write your way.** Keep a Morning or Evening entry for any date. Choose a quick check-in, the daily journal, or go straight to writing. One entry is enough.
-- **Name how you feel.** Record mood and energy from 0 to 10, an emotion word, and, if you like, pride and perceived progress from 1 to 10.
+- **Name how you feel.** Use compact 0–10 mood and energy strips and a four-quadrant cloud of 36 coloured geometric emotion bubbles. Pride and perceived progress from 1 to 10 remain optional.
 - **Notice what you did.** Note activities, small wins, what helped, what you learned, a difficulty, and a next small step. Every question is optional.
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.

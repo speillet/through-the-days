@@ -1,60 +1,93 @@
+import { Check } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { classNames } from '../../components/classNames';
 import { TAB_STOP } from '../../components/keyboard';
-import { EMOTION_FAMILIES, type EmotionFamilyId } from '../../domain/emotions';
+import { EMOTION_FAMILIES, emotionById, emotionsInFamily, type Emotion } from '../../domain/emotions';
+import { EMOTION_SHAPES } from './emotionShapes';
+import './emotion-wheel.css';
 
-const sectors: Record<EmotionFamilyId, { rotation: number; left: string; top: string }> = {
-  'unpleasant-high': { rotation: 180, left: '25%', top: '25%' },
-  'pleasant-high': { rotation: 270, left: '75%', top: '25%' },
-  'unpleasant-low': { rotation: 90, left: '25%', top: '75%' },
-  'pleasant-low': { rotation: 0, left: '75%', top: '75%' },
-};
+// A hand-spaced quarter of the cloud, mirrored across its two axes.
+// Positions and silhouettes stay attached to the same words between visits.
+const places = [
+  [262, 60, 30], [156, 116, 30], [270, 122, 31],
+  [100, 178, 26], [220, 178, 32], [67, 238, 28],
+  [168, 241, 30], [273, 241, 28], [191, 294, 39],
+] as const;
 
 export function EmotionWheel({
-  chosen,
-  onExplore,
+  emotion,
+  idPrefix,
+  onChoose,
+  onHover,
+  onFocusWord,
 }: {
-  chosen: string | null;
-  onExplore(family: EmotionFamilyId): void;
+  emotion: string;
+  idPrefix: string;
+  onChoose(id: string): void;
+  onHover(emotion: Emotion | null): void;
+  onFocusWord(emotion: Emotion | null): void;
 }) {
+  const chosen = emotionById(emotion);
   return (
-    <div className="emotion-wheel" role="group" aria-label="Explore emotion families">
-      <svg viewBox="0 0 280 280" aria-hidden="true" focusable="false">
+    <div className="emotion-wheel" role="group" aria-label="Emotion word cloud">
+      <div className="emotion-wheel__cloud">
+        <div className="emotion-wheel__centre" role="group" aria-label="Chosen emotion">
+          <span>{chosen?.label ?? 'Choose a word'}</span>
+        </div>
         {EMOTION_FAMILIES.map((family) => (
-          <circle
+          <div
             key={family.id}
-            cx="140"
-            cy="140"
-            r="98"
-            fill="none"
-            stroke={`var(--family-${family.id}-soft)`}
-            strokeWidth="76"
-            strokeDasharray="148 468"
-            transform={`rotate(${sectors[family.id].rotation} 140 140)`}
-          />
+            className="emotion-family"
+            data-family={family.id}
+            role="group"
+            aria-labelledby={`${idPrefix}-${family.id}`}
+          >
+            <p id={`${idPrefix}-${family.id}`} className="emotion-family__label">
+              <span className="family-marker" aria-hidden="true" />
+              {family.label}
+            </p>
+            <div className="emotion-family__options">
+              {emotionsInFamily(family.id).map((item, index) => {
+                const [x, y, width] = places[index];
+                const selected = item.id === emotion;
+                const right = family.id.startsWith('pleasant-');
+                const lower = family.id.endsWith('-low');
+                return (
+                  <label
+                    key={item.id}
+                    className={classNames('emotion-bubble', selected && 'emotion-bubble--selected')}
+                    style={{
+                      '--bubble-x': `${(right ? 320 - x : x) / 3.2}%`,
+                      '--bubble-y': `${(lower ? 320 - y : y) / 3.2}%`,
+                      '--bubble-width': `${item.id === 'discouraged' ? 31 : width}%`,
+                    } as CSSProperties}
+                    onMouseEnter={() => onHover(item)}
+                    onMouseLeave={() => onHover(null)}
+                  >
+                    <svg className="emotion-bubble__shape" viewBox="0 0 120 72" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                      <path d={EMOTION_SHAPES[item.id]} />
+                    </svg>
+                    <input
+                      type="radio"
+                      className="emotion-bubble__input"
+                      name={`${idPrefix}-emotion`}
+                      value={item.id}
+                      checked={selected}
+                      tabIndex={TAB_STOP}
+                      aria-describedby={`${idPrefix}-${item.id}-description`}
+                      onChange={() => onChoose(item.id)}
+                      onFocus={() => onFocusWord(item)}
+                      onBlur={() => onFocusWord(null)}
+                    />
+                    {selected ? <Check className="emotion-bubble__check" aria-hidden="true" size={12} strokeWidth={3} /> : null}
+                    <span className="emotion-bubble__label">{item.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
         ))}
-      </svg>
-      <div className="emotion-wheel__centre" role="group" aria-label="Chosen emotion">
-        {chosen || 'Choose a word'}
       </div>
-      {EMOTION_FAMILIES.map((family) => (
-        <button
-          key={family.id}
-          type="button"
-          className="emotion-wheel__family"
-          tabIndex={TAB_STOP}
-          style={
-            {
-              left: sectors[family.id].left,
-              top: sectors[family.id].top,
-              '--wheel-colour': `var(--family-${family.id}-strong)`,
-            } as CSSProperties
-          }
-          aria-label={`Explore ${family.label.toLowerCase()} emotions`}
-          onClick={() => onExplore(family.id)}
-        >
-          {family.label}
-        </button>
-      ))}
     </div>
   );
 }

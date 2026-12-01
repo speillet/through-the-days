@@ -1,0 +1,119 @@
+.feeling-scores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.feeling-scale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 22rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feeling-scale[data-kind='energy'] {
+  --score-paint: linear-gradient(90deg, #c2413b, #b28a35 40%, #96933c 50%, #42946d 80%, #2a7a58);
+}
+
+.feeling-scale__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 1.5rem), 1fr));
+  gap: 2px;
+}
+
+.feeling-scale__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 2rem;
+  padding: 2px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm);
+  background: var(--color-page);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.feeling-scale__option:hover {
+  border-color: var(--color-control-border);
+  background: var(--color-sunken);
+}
+
+.feeling-scale__option:has(:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.feeling-scale__option--checked,
+.feeling-scale__option--checked:hover {
+  border-color: var(--color-text);
+  background: var(--color-accent-soft);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.feeling-scale__option:has(:disabled),
+.feeling-scale__option:has(:disabled) input {
+  cursor: default;
+}
+
+.feeling-scale__meter {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-divider);
+}
+
+.feeling-scale__meter > span {
+  position: absolute;
+  inset: 0;
+  background: var(--score-paint, var(--color-accent));
+  clip-path: inset(0 calc(100% - var(--score-fill)) 0 0);
+}
+
+.feeling-scale__summary {
+  min-height: 30px;
+  color: var(--color-text-muted);
+}
+
+.feeling-scale__summary p > svg {
+  flex-shrink: 0;
+}
+
+@media (forced-colors: active) {
+  .feeling-scale__option {
+    border-color: ButtonText;
+  }
+
+  .feeling-scale__option--checked,
+  .feeling-scale__option--checked:hover {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .feeling-scale__option:has(:focus-visible) {
+    outline: 2px dashed Highlight;
+    outline-offset: 2px;
+  }
+
+  .feeling-scale__meter {
+    background: Canvas;
+    border: 1px solid ButtonText;
+  }
+
+  .feeling-scale__meter > span {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

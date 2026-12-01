@@ -513,24 +513,37 @@ describe('Text typed into an add field', () => {
   });
 });
 
-it('uses the emotion wheel to reach words without selecting or changing an answer', async () => {
+it('browses every emotion inside the cloud without saving until a word is explicitly chosen', async () => {
   const user = userEvent.setup();
   const { api } = createJournal();
   await renderToday(api);
+  const cloud = within(screen.getByRole('group', { name: 'Emotion word cloud' }));
+  expect(cloud.getAllByRole('radio')).toHaveLength(36);
+  for (const family of ['Unpleasant, higher energy', 'Pleasant, higher energy', 'Unpleasant, lower energy', 'Pleasant, lower energy']) {
+    expect(within(cloud.getByRole('group', { name: family })).getAllByRole('radio')).toHaveLength(9);
+  }
   await chooseScore(user, 'Mood', 3);
   await chooseScore(user, 'How is my energy?', 2);
+  await user.click(screen.getByRole('button', { name: 'Another emotion…' }));
+  await user.type(screen.getByRole('textbox', { name: 'Another emotion' }), 'Synthetic: a mixed feeling');
   await waitForSaved();
   const before = await onlyEntry(api);
-  await user.click(screen.getByRole('button', { name: 'Explore unpleasant, higher energy emotions' }));
-  expect(screen.getByRole('radio', { name: 'Anxious' })).toHaveFocus();
+  const anxious = cloud.getByRole('radio', { name: 'Anxious' });
+  await user.hover(anxious);
+  expect(screen.getByText('Anxious:')).toBeInTheDocument();
+  await act(async () => { anxious.focus(); });
+  const worried = cloud.getByRole('radio', { name: 'Worried' });
+  await user.hover(worried);
+  expect(screen.getByText('Worried:')).toBeInTheDocument();
+  await user.unhover(worried);
+  expect(screen.getByText('Anxious:')).toBeInTheDocument();
   expect(await onlyEntry(api)).toEqual(before);
   await user.keyboard(' ');
   await waitForSaved();
-  expect(await onlyEntry(api)).toMatchObject({ emotion: 'anxious', mood: 3, energy: 2 });
+  await user.unhover(anxious);
+  expect(await onlyEntry(api)).toMatchObject({ emotion: 'anxious', mood: 3, energy: 2, anotherEmotion: 'Synthetic: a mixed feeling' });
   expect(screen.getByLabelText('Chosen emotion')).toHaveTextContent('Anxious');
-  await user.click(screen.getByRole('radio', { name: 'Worried' }));
+  await user.click(cloud.getByRole('radio', { name: 'Worried' }));
   await waitForSaved();
-  await user.click(screen.getByRole('button', { name: 'Explore unpleasant, higher energy emotions' }));
-  expect(screen.getByRole('radio', { name: 'Worried' })).toHaveFocus();
-  expect(await onlyEntry(api)).toMatchObject({ emotion: 'worried', mood: 3, energy: 2 });
+  expect(await onlyEntry(api)).toMatchObject({ emotion: 'worried', mood: 3, energy: 2, anotherEmotion: 'Synthetic: a mixed feeling' });
 });

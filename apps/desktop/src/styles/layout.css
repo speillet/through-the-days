@@ -278,6 +278,16 @@
   }
 }
 
+/* All emotion words need a readable surface; other stages retain the sidebar. */
+.workspace:has(.emotion-picker) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'checkin' 'page';
+}
+
+.workspace:has(.emotion-picker) .workspace__checkin {
+  position: static;
+}
+
 /* Focus mode: only the page remains, centred. */
 .app-shell--focus .workspace {
   grid-template-columns: minmax(0, 1fr);
