@@ -4,8 +4,8 @@
 //! The key lives only in macOS Keychain and in this process while it runs: no command returns
 //! it, and it is never written to the journal, backups, the settings file, the request records
 //! or diagnostics. Requests go from here, never from the renderer, over HTTPS to the provider's
-//! API host. Claude is the only provider so far; a model is offered only when it is available to
-//! the key and passed the app's correction evaluation ([`evaluations`]).
+//! API host. Claude serves writing corrections and OpenAI serves bounded CBT prompts. Models
+//! are offered only when available to the key and evaluated for that particular surface.
 //!
 //! Keychain and the network can both wait for a long time, so neither is used while the session
 //! lock is held. A key change bumps a generation; a check that started before it never applies
@@ -14,6 +14,12 @@
 //! after the journal's erasure has released them.
 
 mod boundary;
+mod cbt;
+pub use cbt::{CbtRequest, CbtResult};
+/// Distinct Tauri state for the OpenAI connection.
+pub struct OpenAi(pub Ai);
+#[cfg(test)]
+mod cbt_tests;
 mod claude;
 mod corrections;
 #[cfg(test)]
@@ -120,10 +126,11 @@ struct Session {
 }
 
 pub struct Ai {
+    provider: &'static str,
     files: Files,
     keychain: Box<dyn SecretStore>,
     transport: Arc<dyn Transport>,
-    /// IDs of the models that passed the correction evaluation.
+    /// IDs of the models that passed this provider/surface evaluation.
     tested: Vec<String>,
     /// Held through each Keychain change and the session change that follows it.
     changes: Mutex<()>,
@@ -131,6 +138,7 @@ pub struct Ai {
     requests: Requests,
     /// Makes request IDs unique within the session.
     request_count: AtomicU64,
+    last_cbt: Mutex<Option<(u8, u64)>>,
 }
 
 /// What a key check found.
@@ -150,16 +158,35 @@ impl Ai {
         transport: Arc<dyn Transport>,
         tested: Vec<String>,
     ) -> Self {
+        Self::with_provider(data_dir, keychain, transport, tested, "claude")
+    }
+
+    fn with_provider(
+        data_dir: &Path,
+        keychain: Box<dyn SecretStore>,
+        transport: Arc<dyn Transport>,
+        tested: Vec<String>,
+        provider: &'static str,
+    ) -> Self {
         let files = Files {
             data_dir: data_dir.to_owned(),
-            settings: data_dir.join("ai-settings.json"),
-            records: data_dir.join("ai-requests.jsonl"),
+            settings: data_dir.join(if provider == "openai" {
+                "ai-openai-settings.json"
+            } else {
+                "ai-settings.json"
+            }),
+            records: data_dir.join(if provider == "openai" {
+                "ai-openai-requests.jsonl"
+            } else {
+                "ai-requests.jsonl"
+            }),
         };
         let settings = Settings::load(&files.settings).unwrap_or_else(|_| {
             diagnostics::record("load AI settings", "storage");
             Settings::default()
         });
         Self {
+            provider,
             files,
             keychain,
             transport,
@@ -173,6 +200,7 @@ impl Ai {
             }),
             requests: Requests::default(),
             request_count: AtomicU64::new(0),
+            last_cbt: Mutex::new(None),
         }
     }
 
@@ -190,6 +218,22 @@ impl Ai {
         )
     }
 
+    pub fn openai_for_platform(data_dir: &Path, keychain: Box<dyn SecretStore>) -> OpenAi {
+        OpenAi(Self::with_provider(
+            data_dir,
+            keychain,
+            Arc::new(http::Https::new("api.openai.com")),
+            cbt::tested_models(),
+            "openai",
+        ))
+    }
+
+    fn current_status(&self, settings: &Settings) -> AiStatus {
+        let mut current = status(settings, &self.tested);
+        current.provider = self.provider;
+        current
+    }
+
     fn session(&self) -> MutexGuard<'_, Session> {
         self.session.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -199,7 +243,7 @@ impl Ai {
     }
 
     pub fn status(&self) -> AiStatus {
-        status(&self.session().settings, &self.tested)
+        self.current_status(&self.session().settings)
     }
 
     /// Saves `key` in Keychain, replacing any earlier one, then checks it without journal
@@ -253,19 +297,19 @@ impl Ai {
         session.key = None;
         session.settings = Settings::default();
         self.persist(&session.settings);
-        Ok(status(&session.settings, &self.tested))
+        Ok(self.current_status(&session.settings))
     }
 
     /// Chooses one of the offered models.
     pub fn select_model(&self, model: &str) -> Result<AiStatus, CommandError> {
         let mut session = self.session();
-        let offered = status(&session.settings, &self.tested).models;
+        let offered = self.current_status(&session.settings).models;
         if !offered.iter().any(|offered| offered.id == model) {
             return Err(CommandError::ai_model());
         }
         session.settings.model = Some(model.to_owned());
         self.persist(&session.settings);
-        Ok(status(&session.settings, &self.tested))
+        Ok(self.current_status(&session.settings))
     }
 
     /// Sends one field for corrections, after the person's consent to exactly this request.
@@ -293,7 +337,7 @@ impl Ai {
         let (key, generation) = self.saved_key()?;
         let needs_check = {
             let session = self.session();
-            let current = status(&session.settings, &self.tested);
+            let current = self.current_status(&session.settings);
             if current.model_unavailable {
                 return Err(CommandError::ai_model_unavailable());
             }
@@ -312,7 +356,7 @@ impl Ai {
                     return Err(CommandError::ai_unavailable());
                 }
             }
-            if !status(&session.settings, &self.tested).ready {
+            if !self.current_status(&session.settings).ready {
                 return Err(CommandError::ai_model_unavailable());
             }
         }
@@ -361,7 +405,7 @@ impl Ai {
         self.record(Record {
             id: Some(id.clone()),
             surface: Surface::TodayWriting,
-            provider: PROVIDER.to_owned(),
+            provider: self.provider.to_owned(),
             model: Some(request.model.clone()),
             prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
             started_at: now.timestamp(),
@@ -394,6 +438,97 @@ impl Ai {
                 }
             }),
         }
+    }
+
+    /// One current answer, exactly as consented to. This method has no journal access.
+    pub fn request_cbt(
+        &self,
+        request: CbtRequest,
+        now: DateTime<Utc>,
+    ) -> Result<CbtResult, CommandError> {
+        use std::hash::{Hash, Hasher};
+        if self.provider != "openai" || request.model != cbt::MODEL {
+            return Err(CommandError::ai_model());
+        }
+        let body = cbt::body(&request)?;
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        request.text.hash(&mut hasher);
+        let fingerprint = (request.step, hasher.finish());
+        if *self.last_cbt.lock().unwrap_or_else(PoisonError::into_inner) == Some(fingerprint) {
+            return Err(CommandError::ai_request_failed());
+        }
+        let (key, generation) = self.saved_key()?;
+        {
+            let session = self.session();
+            let status = self.current_status(&session.settings);
+            if !status.ready || status.selected_model.as_deref() != Some(&request.model) {
+                return Err(CommandError::ai_not_ready());
+            }
+        }
+        if !self.session().checked {
+            self.check_with(&key, generation, now);
+        }
+        {
+            let session = self.session();
+            if session.generation != generation {
+                return Err(CommandError::ai_cancelled());
+            }
+            if session.settings.check != KeyCheck::Accepted {
+                return Err(if session.settings.check == KeyCheck::Rejected {
+                    CommandError::ai_key_rejected()
+                } else {
+                    CommandError::ai_unavailable()
+                });
+            }
+            if !self.current_status(&session.settings).ready {
+                return Err(CommandError::ai_not_ready());
+            }
+        }
+        let result = match self
+            .requests
+            .run(Arc::clone(&self.transport), cbt::request(&key, body))
+        {
+            Outcome::Answered(response) => cbt::read(&response, &request.text),
+            Outcome::Unreachable => Err(CommandError::ai_unavailable()),
+            Outcome::TimedOut => Err(CommandError::ai_timed_out()),
+            Outcome::Cancelled => Err(CommandError::ai_cancelled()),
+        };
+        let outcome = match &result {
+            Ok(_) => records::Outcome::Completed,
+            Err(error) => match error.code {
+                "aiKeyRejected" => records::Outcome::KeyRejected,
+                "aiRefused" => records::Outcome::Refused,
+                "aiInvalidOutput" => records::Outcome::InvalidOutput,
+                "aiCancelled" => records::Outcome::Cancelled,
+                "aiTimedOut" => records::Outcome::TimedOut,
+                "aiRequestFailed" => records::Outcome::RequestFailed,
+                _ => records::Outcome::Unreachable,
+            },
+        };
+        self.record(Record {
+            id: None,
+            surface: Surface::CbtSuggestions,
+            provider: self.provider.into(),
+            model: Some(request.model),
+            prompt_version: Some(cbt::PROMPT_VERSION.into()),
+            started_at: now.timestamp(),
+            ended_at: Utc::now().timestamp().max(now.timestamp()),
+            outcome,
+            corrections_offered: None,
+            corrections_accepted: None,
+        });
+        let mut session = self.session();
+        if session.generation != generation {
+            return Err(CommandError::ai_cancelled());
+        }
+        if outcome == records::Outcome::KeyRejected {
+            session.settings.check = KeyCheck::Rejected;
+            self.persist(&session.settings);
+        }
+        if result.is_ok() {
+            *self.last_cbt.lock().unwrap_or_else(PoisonError::into_inner) = Some(fingerprint);
+        }
+        result
     }
 
     /// Records how many corrections of a request the person accepted, once the review closes.
@@ -474,7 +609,7 @@ impl Ai {
         self.record(Record {
             id: None,
             surface: Surface::KeyCheck,
-            provider: PROVIDER.to_owned(),
+            provider: self.provider.to_owned(),
             model: None,
             prompt_version: None,
             started_at: now.timestamp(),
@@ -498,9 +633,14 @@ impl Ai {
                 let settings = &mut session.settings;
                 settings.check = KeyCheck::Accepted;
                 settings.available = available;
-                let offered = status(settings, &self.tested).models;
-                if settings.model.is_none() && offered.iter().any(|m| m.id == DEFAULT_MODEL) {
-                    settings.model = Some(DEFAULT_MODEL.to_owned());
+                let offered = self.current_status(settings).models;
+                let default = if self.provider == "openai" {
+                    cbt::MODEL
+                } else {
+                    DEFAULT_MODEL
+                };
+                if settings.model.is_none() && offered.iter().any(|m| m.id == default) {
+                    settings.model = Some(default.to_owned());
                 }
             }
             Checked::Rejected => session.settings.check = KeyCheck::Rejected,
@@ -515,13 +655,21 @@ impl Ai {
         let mut models = Vec::new();
         let mut after: Option<String> = None;
         for _ in 0..MAX_MODEL_PAGES {
-            let request = claude::models_request(key, after.as_deref());
+            let request = if self.provider == "openai" {
+                cbt::models_request(key)
+            } else {
+                claude::models_request(key, after.as_deref())
+            };
             let response = match self.requests.run(Arc::clone(&self.transport), request) {
                 Outcome::Answered(response) => response,
                 Outcome::Unreachable | Outcome::TimedOut => return Checked::Unreachable,
                 Outcome::Cancelled => return Checked::Cancelled,
             };
-            match claude::read_models(&response) {
+            match if self.provider == "openai" {
+                cbt::read_models(&response)
+            } else {
+                claude::read_models(&response)
+            } {
                 ModelsPage::Listed { models: page, next } => {
                     models.extend(page);
                     match next {

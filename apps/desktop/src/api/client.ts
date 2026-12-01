@@ -3,6 +3,7 @@
 // tauri.ts (native app) and memory.ts (browser preview and tests).
 
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
+import type { CbtApi, OpenAiApi } from './cbt-types';
 import type {
   AiStatus,
   CorrectionRequest,
@@ -24,7 +25,7 @@ import type {
   Milestone,
 } from './types';
 
-export interface JournalApi {
+export interface JournalApi extends CbtApi, OpenAiApi {
   startupStatus(): Promise<StartupStatus>;
   /**
    * Opens the journal again when the launch failed or found a journal this version cannot
@@ -139,6 +140,7 @@ export function isTauri(): boolean {
 }
 
 const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
+  'cbt',
   'storage',
   'conflict',
   'occupied',
@@ -219,6 +221,9 @@ export function ApiProvider({ api, children }: { api: JournalApi; children?: Rea
       'saveMilestone',
       'deleteMilestone',
       'clearReadingSummaries',
+      'saveCbtSession', 'trashCbtSession', 'restoreCbtSession', 'deleteCbtSessionPermanently',
+      'saveCbtActionPlan', 'trashCbtActionPlan', 'restoreCbtActionPlan', 'deleteCbtActionPlanPermanently',
+      'dismissCbtReviewReminder',
     ]);
     return new Proxy(api, {
       get(target, property) {

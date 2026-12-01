@@ -21,6 +21,8 @@ pub enum Error {
     Date,
     #[error("The journal document has an unsupported structure.")]
     Document,
+    #[error("The exercise could not be saved. Check its answers and try again.")]
+    Cbt,
     #[error("This journal needs a protected migration before it can be opened.")]
     MigrationRequired,
     #[error(
@@ -78,6 +80,7 @@ impl Error {
             Self::NotFound => "notFound",
             Self::Date => "date",
             Self::Document => "document",
+            Self::Cbt => "cbt",
             Self::MigrationRequired => "migrationRequired",
             Self::Unsupported => "unsupported",
             Self::Damaged => "damaged",

@@ -12,6 +12,7 @@ import { Notice, type NoticeTone } from '../../components/Notice';
 import { RadioGroup } from '../../components/RadioGroup';
 import { TextField } from '../../components/TextField';
 import { DEFAULT_AI_MODEL } from '../../domain/ai';
+import { OpenAiSection } from './OpenAiSection';
 import { useAi } from '../../state/ai';
 import '../backup/backup.css';
 
@@ -92,7 +93,7 @@ export function AiSection() {
       setReplacing(false);
       setFeedback({
         tone: 'success',
-        text: 'The key was removed from macOS Keychain. AI assistance is off; your journal is unchanged.',
+        text: 'The key was removed from macOS Keychain. Claude assistance is off; your journal is unchanged.',
       });
     });
 
@@ -115,6 +116,7 @@ export function AiSection() {
 
   return (
     <div className="settings-stack ai-settings">
+      <OpenAiSection />
       <p className="settings-text">
         AI assistance is optional and off until you save an API key. Writing, reading and backups never depend on it.
       </p>

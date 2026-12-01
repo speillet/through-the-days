@@ -60,7 +60,7 @@ describe('Writing depth', () => {
     expect(await onlyEntry(api)).toMatchObject({ depth: 'quick', mood: 6, energy: null });
   });
 
-  it('says Deep Reflection worksheets are not available yet, keeps writing usable and calls no remote service', async () => {
+  it('offers optional Deep Reflection worksheets, keeps writing usable and calls no remote service', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     const user = userEvent.setup();
@@ -69,7 +69,7 @@ describe('Writing depth', () => {
     await user.click(depth(/^Deep Reflection/));
     expect(
       screen.getByText(
-        /Guided worksheets for Deep Reflection arrive with the CBT exercises milestone and are not available yet\./,
+        /You can open an optional CBT thought record after writing\./,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Check-in steps' })).toBeInTheDocument();

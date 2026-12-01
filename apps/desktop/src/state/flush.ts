@@ -8,7 +8,8 @@ import type { Slot } from '../api/types';
 export type FlushFn = () => unknown;
 
 /** Unsaved input, by the place that shows it: an entry in Today, or a week's notes in Weekly Review. */
-export type PendingInput = { kind: 'entry'; date: string; slot: Slot } | { kind: 'weeklyNotes'; week: string };
+export type PendingInput = { kind: 'entry'; date: string; slot: Slot } | { kind: 'weeklyNotes'; week: string }
+  | { kind: 'cbt'; recordKind: 'session' | 'plan'; id: string };
 
 export interface Flusher {
   /** Sends pending input now; may return a promise that settles when acknowledged or failed. */

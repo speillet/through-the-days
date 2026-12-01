@@ -37,7 +37,7 @@ pub struct AvailableModel {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
-    /// A Claude key was saved in Keychain on this Mac.
+    /// A key for this provider was saved in Keychain on this Mac.
     pub key_saved: bool,
     pub check: KeyCheck,
     /// The models available to the key at the last accepted check.

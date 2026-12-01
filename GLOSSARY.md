@@ -75,6 +75,18 @@ An interval in one tracked goal's history, retained when a later period starts.
 **Thought record**:
 A guided CBT worksheet about a specific situation, thoughts, evidence, an alternative perspective, and subsequent feelings.
 
+**Thinking-cycle hypothesis**:
+A tentative interpretation connecting a situation, thought, feeling, response and possible consequences in the person's selected writing. Recurrence describes the selected evidence, not a diagnosis or a fact about every situation.
+_Avoid_: Cognitive disorder, proven vicious circle.
+
+**CBT practice path**:
+A person-chosen reflection target and the exercises they return to over time, with optional review and no required duration.
+_Avoid_: Prescribed treatment, automatic therapy programme.
+
+**Practice attempt**:
+One dated worksheet or small-action trial within a CBT practice path, with its own answers and any explicitly reported observation or outcome.
+_Avoid_: Successful day, inferred completion.
+
 **AI suggestion**:
 Model-authored content offered for review, separate from the person's own words.
 

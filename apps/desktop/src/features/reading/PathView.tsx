@@ -11,6 +11,7 @@ import { newId } from '../../domain/entry';
 import { useToday } from '../../state/clock';
 import { useNavigation } from '../../state/navigation';
 import { usePreferences } from '../../state/preferences';
+import { CbtSources } from './CbtSources';
 import { EntryPreview, Filters, insightSources } from './shared';
 import { useReading, useReadingQuery, useReadingSelection } from './state';
 
@@ -61,6 +62,9 @@ export function PathView() {
     useCallback(() => api.searchEntries({ ...JSON.parse(key), hasWin: null }), [api, key]),
   );
   const report = useReadingQuery(useCallback(() => api.readingReport(JSON.parse(key)), [api, key]));
+  const cbt = useReadingQuery(useCallback(() => layers.cbt
+    ? api.cbtEvidence(from, to)
+    : Promise.resolve({ started: 0, completed: 0, worksheets: [], plans: [] }), [api, from, to, layers.cbt]));
   const milestones = useReadingQuery(useCallback(() => api.listMilestones(), [api]));
   const [editing, setEditing] = useState<Milestone | null>(null);
   const [deleting, setDeleting] = useState<Milestone | null>(null);
@@ -72,13 +76,16 @@ export function PathView() {
   // Looked up by date: scanning every source again for each day of a long range froze the view.
   const recordsOn = byDate(records);
   const momentsOn = byDate(moments);
+  const worksheetsOn = byDate(cbt.refreshing ? [] : cbt.data?.worksheets ?? []);
+  const plansOn = byDate(cbt.refreshing ? [] : cbt.data?.plans ?? []);
   /** Whether a date has something in the selected layers. */
   const shown = (date: string) => {
     const sources = recordsOn.get(date);
     return Boolean(
       (layers.scores && sources) ||
       (layers.wins && sources?.some((entry) => entry.wins.some((win) => win.includeInInsights))) ||
-      (layers.milestones && momentsOn.has(date)),
+      (layers.milestones && momentsOn.has(date)) ||
+      (layers.cbt && (worksheetsOn.has(date) || plansOn.has(date))),
     );
   };
   function chooseRange(next: number) {
@@ -242,14 +249,17 @@ export function PathView() {
           />
           Private milestones
         </label>
+        <label><input type="checkbox" tabIndex={TAB_STOP} checked={layers.cbt}
+          onChange={(event) => setLayers({ ...layers, cbt: event.target.checked })} />CBT worksheets and action plans</label>
       </fieldset>
       <p className="reading-meta">
-        {formatLongDate(from)} to {formatLongDate(to)}. Experiments, tags, goals and imported conversations
+        {formatLongDate(from)} to {formatLongDate(to)}. Tags, goals and imported conversations
         will appear only when those features are available.
       </p>
-      {entries.error || report.error || milestones.error ? (
-        <Notice tone="error">{entries.error || report.error || milestones.error}</Notice>
-      ) : entries.loading || report.loading || milestones.loading ? (
+      {layers.cbt ? <p className="reading-meta">CBT uses chosen worksheet and plan dates, current saved outcomes and insight inclusion. Journal filters apply to journal layers; CBT and private milestones use the date range.</p> : null}
+      {entries.error || report.error || milestones.error || cbt.error ? (
+        <Notice tone="error">{entries.error || report.error || milestones.error || cbt.error}</Notice>
+      ) : entries.loading || report.loading || milestones.loading || cbt.loading || (layers.cbt && cbt.refreshing) ? (
         <p role="status">Opening recorded moments…</p>
       ) : (
         <div className="path-chronology">
@@ -299,6 +309,7 @@ export function PathView() {
                     </ul>
                   </section>
                 ) : null}
+                {layers.cbt ? <CbtSources worksheets={worksheetsOn.get(day.date) ?? []} plans={plansOn.get(day.date) ?? []} /> : null}
                 {dated.map((milestone) => (
                   <section className="path-milestone" key={milestone.id} aria-label="Private milestone">
                     <h3>{milestone.title}</h3>

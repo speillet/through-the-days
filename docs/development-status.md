@@ -1,5 +1,29 @@
 # Development status
 
+## Journal-led CBT clarification on November 30, 2026
+
+The person clarified that CBT should begin with analysis of selected Morning/Evening journal inputs on one or several dates, followed by corrigible thinking-cycle hypotheses, relevant exercises and continued practice. They confirmed analysis on request and flexible dated attempts with optional review (D-023–D-025). The existing blank worksheets and one-answer prompts are reusable foundations, but do not implement that journey.
+
+[add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) captures the proposed phase-3b extension, its source/consent/evidence contracts, practice ownership, engineering design and unchecked implementation tasks. This update changes planning and terminology only. It adds no delivered capability to main specs, sends no journal content to a provider, changes no installed build and does not close earlier native acceptance. The November 30 verification totals below describe the preceding CBT software, not this new proposal.
+
+## CBT review integration on November 30, 2026
+
+The `feat/manual-cbt` continuation implements the remaining Weekly Review and timeline projections. Both surfaces use the same permission-aware native evidence query, including linked parents outside the selected dates. Current worksheet states and explicit action-plan outcomes remain separate from entries, reported actions and canonical wins. Source changes hide stale generated material while preserving authored notes; delayed replies cannot revive removed excerpts. The timeline's CBT layer is initially off and source navigation preserves its context.
+
+Verification: 602 interface/state/guard tests, 148 WebKit/Chromium journeys, 285 Rust unit/integration cases, separate doc-test targets, strict Clippy and a signed debug bundle pass. Eight native synthetic launches now include weekly CBT evidence, timeline navigation, source exclusion and notes preservation on macOS 26.5.2 (25F84). The first concurrent cargo/bundle run encountered a doc-test dependency-artifact mismatch; the sequential doc-test rerun passes. All test journals are isolated; the installed release remains untouched. No new live AI evaluation was necessary because model and prompt versions were unchanged.
+
+The software portions of CBT tasks 2.2 and 2.3 are delivered. Manual native CBT acceptance (task 5.1) remains open, with a prepared fictional test window and [checklist](cbt-native-acceptance.md). The change stays active until those actual results are recorded. Provider/writing-correction work in the separate 3a change retains its own unfinished scope.
+
+## CBT continuation on November 29, 2026
+
+The current working copy is `through-the-days` on `feat/manual-cbt`, based on main `5e3fd8e`. PRs #105 and #106 were integrated before this work. The three obsolete neighbouring worktrees used for the merge/build were removed after preserving unpublished work; the November 25 directory table below is historical. The pre-update manual-CBT snapshot remains in stash `86e67bb5533a36d3fe45be43dcf665de54823fa3` and recovery artifacts under `.git/cleanup-20261129-build-*`.
+
+The development preview now includes offline thought records, activation/problem-solving plans, later explicit outcomes, correction history, restorable trash, protected schema-4 migration and encrypted recovery. A single opt-in internal reminder is consumed without an invented outcome when skipped. The OpenAI CBT adapter reuses the native provider boundary and separate Keychain storage; the exact small-model snapshot passed eight synthetic cases with `cbt-prompts-2`. The failed first run is preserved; 16 live calls total used only synthetic content. See [CBT development](cbt-development.md) for behaviour, credentials, evaluation and limits.
+
+Verification includes TypeScript, 596 component/state/guard tests, including the cancellation regression, Rust workspace tests and the later annotation/safety-backup cases, 144 WebKit/Chromium journeys (including four CBT journeys), strict Clippy, a signed debug bundle and seven synthetic native launches including CBT creation and recovery. Final commands and evidence are listed in the CBT OpenSpec tasks. No personal journal was used by these checks, and the installed release was not replaced by a development smoke launch.
+
+Weekly worksheet totals and CBT timeline projections remain unfinished; existing milestones' manual macOS acceptance remains open. The active CBT change is not archived. Earlier implementation statements below describe their historical audit date, not the current CBT/AI scope.
+
 ## Consolidation on November 25, 2026
 
 The validated corrections in PRs #28–31 and #33–43 are integrated into main. The local `fix/23-backup-folder-reads` branch is integrated with the restore error handling and interruption-safe staging. No milestone is archived by this Git cleanup; native manual acceptance remains open.

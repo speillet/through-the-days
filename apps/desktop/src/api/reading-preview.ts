@@ -1,3 +1,4 @@
+import type { CbtEvidence } from './cbt-types';
 // Synthetic browser-preview counterparts of the native reading queries. Production uses Rust.
 import type { Entry, ReadingReport, SearchRequest, ScoreMetric, WeeklyReview } from './types';
 import { pluralise } from '../domain/copy';
@@ -135,19 +136,22 @@ export function fnv1a(text: string): number {
   return hash;
 }
 
-export function previewFingerprint(entries: Entry[], from: string, to: string): string {
+export function previewFingerprint(entries: Entry[], from: string, to: string, cbt?: CbtEvidence): string {
   const text = JSON.stringify(
-    entries.filter((e) => e.date >= from && e.date <= to && e.includeInInsights),
+    [entries.filter((e) => e.date >= from && e.date <= to && e.includeInInsights), cbt ?? emptyCbt()],
   );
   return fnv1a(text).toString(16);
 }
 
-export function previewWeek(entries: Entry[], date: string, stored?: PreviewReview): WeeklyReview {
+const emptyCbt = (): CbtEvidence => ({ started: 0, completed: 0, worksheets: [], plans: [] });
+
+export function previewWeek(entries: Entry[], date: string, stored?: PreviewReview, cbt: CbtEvidence = emptyCbt()): WeeklyReview {
   const weekStart = isoWeekStart(date);
   const weekEnd = addDays(weekStart, 6);
   const stale =
-    stored?.fingerprint != null && stored.fingerprint !== previewFingerprint(entries, weekStart, weekEnd);
+    stored?.fingerprint != null && stored.fingerprint !== previewFingerprint(entries, weekStart, weekEnd, cbt);
   return {
+    cbt,
     weekStart,
     weekEnd,
     notes: stored?.notes ?? '',
@@ -158,6 +162,9 @@ export function previewWeek(entries: Entry[], date: string, stored?: PreviewRevi
   };
 }
 
-export function localSummary(report: ReadingReport): string {
-  return `${pluralise(report.recordedDays, 'recorded day')} out of 7, with ${pluralise(report.entries, 'saved entry', 'saved entries')}, ${pluralise(report.wins, 'approved small win')} and ${pluralise(report.actions, 'reported action')}. Saved drafts are included. Missing scores are left out; this is a description of recorded information, not a judgement of the week.`;
+export function localSummary(report: ReadingReport, cbt?: CbtEvidence): string {
+  const base = `${pluralise(report.recordedDays, 'recorded day')} out of 7, with ${pluralise(report.entries, 'saved entry', 'saved entries')}, ${pluralise(report.wins, 'approved small win')} and ${pluralise(report.actions, 'reported action')}. Saved drafts are included. Missing scores are left out; this is a description of recorded information, not a judgement of the week.`;
+  if (!cbt || (!cbt.started && !cbt.plans.length)) return base;
+  const count = (outcome: string | null) => cbt.plans.filter((plan) => plan.outcome === outcome).length;
+  return `${base} CBT records on chosen dates: ${pluralise(cbt.started, 'worksheet')} started, ${cbt.completed} completed; ${pluralise(cbt.plans.length, 'action plan')} (Done: ${count('done')}, Partly: ${count('partly')}, Not yet: ${count('notYet')}, No longer relevant: ${count('noLongerRelevant')}, Not reviewed: ${count(null)}). These are current recorded states, not a measure of improvement; plans do not add reported actions or wins.`;
 }

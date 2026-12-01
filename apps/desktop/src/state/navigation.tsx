@@ -16,12 +16,15 @@ import {
 } from 'react';
 
 export type View =
-  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path';
+  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path' | 'cbt';
 
 export type SettingsSection =
   'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'ai' | 'privacy' | 'erase';
 
 export interface NavigateOptions {
+  sessionId?: string;
+  planId?: string;
+  sourceEntryId?: string;
   /** With the settings view: scroll to and focus this section's heading. */
   section?: SettingsSection;
   date?: string;

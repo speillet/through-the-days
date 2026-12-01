@@ -11,6 +11,7 @@ import { usePreferences } from '../../state/preferences';
 import { EntryPreview, insightSources } from './shared';
 import { Coverage } from './Timeline';
 import { useReading, useReadingQuery } from './state';
+import { CbtSources } from './CbtSources';
 import { unsaved } from './notes';
 
 /** The Monday of a date's ISO week; a date the interface cannot read is kept for the journal to refuse. */
@@ -35,7 +36,7 @@ export function WeeklyView() {
   }, []);
   const selected = date ?? followed;
   const week = weekOf(selected);
-  const { visibility, preferences } = usePreferences();
+  const { visibility } = usePreferences();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Keyed on the week, so a new day in the same week keeps the review and its notes in place.
@@ -43,6 +44,7 @@ export function WeeklyView() {
     data,
     reload,
     error: readError,
+    refreshing,
   } = useReadingQuery(useCallback(() => api.weeklyReview(week), [api, week]));
   const entries = useReadingQuery(useCallback(() => api.listEntries(), [api]));
   useSyncExternalStore(notes.subscribe, notes.snapshot, notes.snapshot);
@@ -163,8 +165,17 @@ export function WeeklyView() {
               {pluralise(data.report.actions, 'reported action')}.
             </p>
           ) : null}
-          {/* Shown with or without scores: no exercise count exists to hide. */}
-          <p>CBT exercises are not available yet and are not counted.</p>
+          <section aria-label="CBT reflection" className="weekly-cbt">
+            <h2>CBT reflection</h2>
+            <p className="reading-meta">Worksheets and plans use their chosen dates and current saved status. A later review updates that date’s week. Only records included in insights, with available included sources, appear here.</p>
+            {refreshing ? <p role="status">Refreshing CBT sources…</p> : <>
+            {visibility.scores ? <p>{pluralise(data.cbt.started, 'worksheet')} started, {data.cbt.completed} completed · {pluralise(data.cbt.plans.length, 'action plan')}.</p> : null}
+            {data.cbt.worksheets.length || data.cbt.plans.length ? <>
+              <p className="reading-meta">Not yet and Not reviewed remain unknown. Plans keep their own outcomes.</p>
+              <CbtSources worksheets={data.cbt.worksheets} plans={data.cbt.plans} />
+            </> : <p>No CBT records dated in this week are included in insights.</p>}
+            </>}
+          </section>
           <section className="weekly-notes" aria-label="Your weekly reflection">
             <label className="reading-field">
               Your notes
@@ -212,19 +223,19 @@ export function WeeklyView() {
             ) : null}
           </section>
           {error ? <Notice tone="error">{error}</Notice> : null}
-          {preferences.gentle ? null : (
+          {!visibility.scores ? null : (
             <section className="weekly-summary" aria-label="Optional local summary">
               <h2>Local summary</h2>
               <p className="reading-meta">
                 Optional, deterministic text from the counts above. No model or network is used. Your notes
                 remain separate.
               </p>
-              {data.stale ? (
+              {!refreshing && data.stale ? (
                 <Notice tone="warning">
                   Sources changed. The old summary is hidden; recalculate to use current records.
                 </Notice>
               ) : null}
-              {data.summary ? <p>{data.summary}</p> : null}
+              {refreshing ? <p role="status">Checking summary sources…</p> : data.summary ? <p>{data.summary}</p> : null}
               <Button onClick={() => void summary()} busy={busy}>
                 Recalculate local summary
               </Button>
@@ -236,7 +247,7 @@ export function WeeklyView() {
               <Notice tone="error" actions={<Button onClick={entries.reload}>Retry loading sources</Button>}>
                 {entries.error}
               </Notice>
-            ) : entries.loading ? (
+            ) : entries.loading || entries.refreshing || refreshing ? (
               <p role="status">Opening week sources…</p>
             ) : sources.length ? (
               sources.map((entry) => (

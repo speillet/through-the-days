@@ -3,6 +3,7 @@
 // The renderer never sends filesystem paths or SQL; native commands own both.
 
 import type { JSONContent } from '@tiptap/core';
+export type { CbtActionPlan, CbtAnswer, CbtSession, CbtStatus, CbtPlanKind, CbtOutcome, CbtTrashItem, CbtPlanTrashItem } from './cbt-types';
 
 export type Slot = 'morning' | 'evening';
 export type Depth = 'quick' | 'daily' | 'deep';
@@ -92,6 +93,7 @@ export interface TrashItem {
 }
 
 export type ErrorCode =
+  | 'cbt'
   | 'storage'
   | 'conflict'
   | 'occupied'
@@ -273,6 +275,7 @@ export interface ReadingReport {
   days: DayObservations[];
 }
 export interface WeeklyReview {
+  cbt: import('./cbt-types').CbtEvidence;
   weekStart: string;
   weekEnd: string;
   notes: string;
@@ -290,7 +293,7 @@ export interface Milestone {
 }
 
 /** The only AI provider offered so far (D-018). */
-export type AiProvider = 'claude';
+export type AiProvider = 'claude' | 'openai';
 
 /**
  * The outcome of the last key check: 'notChecked' until a check finishes, then the provider

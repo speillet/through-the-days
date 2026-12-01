@@ -71,6 +71,7 @@ pub struct WeeklyReview {
     pub summary: Option<String>,
     pub stale: bool,
     pub report: ReadingReport,
+    pub cbt: crate::CbtEvidence,
 }
 
 /// The Monday and the Sunday of the ISO week of `date`. A week must also have its Sunday, so a
@@ -90,6 +91,7 @@ fn review_of(
     (start, end): (NaiveDate, NaiveDate),
     stored: StoredReview,
     report: ReadingReport,
+    cbt: crate::CbtEvidence,
     fingerprint: &str,
 ) -> WeeklyReview {
     let stale = stored
@@ -104,6 +106,7 @@ fn review_of(
         summary: if stale { None } else { stored.summary },
         stale,
         report,
+        cbt,
     }
 }
 
@@ -143,21 +146,25 @@ impl Journal {
     fn week_report(
         &self,
         (start, end): (NaiveDate, NaiveDate),
-    ) -> Result<(ReadingReport, String), Error> {
+    ) -> Result<(ReadingReport, crate::CbtEvidence, String), Error> {
         let (report, entries) = self.reading_report_and_entries(&SearchRequest {
             from: Some(start.to_string()),
             to: Some(end.to_string()),
             ..Default::default()
         })?;
-        let fingerprint = format!("{:x}", Sha256::digest(serde_json::to_vec(&entries)?));
-        Ok((report, fingerprint))
+        let cbt = self.cbt_evidence(&start.to_string(), &end.to_string())?;
+        let fingerprint = format!(
+            "{:x}",
+            Sha256::digest(serde_json::to_vec(&(&entries, &cbt))?)
+        );
+        Ok((report, cbt, fingerprint))
     }
 
     pub fn weekly_review(&self, date: &str) -> Result<WeeklyReview, Error> {
         let week = week_bounds(date)?;
         let stored = self.stored_review(&week.0.to_string())?;
-        let (report, fingerprint) = self.week_report(week)?;
-        Ok(review_of(week, stored, report, &fingerprint))
+        let (report, cbt, fingerprint) = self.week_report(week)?;
+        Ok(review_of(week, stored, report, cbt, &fingerprint))
     }
 
     /// Saves the authored notes of the week holding `date` when its notes revision is still
@@ -178,8 +185,8 @@ impl Journal {
         store_review(&transaction, &start, &stored)?;
         // Read the week before the commit: if the reply fails, the save is rolled back and the
         // caller's revision stays current for a retry.
-        let (report, fingerprint) = self.week_report(week)?;
-        let review = review_of(week, stored, report, &fingerprint);
+        let (report, cbt, fingerprint) = self.week_report(week)?;
+        let review = review_of(week, stored, report, cbt, &fingerprint);
         transaction.commit()?;
         Ok(review)
     }
@@ -195,7 +202,7 @@ impl Journal {
         let transaction = self.write_transaction()?;
         let mut stored = self.stored_review(&start)?;
         stored.revision = stored.revision.max(1);
-        let (report, fingerprint) = self.week_report(week)?;
+        let (report, cbt, fingerprint) = self.week_report(week)?;
         stored.summary = Some(format!(
             "{} recorded {} out of 7, with {} saved {}, {} approved small {} and {} reported {}. Saved drafts are included. Missing scores are left out; this is a description of recorded information, not a judgement of the week.",
             report.recorded_days,
@@ -207,9 +214,41 @@ impl Journal {
             report.actions,
             plural(report.actions, "action", "actions"),
         ));
+        if cbt.started > 0 || !cbt.plans.is_empty() {
+            let done = cbt
+                .plans
+                .iter()
+                .filter(|plan| plan.outcome == Some(crate::CbtOutcome::Done))
+                .count();
+            let partly = cbt
+                .plans
+                .iter()
+                .filter(|plan| plan.outcome == Some(crate::CbtOutcome::Partly))
+                .count();
+            let not_yet = cbt
+                .plans
+                .iter()
+                .filter(|plan| plan.outcome == Some(crate::CbtOutcome::NotYet))
+                .count();
+            let no_longer = cbt
+                .plans
+                .iter()
+                .filter(|plan| plan.outcome == Some(crate::CbtOutcome::NoLongerRelevant))
+                .count();
+            let unreviewed = cbt
+                .plans
+                .iter()
+                .filter(|plan| plan.outcome.is_none())
+                .count();
+            if let Some(summary) = &mut stored.summary {
+                summary.push_str(&format!(
+                " CBT records on chosen dates: {} {} started, {} completed; {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). These are current recorded states, not a measure of improvement; plans do not add reported actions or wins.",
+                cbt.started,plural(cbt.started,"worksheet","worksheets"),cbt.completed,cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
+            }
+        }
         stored.fingerprint = Some(fingerprint.clone());
         store_review(&transaction, &start, &stored)?;
-        let review = review_of(week, stored, report, &fingerprint);
+        let review = review_of(week, stored, report, cbt, &fingerprint);
         transaction.commit()?;
         Ok(review)
     }

@@ -15,7 +15,7 @@
 //! unencrypted live journal (D-004).
 
 use crate::{
-    ai::{Ai, AiStatus, CorrectionRequest, CorrectionsResult},
+    ai::{Ai, AiStatus, CbtRequest, CbtResult, CorrectionRequest, CorrectionsResult, OpenAi},
     appearance, diagnostics,
     error::CommandError,
     exit,
@@ -89,6 +89,251 @@ where
     blocking(app, operation, move |app, _| {
         let ai = app.try_state::<Ai>().ok_or_else(CommandError::not_ready)?;
         work(&ai)
+    })
+    .await
+}
+
+async fn with_openai<T, F>(
+    app: AppHandle,
+    operation: &'static str,
+    work: F,
+) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce(&Ai) -> Result<T, CommandError> + Send + 'static,
+{
+    blocking(app, operation, move |app, _| {
+        let state = app
+            .try_state::<OpenAi>()
+            .ok_or_else(CommandError::not_ready)?;
+        work(&state.0)
+    })
+    .await
+}
+#[tauri::command]
+pub async fn openai_status(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openai(app, "openai_status", |ai| Ok(ai.status())).await
+}
+#[tauri::command]
+pub async fn save_openai_key(app: AppHandle, key: String) -> Result<AiStatus, CommandError> {
+    let key = Zeroizing::new(key);
+    with_openai(app, "save_openai_key", move |ai| {
+        ai.save_key(key, Utc::now())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn check_openai_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openai(app, "check_openai_key", |ai| ai.check_key(Utc::now())).await
+}
+#[tauri::command]
+pub async fn remove_openai_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openai(app, "remove_openai_key", |ai| ai.remove_key()).await
+}
+#[tauri::command]
+pub async fn select_openai_model(app: AppHandle, model: String) -> Result<AiStatus, CommandError> {
+    with_openai(app, "select_openai_model", move |ai| {
+        ai.select_model(&model)
+    })
+    .await
+}
+#[tauri::command]
+pub async fn request_cbt_suggestions(
+    app: AppHandle,
+    request: CbtRequest,
+) -> Result<CbtResult, CommandError> {
+    with_openai(app, "request_cbt_suggestions", move |ai| {
+        ai.request_cbt(request, Utc::now())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn cancel_openai_request(app: AppHandle) -> Result<(), CommandError> {
+    with_openai(app, "cancel_openai_request", |ai| {
+        ai.cancel();
+        Ok(())
+    })
+    .await
+}
+
+use journal_core::{CbtActionPlan, CbtPlanTrashItem, CbtSession, CbtTrashItem};
+
+#[tauri::command]
+pub async fn cbt_evidence(
+    app: AppHandle,
+    from: String,
+    to: String,
+) -> Result<journal_core::CbtEvidence, CommandError> {
+    with_journal(app, "cbt_evidence", move |journal| {
+        journal.cbt_evidence(&from, &to)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_sessions(app: AppHandle) -> Result<Vec<CbtSession>, CommandError> {
+    with_journal(app, "cbt_sessions", move |journal| journal.cbt_sessions()).await
+}
+
+#[tauri::command]
+pub async fn cbt_session(app: AppHandle, id: String) -> Result<CbtSession, CommandError> {
+    with_journal(app, "cbt_session", move |journal| journal.cbt_session(&id)).await
+}
+
+#[tauri::command]
+pub async fn save_cbt_session(
+    app: AppHandle,
+    session: CbtSession,
+) -> Result<CbtSession, CommandError> {
+    with_journal(app, "save_cbt_session", move |journal| {
+        journal.save_cbt_session(session, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_session_history(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<CbtSession>, CommandError> {
+    with_journal(app, "cbt_session_history", move |journal| {
+        journal.cbt_session_history(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn trash_cbt_session(
+    app: AppHandle,
+    id: String,
+    revision: u32,
+) -> Result<(), CommandError> {
+    with_journal(app, "trash_cbt_session", move |journal| {
+        journal.trash_cbt_session(&id, revision, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_trash(app: AppHandle) -> Result<Vec<CbtTrashItem>, CommandError> {
+    with_journal(app, "cbt_trash", move |journal| journal.cbt_trash()).await
+}
+
+#[tauri::command]
+pub async fn restore_cbt_session(app: AppHandle, id: String) -> Result<CbtSession, CommandError> {
+    with_journal(app, "restore_cbt_session", move |journal| {
+        journal.restore_cbt_session(&id, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_cbt_session_permanently(
+    app: AppHandle,
+    id: String,
+) -> Result<(), CommandError> {
+    with_journal(app, "delete_cbt_session_permanently", move |journal| {
+        journal.permanently_delete_cbt_session(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_action_plans(app: AppHandle) -> Result<Vec<CbtActionPlan>, CommandError> {
+    with_journal(app, "cbt_action_plans", move |journal| {
+        journal.cbt_action_plans()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_action_plan(app: AppHandle, id: String) -> Result<CbtActionPlan, CommandError> {
+    with_journal(app, "cbt_action_plan", move |journal| {
+        journal.cbt_action_plan(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn save_cbt_action_plan(
+    app: AppHandle,
+    plan: CbtActionPlan,
+) -> Result<CbtActionPlan, CommandError> {
+    with_journal(app, "save_cbt_action_plan", move |journal| {
+        journal.save_cbt_action_plan(plan, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_action_plan_history(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<CbtActionPlan>, CommandError> {
+    with_journal(app, "cbt_action_plan_history", move |journal| {
+        journal.cbt_action_plan_history(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn trash_cbt_action_plan(
+    app: AppHandle,
+    id: String,
+    revision: u32,
+) -> Result<(), CommandError> {
+    with_journal(app, "trash_cbt_action_plan", move |journal| {
+        journal.trash_cbt_action_plan(&id, revision, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_plan_trash(app: AppHandle) -> Result<Vec<CbtPlanTrashItem>, CommandError> {
+    with_journal(app, "cbt_plan_trash", move |journal| {
+        journal.cbt_plan_trash()
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn restore_cbt_action_plan(
+    app: AppHandle,
+    id: String,
+) -> Result<CbtActionPlan, CommandError> {
+    with_journal(app, "restore_cbt_action_plan", move |journal| {
+        journal.restore_cbt_action_plan(&id, Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_cbt_action_plan_permanently(
+    app: AppHandle,
+    id: String,
+) -> Result<(), CommandError> {
+    with_journal(app, "delete_cbt_action_plan_permanently", move |journal| {
+        journal.permanently_delete_cbt_action_plan(&id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cbt_review_reminders(app: AppHandle) -> Result<Vec<CbtActionPlan>, CommandError> {
+    with_journal(app, "cbt_review_reminders", move |journal| {
+        journal.cbt_review_reminders(Utc::now().timestamp())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn dismiss_cbt_review_reminder(
+    app: AppHandle,
+    id: String,
+    revision: u32,
+) -> Result<CbtActionPlan, CommandError> {
+    with_journal(app, "dismiss_cbt_review_reminder", move |journal| {
+        journal.dismiss_cbt_review_reminder(&id, revision, Utc::now().timestamp())
     })
     .await
 }
@@ -415,8 +660,12 @@ pub async fn erase_app_data(
             Some(ai) if confirmation == ERASE_CONFIRMATION => ai.erase(),
             _ => Ok(()),
         };
+        let openai_erased = match app.try_state::<OpenAi>() {
+            Some(ai) if confirmation == ERASE_CONFIRMATION => ai.0.erase(),
+            _ => Ok(()),
+        };
         let status = erased?;
-        ai_erased.map(|()| status)
+        ai_erased.and(openai_erased).map(|()| status)
     })
     .await
 }

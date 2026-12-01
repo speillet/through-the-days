@@ -238,7 +238,7 @@ it('reviews three scored drafts on two dates as two days and keeps weekly notes 
   expect(screen.getByText('Mean 5/10, n=3').closest('dd')).toHaveTextContent('2 recorded days of 7');
   expect(screen.getByText('Mean 9/10, n=1').closest('dd')).toHaveTextContent('1 recorded day of 7');
   expect(screen.getByText(/1 approved small win and 1 reported action/)).toBeInTheDocument();
-  expect(screen.getByText(/CBT exercises are not available yet and are not counted/)).toBeInTheDocument();
+  expect(screen.getByText('No CBT records dated in this week are included in insights.')).toBeInTheDocument();
   await user.type(screen.getByRole('textbox', { name: 'Your notes' }), 'Synthetic weekly notes.');
   await user.click(screen.getByRole('button', { name: 'Save notes' }));
   await waitFor(async () =>
@@ -297,6 +297,7 @@ it('lists the sources of the week of 27 December 9999, which the journal ends on
   const week = ['9999-12-27', '9999-12-28', '9999-12-29', '9999-12-30', '9999-12-31'];
   const none = { observations: 0, recordedDays: 0, mean: null };
   const review = vi.fn(async (): Promise<WeeklyReview> => ({
+    cbt: { started: 0, completed: 0, worksheets: [], plans: [] },
     weekStart: '9999-12-27',
     weekEnd: '+10000-01-02',
     notes: '',

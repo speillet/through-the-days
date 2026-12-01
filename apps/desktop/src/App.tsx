@@ -23,6 +23,7 @@ import { PathView } from './features/reading/PathView';
 import { ReadingProvider, useReading } from './features/reading/state';
 import './features/reading/reading.css';
 import { TrashView } from './features/trash/TrashView';
+import { CbtView } from './features/cbt/CbtView';
 import { AiProvider } from './state/ai';
 import { BackupProvider } from './state/backup';
 import { TodayProvider } from './state/clock';
@@ -90,6 +91,8 @@ function Shell() {
         if (reason) showNotice(reason, 'warning');
         if (input.kind === 'entry') {
           navigate('today', { date: input.date, slot: input.slot });
+        } else if (input.kind === 'cbt') {
+          navigate('cbt', input.recordKind === 'session' ? { sessionId: input.id } : { planId: input.id });
         } else {
           setReadingDate(input.week);
           navigate('weekly');
@@ -137,7 +140,10 @@ function Shell() {
           <BackupBanner />
         </div>
         <ViewErrorBoundary resetKey={requestId} onError={leaveFocusMode}>
-          {view === 'today' ? (
+          {view === 'cbt' ? (
+            <CbtView key={requestId} initialSessionId={target?.sessionId} initialPlanId={target?.planId}
+              sourceEntryId={target?.sourceEntryId} initialDate={target?.date} />
+          ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />
           ) : view === 'trash' ? (
             <TrashView />

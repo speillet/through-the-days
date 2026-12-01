@@ -34,8 +34,8 @@ describe('shared copy', () => {
     ]);
   });
 
-  it('says plainly that Deep Reflection worksheets are not available yet', () => {
-    expect(DEPTH_OPTIONS.find((option) => option.id === 'deep')?.summary).toMatch(/not available yet/);
+  it('describes optional Deep Reflection worksheets', () => {
+    expect(DEPTH_OPTIONS.find((option) => option.id === 'deep')?.summary).toMatch(/optional CBT/i);
   });
 
   it('uses the contract save-state wording', () => {
@@ -46,7 +46,6 @@ describe('shared copy', () => {
     expect(UNAVAILABLE_VIEWS).toEqual([
       'Keywords & Tags',
       'Goals & Counters',
-      'CBT Exercises',
       'ChatGPT',
     ]);
   });

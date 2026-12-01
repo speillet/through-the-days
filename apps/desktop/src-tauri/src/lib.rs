@@ -35,6 +35,25 @@ pub fn run() {
         .manage(exit::ExitGate::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
+            commands::cbt_evidence,
+            commands::cbt_sessions,
+            commands::cbt_session,
+            commands::save_cbt_session,
+            commands::cbt_session_history,
+            commands::trash_cbt_session,
+            commands::cbt_trash,
+            commands::restore_cbt_session,
+            commands::delete_cbt_session_permanently,
+            commands::cbt_action_plans,
+            commands::cbt_action_plan,
+            commands::save_cbt_action_plan,
+            commands::cbt_action_plan_history,
+            commands::trash_cbt_action_plan,
+            commands::cbt_plan_trash,
+            commands::restore_cbt_action_plan,
+            commands::delete_cbt_action_plan_permanently,
+            commands::cbt_review_reminders,
+            commands::dismiss_cbt_review_reminder,
             commands::startup_status,
             commands::retry_startup,
             commands::today,
@@ -68,6 +87,13 @@ pub fn run() {
             commands::restore_backup,
             commands::migrate_journal,
             commands::erase_app_data,
+            commands::openai_status,
+            commands::save_openai_key,
+            commands::check_openai_key,
+            commands::remove_openai_key,
+            commands::select_openai_model,
+            commands::request_cbt_suggestions,
+            commands::cancel_openai_request,
             commands::ai_status,
             commands::save_ai_key,
             commands::check_ai_key,
@@ -113,6 +139,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn Error>> {
     app.manage(ai::Ai::for_platform(
         &data_dir,
         keychain::platform_store(keychain::CLAUDE_KEY),
+    ));
+    app.manage(ai::Ai::openai_for_platform(
+        &data_dir,
+        keychain::platform_store(keychain::OPENAI_KEY),
     ));
     app.manage(state::AppState::new(
         paths::DataPaths::new(data_dir),

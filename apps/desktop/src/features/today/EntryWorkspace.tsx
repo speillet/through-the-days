@@ -18,6 +18,8 @@ import { EMPTY_DOCUMENT, newDraft } from '../../domain/entry';
 import { useEntryAutosave, type AutosaveSnapshot } from '../../state/autosave';
 import { useFocusMode } from '../../state/focus';
 import { usePreferences } from '../../state/preferences';
+import { useNavigation } from '../../state/navigation';
+import { CbtReviewReminder } from '../cbt/CbtReviewReminder';
 import { CheckIn, QuickCheckIn } from '../checkin/CheckIn';
 import { WritingCorrections } from '../corrections/WritingCorrections';
 import { canEditExactly } from '../editor/content';
@@ -97,6 +99,7 @@ export function EntryWorkspace({
   onReload,
   ref,
 }: EntryWorkspaceProps) {
+  const { navigate } = useNavigation();
   const { preferences, visibility } = usePreferences();
   const { focusMode, setFocusMode } = useFocusMode();
   const pageTitleId = useId();
@@ -226,14 +229,14 @@ export function EntryWorkspace({
       ) : null}
       {!focusMode && depth === 'deep' ? (
         <Notice tone="info" politeness="off" className="deep-note">
-          Guided worksheets for Deep Reflection arrive with the CBT exercises milestone and are not available yet.
-          For now, Deep Reflection gives you the full check-in and free writing.
+          Deep Reflection includes the full check-in and free writing. You can open an optional CBT thought record after writing.
         </Notice>
       ) : null}
 
       <div className={classNames('workspace', (!showCheckIn || focusMode) && 'workspace--single')}>
         {showCheckIn ? (
           <div className="workspace__checkin" hidden={focusMode}>
+            <CbtReviewReminder enabled={!focusMode && !readOnly && date === today} />
             {depth === 'quick' ? (
               <QuickCheckIn values={values} readOnly={readOnly} onChange={update} />
             ) : (
@@ -294,6 +297,11 @@ export function EntryWorkspace({
               onMarkDraft={autosave.markDraft}
             />
             <div className="journal-page__tools">
+              {!focusMode && !readOnly ? <Button variant="quiet" size="small" onClick={() => void (async () => {
+                if (!(await flush())) return;
+                const saved = latest().entry;
+                navigate('cbt', { date, sourceEntryId: saved && saved.revision > 0 ? saved.id : undefined });
+              })()}>Explore with CBT</Button> : null}
               <Button
                 variant="quiet"
                 size="small"

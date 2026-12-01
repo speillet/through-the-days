@@ -6,6 +6,7 @@ import { toCommandError, useApi } from '../api/client';
 import type { CommandError, StartupStatus } from '../api/types';
 import type { NoticeTone } from '../components/Notice';
 import { discardAllSavers } from './autosave';
+import { discardCbtDrafts } from '../features/cbt/drafts';
 
 export interface StartupContextValue {
   /** Null until the first answer from the journal. */
@@ -58,6 +59,7 @@ export function StartupProvider({ children }: { children?: ReactNode }) {
     // Input that still could not be saved belongs to the replaced journal; never
     // let it reach the new one (for example after erasing app data).
     discardAllSavers();
+    discardCbtDrafts();
     setJournalKey((key) => key + 1);
     setNotice(message ?? null);
     setNoticeTone(tone);

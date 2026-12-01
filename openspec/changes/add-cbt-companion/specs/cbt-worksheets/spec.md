@@ -10,7 +10,7 @@ Sources: README_THROUGH_THE_DAYS.md §§18.1–18.4, 18.6–18.7, 20 case 18.
 
 ### Requirement: Offline thought record
 
-The system SHALL offer a seven-step manual thought record covering situation, emotions, automatic thought, supporting evidence, qualifying evidence, a balanced alternative, and feelings afterwards.
+The system SHALL offer D-013’s seven-step manual thought record: situation, emotions with optional intensity, automatic thought, supporting facts, qualifying facts, a believable balanced alternative, and feelings afterwards with an optional next step. All answers SHALL be optional, and first-party questions SHALL use the wording recorded in the design.
 
 #### Scenario: No model installed
 
@@ -22,6 +22,11 @@ The system SHALL offer a seven-step manual thought record covering situation, em
 - **WHEN** the person's final emotion intensity is unchanged
 - **THEN** the exercise does not mark this as failure.
 
+#### Scenario: Gentle thought record
+
+- **WHEN** the person uses a thought record in Gentle view
+- **THEN** the text questions remain available while optional numeric intensity controls and their numeric qualifiers are hidden without deleting saved values.
+
 ### Requirement: Resumable separate answers
 
 Worksheets SHALL save after each step, support Skip, Pause, and Back to Journal, and keep session answers separate from journal prose.
@@ -30,6 +35,35 @@ Worksheets SHALL save after each step, support Skip, Pause, and Back to Journal,
 
 - **WHEN** the person pauses or quits after a saved partial answer
 - **THEN** the same worksheet resumes with the saved answer and the journal text is unchanged.
+
+#### Scenario: Save failure before leaving a step
+
+- **WHEN** saving a changed answer fails before Skip, Pause, or Return to Journal
+- **THEN** the answer remains available for retry and the interface does not claim it was saved or silently discard it.
+
+### Requirement: Worksheet and plan lifecycle
+
+Worksheets and action plans SHALL use a 30-day restorable trash period and retain timestamped correction history until permanent deletion, as confirmed in D-014. Trashed records SHALL be excluded from active evidence. Deleting an exercise SHALL leave its source journal entry unchanged; independently retained encrypted backups SHALL keep their separate lifecycle.
+
+#### Scenario: Restore a worksheet
+
+- **WHEN** a person trashes a partially answered worksheet and restores it within 30 days
+- **THEN** its identity, answers and correction history remain available while its source journal entry is unchanged.
+
+#### Scenario: Expired exercise
+
+- **WHEN** a worksheet or plan has been in trash for 30 days
+- **THEN** it is no longer restorable and the next purge permanently removes it and its correction history from the live journal.
+
+#### Scenario: Correct an answer
+
+- **WHEN** a person changes a saved answer or reported outcome
+- **THEN** the current record advances its revision while history retains the earlier user-authored value and its original recording time.
+
+#### Scenario: Recover authored exercise records
+
+- **WHEN** a validated encrypted backup is restored into an isolated journal
+- **THEN** saved worksheets, plans, trash state and correction history are restored with their identities and original timestamps.
 
 ### Requirement: Feasible actions and outcomes
 
@@ -85,14 +119,14 @@ The system SHALL let a person explicitly create an optional behavioural experime
 
 ### Requirement: Bounded action review
 
-Experiment reminders SHALL be off by default, offer at most one optional review reminder per plan unless explicitly configured otherwise, and respect Gentle view and the person's ability to pause.
+Experiment reminders SHALL be off by default and offer at most one explicitly enabled internal reminder per plan at the first check-in after its chosen due time, as confirmed in D-015. Skip SHALL consume the reminder without recording an outcome or repeating the prompt. This milestone SHALL schedule no macOS notification and SHALL respect Gentle view and the person's ability to pause.
 
 #### Scenario: No reminder consent
 
 - **WHEN** the person creates a plan without enabling a review reminder
 - **THEN** no automatic review notification is scheduled.
 
-#### Scenario: Topic repeated without new evidence
+#### Scenario: Skip an enabled reminder
 
-- **WHEN** the person repeatedly revisits the same topic without new information
-- **THEN** the flow offers Pause this topic, Try one small action, or Return to writing without marking any action complete.
+- **WHEN** the person skips an enabled reminder at a check-in after its due time
+- **THEN** the app continues, no outcome is invented, and the same reminder is not offered again.

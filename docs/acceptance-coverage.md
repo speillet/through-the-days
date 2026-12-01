@@ -137,3 +137,25 @@ For case 8, the WebKit rerun reached the 30-second test deadline while scanning 
 All 24 individual audits passed on the PR. Another editor scenario recovered the full Morning text after switching slots, in revision 3. Its assertion expected revision 2. A deliberate pause reproduced this in WebKit. The scenario now checks that the same entry keeps all its text and its revision advances. [Browser run and assertion](https://github.com/speillet/through-the-days/actions/runs/45455001538/job/138661934764)
 
 Cases 8 and 12 now give each reading view, minimum-window view, manual dark appearance and recovery screen its own accessibility audit. Separate restoration tests still create the backup through the interface, exercise the warning about a failed safety backup and check the recovered entry. Playwright serves the compiled frontend. A cold WebKit load of Today made three local requests for the bundle, compared with 124 from the development server.
+
+## CBT development preview (29 November 2026)
+
+Manual worksheets, action plans and later reviews are covered by `crates/journal-core/tests/cbt.rs`, `apps/desktop/src/features/cbt/CbtView.test.tsx`, `apps/desktop/src/api/cbt-preview.test.ts`, `apps/desktop/e2e/cbt.spec.ts` and the two CBT native smoke launches. Native state tests verify safety backups for journals containing only CBT records or trash. `ai/cbt_tests.rs` covers the optional provider boundary and the ignored live synthetic evaluation; cases/verdicts are versioned in `ai-evaluations`. Automated scans and smoke checks leave physical-input, VoiceOver and real Keychain acceptance open. Weekly worksheet totals and CBT timeline projections are not delivered; their acceptance cases remain pending. See [CBT evidence and limits](cbt-development.md).
+
+## CBT review continuation (30 November 2026)
+
+Tasks 2.2/2.3 use public journal-core CBT projection/review tests, `ReadingCbt.test.tsx`, the extended `cbt.spec.ts` journeys and `native-smoke/cbt-reviews.js`. Evidence covers separate worksheet/action/win counts, neutral outcomes, parent-source eligibility outside the week, correction/deletion freshness, saved-source links, Gentle view and delayed/out-of-order query replies without losing notes or focus. The combined run passes 602 interface tests, 148 browser cases and 285 Rust unit/integration cases; the doc targets pass separately. Eight native launches pass with actual SQLite, including CBT summaries, timeline exclusion and notes preservation. Task 5.1's physical-input, VoiceOver, Keychain and OS-offline checks remain unexecuted pending the person's result; [the manual checklist](cbt-native-acceptance.md) records that limit.
+
+## Journal-led CBT acceptance plan (30 November 2026)
+
+These are **planned, unverified** scenarios from D-023–D-025 and [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/tasks.md). Existing one-answer AI results and worksheet tests do not establish this new journey. The broader original cases 8, 10, 12, 19–23, 26–29, 32–33 and 35–36 still apply.
+
+| Slice | Observable acceptance | Planned evidence seam |
+|---|---|---|
+| Selection and consent | Select one Morning entry or fields on several dates; exclude other fields; cancel or change a source after preview; no send or silent widening. | Public journal manifest tests, native payload inspection, interface/browser flow; tasks 1.1–1.2. |
+| Evidence and uncertainty | Two slots on one date cannot establish cross-date recurrence; unrelated or supported concerns produce no forced pattern; qualifying quotes are considered and unknown cycle elements remain unknown. | Native structural/semantic fixtures and new versioned synthetic live cases; tasks 3.1, 5.1. |
+| Approve an exercise | Correct/reject a hypothesis, inspect source-linked reasons, choose one delivered exercise and preview retained material; declining creates nothing and retries create no duplicates. | Real SQLite atomic-operation tests and native/interface/browser journey; tasks 2.1, 3.2. |
+| Later practice | A later attempt has a separate date, prediction and observation; Not yet and unreviewed remain neutral; pause/reopen and offline continuation work without a key. | Public persistence tests, browser journeys and isolated native smoke; tasks 2.1–2.3, 5.2. |
+| Revoked or changed source | Edits, exclusions, trash and deletion hide affected AI material/current/history/cached excerpts; delayed replies cannot revive them and authored notes retain their text/focus. | Core lineage and deferred native/UI tests; task 4.1. |
+| Recovery and counting | Paths-only/trash-only journals receive safety backup; invalid links fail restore safely; linked exercises count once and never fabricate actions/wins. | Schema-1–4 recovery fixtures, native restore and existing projection tests; tasks 2.2, 4.2. |
+| Native delivery | New selection/consent/path journey works with physical keys, VoiceOver, actual Keychain and networking disabled for later practice. | Actual recorded manual results after the signed synthetic native check; task 5.3. |

@@ -31,6 +31,12 @@ pub const CLAUDE_KEY: Item = Item {
     account: "claude-api-key",
 };
 
+/// OpenAI key, separate from Claude and from the backup passphrase.
+pub const OPENAI_KEY: Item = Item {
+    service: AI_SERVICE,
+    account: "openai-api-key",
+};
+
 #[cfg(not(debug_assertions))]
 const BACKUP_SERVICE: &str = "com.throughthedays.app.backup";
 #[cfg(debug_assertions)]

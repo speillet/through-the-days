@@ -597,6 +597,10 @@ An optionally pinned counter can show a **small, unobtrusive badge** on a calend
 
 Help transform a painful recurring thought into **a structured observation, a plausible alternative perspective and a realistic action**. Do not diagnose, prescribe therapy, act as a substitute clinician, or judge the user. CBT worksheets **must function without internet or any model**.
 
+**Journal-led clarification (30 November 2026, D-023–D-025):** the intended AI entry point starts with the person's saved Morning/Evening writing or explicitly chosen inputs across several days. On request, analyse those inputs for possible thinking cycles, show dated supporting and qualifying passages, and let the person correct or reject the interpretation before choosing an exercise. A possible connection between situation, thought, feeling, response and consequence is a hypothesis; missing parts remain unknown, and a single day is not established recurrence.
+
+Accepted targets lead to a **flexible CBT practice path**: separate dated worksheets or small-action attempts, observations and lessons over time, with optional next review, pause and further attempts. A later trial never overwrites an earlier prediction or outcome. This journal-analysis/path flow is **planned** in [add-journal-led-cbt-practice](openspec/changes/add-journal-led-cbt-practice/proposal.md); the existing manual worksheets and one-answer AI prototype do not yet implement it.
+
 ### 18.2. Three exercise flows
 
 **A. Seven-step thought record** (informed by the NHS thought record approach):
@@ -636,13 +640,13 @@ Through the Days: Would you like to explore that thought or note one helpful ste
 [ Thought Record ] [ One Small Step ] [ No, Return to Journal ]
 
 Thought Record:
-1. What specific situation brought up that feeling?
-2. What thought crossed your mind?
-3. What observable facts support it?
-4. What facts might offer another perspective?
-5. What more balanced wording feels believable to you?
-6. How do you feel after putting it into words?
-7. What small step would feel manageable, if any?
+1. What happened, and when and where?
+2. What emotions did you notice, and how strong were they (0–10)?
+3. What thought went through your mind?
+4. What observable facts support that thought?
+5. What facts or exceptions might offer another perspective?
+6. What balanced thought feels believable to you?
+7. How do you feel now, and is there a small step you would like to try?
 
 [ Save Thought Record ] [ Keep Only My Answers ] [ Exit ]
 ```
@@ -652,7 +656,7 @@ Thought Record:
 - **No-AI mode (always available):** all guided CBT worksheets run locally and manually.
 - **Providers with the person's own key (D-018):** Claude first, then OpenAI, then OpenRouter, each with a tested model chosen in Settings (default Claude Opus 5.5 for Claude). The key stays in macOS Keychain. There is no local model. Do not promise clinical reliability comparable to a human professional.
 - **Consent before each send:** the provider and model are named, with a preview showing exactly which excerpts and fields will leave the device. Never transmit the whole diary by default.
-- **Minimal context:** active entry and current exercise answers. Prior entries are included only if explicitly selected.
+- **Minimal context:** existing one-answer CBT help sends only the current answer and stage. The planned journal-analysis surface (D-023–D-024) can send the current saved writing and additional individually selected writing/reflection fields, including their previewed dates/slots, after fresh consent. It receives no unselected history, scores or other fields. This exception does not expand writing corrections or other assistants.
 - **Structured output:** validate a JSON object such as `question`, `step`, `optional_reframe`, `suggested_action`, `warnings`, `source_excerpt_ids` with a strict schema. Reject unexpected properties and escape rendered text. Retain model output only if the user chooses.
 - **Prompt versioning:** enforce English output, the shared compassionate and non-sycophantic stance, clear separation of facts/hypotheses, no diagnosis, permission to stop, and **no encouragement of rumination loops**. Before enabling a model/prompt version, run synthetic cases for evidence-based correction, blind agreement, unjustified contradiction, uncertainty, and self-correction on every affected assistant surface; JSON validity alone is insufficient.
 - **Robustness:** reasonable timeouts, cancellation, network failure handling, manual fallback, cost/context budgets and logging restricted to non-sensitive metadata.
@@ -757,7 +761,7 @@ JSON round trips preserve the selected core records, IDs, timestamps, provenance
 
 The [integration assessment](docs/appendix-integration.md) maps all INT-01–INT-10 ideas and TEST-01–TEST-22 cases to their canonical owners. Existing check-in, timeline, counters, consent, manual CBT and metrics were enriched rather than copied into competing features or tables. The original [appendix](appendix.md) remains a historical proposal, including alternatives not adopted.
 
-The eight [OpenSpec changes](docs/specification-workflow.md) separate the core journal, reading/review views, manual CBT and optional AI, exploration, later source-backed insights, the extended CBT library, ChatGPT analysis, and distribution/portability. Milestone 1's tasks carry their verification evidence; later changes keep unchecked tasks, and document validation alone is not evidence of an implemented application.
+The [OpenSpec changes](docs/specification-workflow.md) separate the core journal, reading/review views, manual CBT and optional AI, planned journal-led CBT practice, exploration, later source-backed insights, the extended CBT library, ChatGPT analysis, and distribution/portability. Milestone 1's tasks carry their verification evidence; later changes keep unchecked tasks, and document validation alone is not evidence of an implemented application.
 
 ## Functional and methodological references
 

@@ -115,3 +115,22 @@ The system SHALL keep only technical request metadata outside the journal on thi
 
 - **WHEN** the person backs up the journal and later erases app data
 - **THEN** the backup contains no request records and app data erasure removes the local records.
+
+### Requirement: Surface-specific OpenAI connection
+
+The system SHALL offer a separate OpenAI Keychain connection and tested model choice for CBT prompt selection, using the existing native request boundary, cancellation and device-local metadata policy. Passing CBT cases SHALL not enable OpenAI writing corrections or another provider. The small default snapshot SHALL be offered only when available to the key and evaluated for the current CBT prompt version.
+
+#### Scenario: Connect OpenAI for CBT
+
+- **WHEN** the person saves an OpenAI key and the evaluated small snapshot is available to it
+- **THEN** Settings selects that snapshot for CBT while writing corrections keep their own provider and evaluation gates.
+
+#### Scenario: Remove one provider
+
+- **WHEN** the person removes an OpenAI key
+- **THEN** that connection is disabled, its key leaves Keychain and the separate Claude connection is unchanged.
+
+#### Scenario: CBT request metadata
+
+- **WHEN** a CBT request completes, fails, is refused or is cancelled
+- **THEN** device-local metadata names its surface, provider, model, prompt version, times and outcome without retaining its answer or response; journal backups contain no request records.

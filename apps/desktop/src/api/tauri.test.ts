@@ -1,6 +1,7 @@
 import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { newThoughtRecord, newActionPlan } from '../domain/cbt';
 import { newDraft } from '../domain/entry';
 import { DEFAULT_PREFERENCES } from '../domain/preferences';
 import type { JournalApi } from './client';
@@ -24,6 +25,8 @@ describe('native journal commands', () => {
     const calls = recordCalls();
     const api = createTauriApi();
     const entry = newDraft('2026-11-22', 'morning', 'Europe/Paris');
+    const session = newThoughtRecord('2026-11-22');
+    const plan = newActionPlan('2026-11-22', 'activation', 'Europe/Paris');
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
       ['startupStatus', () => api.startupStatus(), 'startup_status', {}],
       ['retryStartup', () => api.retryStartup(), 'retry_startup', {}],
@@ -90,6 +93,32 @@ describe('native journal commands', () => {
         { passphrase: null, remember: true },
       ],
       ['eraseAppData', () => api.eraseAppData('ERASE'), 'erase_app_data', { confirmation: 'ERASE' }],
+      ['cbtEvidence', () => api.cbtEvidence('2026-11-16', '2026-11-22'), 'cbt_evidence', { from: '2026-11-16', to: '2026-11-22' }],
+      ['cbtSessions', () => api.cbtSessions(), 'cbt_sessions', {}],
+      ['cbtSession', () => api.cbtSession(entry.id), 'cbt_session', { id: entry.id }],
+      ['saveCbtSession', () => api.saveCbtSession(session), 'save_cbt_session', { session }],
+      ['cbtSessionHistory', () => api.cbtSessionHistory(entry.id), 'cbt_session_history', { id: entry.id }],
+      ['trashCbtSession', () => api.trashCbtSession(entry.id, 2), 'trash_cbt_session', { id: entry.id, revision: 2 }],
+      ['cbtTrash', () => api.cbtTrash(), 'cbt_trash', {}],
+      ['restoreCbtSession', () => api.restoreCbtSession(entry.id), 'restore_cbt_session', { id: entry.id }],
+      ['deleteCbtSessionPermanently', () => api.deleteCbtSessionPermanently(entry.id), 'delete_cbt_session_permanently', { id: entry.id }],
+      ['cbtActionPlans', () => api.cbtActionPlans(), 'cbt_action_plans', {}],
+      ['cbtActionPlan', () => api.cbtActionPlan(entry.id), 'cbt_action_plan', { id: entry.id }],
+      ['saveCbtActionPlan', () => api.saveCbtActionPlan(plan), 'save_cbt_action_plan', { plan }],
+      ['cbtActionPlanHistory', () => api.cbtActionPlanHistory(entry.id), 'cbt_action_plan_history', { id: entry.id }],
+      ['trashCbtActionPlan', () => api.trashCbtActionPlan(entry.id, 2), 'trash_cbt_action_plan', { id: entry.id, revision: 2 }],
+      ['cbtPlanTrash', () => api.cbtPlanTrash(), 'cbt_plan_trash', {}],
+      ['restoreCbtActionPlan', () => api.restoreCbtActionPlan(entry.id), 'restore_cbt_action_plan', { id: entry.id }],
+      ['deleteCbtActionPlanPermanently', () => api.deleteCbtActionPlanPermanently(entry.id), 'delete_cbt_action_plan_permanently', { id: entry.id }],
+      ['cbtReviewReminders', () => api.cbtReviewReminders(), 'cbt_review_reminders', {}],
+      ['dismissCbtReviewReminder', () => api.dismissCbtReviewReminder(entry.id, 2), 'dismiss_cbt_review_reminder', { id: entry.id, revision: 2 }],
+      ['openaiStatus', () => api.openaiStatus(), 'openai_status', {}],
+      ['saveOpenaiKey', () => api.saveOpenaiKey('synthetic-test-key'), 'save_openai_key', { key: 'synthetic-test-key' }],
+      ['checkOpenaiKey', () => api.checkOpenaiKey(), 'check_openai_key', {}],
+      ['removeOpenaiKey', () => api.removeOpenaiKey(), 'remove_openai_key', {}],
+      ['selectOpenaiModel', () => api.selectOpenaiModel('synthetic-tested-model'), 'select_openai_model', { model: 'synthetic-tested-model' }],
+      ['requestCbtSuggestions', () => api.requestCbtSuggestions({ model: 'synthetic-tested-model', step: 2, text: 'Synthetic thought.' }), 'request_cbt_suggestions', { request: { model: 'synthetic-tested-model', step: 2, text: 'Synthetic thought.' } }],
+      ['cancelOpenaiRequest', () => api.cancelOpenaiRequest(), 'cancel_openai_request', {}],
       ['aiStatus', () => api.aiStatus(), 'ai_status', {}],
       ['saveAiKey', () => api.saveAiKey('synthetic-test-key-0001'), 'save_ai_key', { key: 'synthetic-test-key-0001' }],
       ['checkAiKey', () => api.checkAiKey(), 'check_ai_key', {}],

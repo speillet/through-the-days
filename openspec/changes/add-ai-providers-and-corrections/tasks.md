@@ -35,3 +35,5 @@ Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections o
 
 - Archive once this scope and its verification evidence are delivered; CBT suggestions remain in add-cbt-companion.
 - Keep each provider and model behind its evaluation gate; a changed prompt or model version is evaluated again before it is enabled.
+
+OpenAI CBT continuation (29 November 2026): the shared connection, Keychain/model gating and request boundary now serve bounded CBT prompt selection; live evidence is recorded under add-cbt-companion. OpenAI writing corrections remain unfinished, so their provider/surface tasks stay unchecked. See docs/cbt-development.md.

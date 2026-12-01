@@ -1,6 +1,6 @@
 # Development roadmap
 
-Milestones 1–2 have code in the development branch, with passing automated checks and incomplete acceptance work. Neither change is archived. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
+Milestones 1–2 and the CBT companion have code in the development branch, with passing automated checks and incomplete native acceptance work. Their changes remain active; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
 
 Original section numbering is retained for source references.
 
@@ -41,16 +41,29 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 
 ### Phase 3 — Deterministic CBT, then optional AI
 
-- [ ] Seven-step **thought record** available without AI and saved after each step.
-- [ ] Extend behavioural activation/action plans into optional experiments: prediction, feasible step, optional single review reminder, observed outcome and lesson. No AI is necessary.
+- [x] Seven-step **thought record** available without AI and saved after each step.
+- [x] Extend behavioural activation/action plans into optional experiments: prediction, feasible step, optional single review reminder, observed outcome and lesson. No AI is necessary.
 - [ ] Optional AI through providers the person connects with their own API key, kept in Keychain: Claude first, then OpenAI, then OpenRouter, each with a tested model chosen in Settings (D-018). No local model.
 - [ ] Requested spelling, grammar and punctuation corrections in Today's writing, Weekly Review notes and worksheet answers; the person accepts or rejects each correction (D-019).
-- [ ] CBT suggestions through the same providers: versioned prompts, schema-validated JSON, guardrails against diagnosis and reassurance loops.
-- [ ] Every request only with **per-request consent** and an exact preview of what is transmitted.
-- [ ] Test with synthetic material, including high-distress and repetitive-rumination scenarios.
-- [ ] Validate **English CBT questions and English LLM responses**; corrected text keeps its own language.
+- [x] CBT suggestions through the same providers: versioned prompts, schema-validated JSON, guardrails against diagnosis and reassurance loops.
+- [x] Every request only with **per-request consent** and an exact preview of what is transmitted.
+- [x] Test with synthetic material, including high-distress and repetitive-rumination scenarios.
+- [x] Validate **English CBT questions and English LLM responses**; corrected text keeps its own language.
+
+The CBT companion includes Weekly Review counts/outcomes and its optional timeline layer. Its remaining native manual acceptance is tracked in task 5.1. The separate provider/corrections change 3a still retains OpenRouter and correction-surface work; completed CBT work does not close those tasks.
 
 **Acceptance:** Worksheets and writing work offline without a provider; the LLM never rewrites journal entries or changes scores automatically, and a correction changes text only when the person accepts it.
+
+### Phase 3b — Journal-led CBT and flexible practice (planned)
+
+The 30 November clarification (D-023–D-025) makes this the next CBT development scope. Existing one-answer suggestions do not already implement it.
+
+- [ ] Analyse the current saved Morning/Evening writing or individually selected journal inputs over several days, on request and with exact per-send consent.
+- [ ] Present at most two tentative thinking-cycle hypotheses with verified dated quotes, counterexamples and missing information, then let the person correct or reject them and choose a relevant delivered exercise.
+- [ ] Save an explicitly approved practice path linking separate dated worksheets/small-action attempts, optional review, observations and lessons; retain prior attempts rather than overwriting them.
+- [ ] Deliver offline continuation, source-deletion freshness, protected recovery and a separately evaluated small-model analysis gate.
+
+**Acceptance:** A fictional journal selection leads to a corrigible hypothesis and accepted exercise; another dated attempt preserves the first outcome and reopens offline. No background scan, fabricated recurrence, prescribed duration or automatically inferred success occurs. See [the proposal and unchecked tasks](../openspec/changes/add-journal-led-cbt-practice/proposal.md). This scope is independent of P2 statistical patterns and does not discharge earlier native acceptance.
 
 ### Phase 4 — Tags, keywords and goal counters
 
@@ -98,6 +111,7 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 | 2 | [add-journal-reading](../openspec/changes/add-journal-reading/proposal.md) (implemented; acceptance open) | Phase 2: calendar, book, timeline, local search, Weekly Review and The Path So Far |
 | 3 | [add-cbt-companion](../openspec/changes/add-cbt-companion/proposal.md) | Phase 3: manual worksheets and experiments, then CBT suggestions through 3a's providers; extended templates are P2 |
 | 3a | [add-ai-providers-and-corrections](../openspec/changes/add-ai-providers-and-corrections/proposal.md) | Phase 3: providers with the person's own key, the shared llm-assistance policy and writing corrections; can ship before CBT suggestions |
+| 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (planned) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; next CBT development scope |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
 | 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |

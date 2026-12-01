@@ -30,7 +30,7 @@ function useReadingState() {
   const [filters, setFilters] = useState<SearchRequest>({ text: '' });
   const [range, setRange] = useState(30);
   const [pathCustomRange, setPathCustomRange] = useState<{ from: string; to: string } | null>(null);
-  const [layers, setLayers] = useState({ scores: true, wins: true, milestones: true });
+  const [layers, setLayers] = useState({ scores: true, wins: true, milestones: true, cbt: false });
   const bookPositions = useRef(new Map<string, number>());
   return {
     date,
@@ -81,6 +81,7 @@ export function useReadingSelection(request?: SearchRequest | null): SearchReque
 export function useReadingQuery<T>(read: () => Promise<T>) {
   const [result, setResult] = useState<{
     read: () => Promise<T>;
+    generation: number;
     data: T | null;
     error: string | null;
   } | null>(null);
@@ -90,10 +91,10 @@ export function useReadingQuery<T>(read: () => Promise<T>) {
     let current = true;
     void read().then(
       (data) => {
-        if (current) setResult({ read, data, error: null });
+        if (current) setResult({ read, generation, data, error: null });
       },
       (error) => {
-        if (current) setResult({ read, data: null, error: toCommandError(error).message });
+        if (current) setResult({ read, generation, data: null, error: toCommandError(error).message });
       },
     );
     return () => {
@@ -111,5 +112,5 @@ export function useReadingQuery<T>(read: () => Promise<T>) {
   const settled = result?.read === read ? result : null;
   const data = settled?.data ?? null;
   const error = settled?.error ?? null;
-  return { data, error, reload, loading: data === null && error === null };
+  return { data, error, reload, refreshing: settled !== null && settled.generation !== generation, loading: data === null && error === null };
 }
