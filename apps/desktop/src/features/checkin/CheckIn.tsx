@@ -1,4 +1,4 @@
-// The optional guided check-in beside the journal page. Each stage offers Back,
+// The optional guided check-in below the journal page. Each stage offers Back,
 // Skip and Continue; "Write directly" is always there, and the step list lets
 // the person revisit any stage. Moving between stages records nothing. A
 // read-only entry keeps its answers visible but disabled.
@@ -136,7 +136,7 @@ export function CheckIn({ slot, values, showScores, readOnly = false, onChange, 
   );
 }
 
-/** Quick Check-in: only mood and energy beside the page. */
+/** Quick Check-in: only mood and energy below the page. */
 export function QuickCheckIn({
   values,
   readOnly = false,

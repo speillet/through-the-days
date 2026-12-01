@@ -10,8 +10,8 @@ import './emotion-wheel.css';
 // Positions and silhouettes stay attached to the same words between visits.
 const places = [
   [262, 60, 30], [156, 116, 30], [270, 122, 31],
-  [100, 178, 26], [220, 178, 32], [67, 238, 28],
-  [168, 241, 30], [273, 241, 28], [191, 294, 39],
+  [100, 178, 29], [220, 178, 32], [67, 238, 28],
+  [176, 241, 30], [273, 241, 28], [191, 294, 39],
 ] as const;
 
 export function EmotionWheel({
@@ -59,7 +59,7 @@ export function EmotionWheel({
                     style={{
                       '--bubble-x': `${(right ? 320 - x : x) / 3.2}%`,
                       '--bubble-y': `${(lower ? 320 - y : y) / 3.2}%`,
-                      '--bubble-width': `${item.id === 'discouraged' ? 31 : width}%`,
+                      '--bubble-width': `${item.id === 'discouraged' ? 34 : width}%`,
                     } as CSSProperties}
                     onMouseEnter={() => onHover(item)}
                     onMouseLeave={() => onHover(null)}

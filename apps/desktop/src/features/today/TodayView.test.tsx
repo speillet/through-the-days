@@ -672,17 +672,22 @@ describe('Today: editor', () => {
     expect(screen.getByRole('button', { name: 'Focus mode' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('reaches the editor from the keyboard and with Write directly', async () => {
+  it('puts writing before check-in in document and keyboard order while keeping Write directly', async () => {
     const user = userEvent.setup();
     const { api } = createJournal();
     await renderToday(api);
-    await user.click(screen.getByRole('button', { name: 'Write directly' }));
-    expect(journalEditor()).toHaveFocus();
 
-    screen.getByRole('button', { name: 'Continue' }).focus();
+    within(screen.getByRole('group', { name: 'Writing depth' })).getByRole('radio', { checked: true }).focus();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
     await user.tab();
+    expect(journalEditor()).toHaveFocus();
+
+    const writing = screen.getByRole('region', { name: 'Morning journal' });
+    const checkIn = screen.getByRole('region', { name: 'Check-in' });
+    expect(writing.compareDocumentPosition(checkIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await user.click(screen.getByRole('button', { name: 'Write directly' }));
     expect(journalEditor()).toHaveFocus();
   });
 });

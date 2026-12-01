@@ -1,5 +1,15 @@
 # Development status
 
+## Writing first and smaller emotion cloud on December 2, 2026
+
+D-028 places the writing area above the optional check-in in both layout and document/keyboard order. The workspace now stacks writing then reflection for every writing depth and Gentle view; the former sidebar/sticky and feeling-only positioning rules are removed. Compact scores and all 36 original geometric emotion choices remain available below writing. The cloud maximum is 35rem (560px at normal text size), reduced from 44rem (704px), with the original 13px normal word text and natural quadrant reflow when circular placement would be cramped. No journal identity, autosave, independent-answer, schema or AI behavior changes.
+
+The 610-case interface suite and all 158 compiled WebKit/Chromium cases pass, followed by 24/24 focused writing/small-window cases after the final geometry correction. The updated public Today keyboard case fails before the DOM reorder and passes afterward. Browser assertions cover document and visual writing-before-check-in order at normal/narrow widths, Quick Check-in, Daily Journal, Deep Reflection, Gentle view and 150% text.
+
+Actual normal-size rendering measures the cloud at 560px against about 702px in the baseline capture, retaining 13px word text. All 36 centre-point selections pass without selected word wrapping; the smallest wide target is 78×42px. At 720×560, dark appearance and 150% text, all 36 choices remain reachable, writing ends above the check-in, no horizontal overflow occurs and targets measure at least 132×78px. Forced-colour/reduced-motion inspection keeps selected Discouraged on one readable line. Both latest debug/release builds and strict codesign verification pass, as do all ten isolated native smoke launches using disposable development journals.
+
+The verified D-028 check-in requirements and writing-first Purpose are synced to main specs. The D-027 figures below remain historical measurements of the preceding larger cloud; the measurements above verify the smaller layout separately. Original physical-key, VoiceOver and hardware-offline milestone acceptance remains open. No change is archived by this follow-up.
+
 ## Compact scores and emotion cloud on December 1, 2026
 
 D-027 refines the earlier dial presentation: mood and energy use compact numbered strips, while all 36 original emotion words appear directly in four labelled quadrants as distinct, stable geometric bubbles. The shapes have family-coloured fills at rest, stronger fill/halo on hover or keyboard focus and persistent non-colour selection markers. Descriptions, another-emotion text, independent scores and Gentle view are retained. The feeling stage gains space for the cloud; other stages and Quick Check-in keep their compact layout. No schema, API, completion rule or AI behavior changes.

@@ -1,9 +1,9 @@
-/* The optional check-in panel beside the journal page. */
+/* The optional check-in panel below the journal page. */
 
 /* The feeling stage opens enough space for every word, without an extra dialog. */
 .checkin:has(.emotion-picker) { container: feeling-panel / inline-size; }
-@container feeling-panel (min-width: 56rem) {
-  .checkin__fields:has(> .emotion-picker) { display: grid; grid-template-columns: minmax(18rem, 0.6fr) minmax(36rem, 1.8fr); gap: var(--space-6); }
+@container feeling-panel (min-width: 55rem) {
+  .checkin__fields:has(> .emotion-picker) { display: grid; grid-template-columns: minmax(18rem, 1fr) 35rem; gap: var(--space-6); }
   .checkin__fields > .emotion-picker:only-child { grid-column: 1 / -1; }
 }
 

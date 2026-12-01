@@ -8,8 +8,8 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 
 ## What you can do now
 
-- **Write your way.** Keep a Morning or Evening entry for any date. Choose a quick check-in, the daily journal, or go straight to writing. One entry is enough.
-- **Name how you feel.** Use compact 0–10 mood and energy strips and a four-quadrant cloud of 36 coloured geometric emotion bubbles. Pride and perceived progress from 1 to 10 remain optional.
+- **Write your way.** Keep a Morning or Evening entry for any date. Writing comes first, with optional check-in answers below it. Choose a quick check-in or the daily journal; one entry is enough.
+- **Name how you feel.** Below your writing, use compact 0–10 mood and energy strips and a smaller four-quadrant cloud of 36 coloured geometric emotion bubbles. Pride and perceived progress from 1 to 10 remain optional.
 - **Notice what you did.** Note activities, small wins, what helped, what you learned, a difficulty, and a next small step. Every question is optional.
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
@@ -20,8 +20,8 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 ## How to use it
 
 1. Open **Today**, then choose Morning or Evening. Use the date controls if you are writing about another day, for example just after midnight.
-2. Answer any parts of the check-in you find useful, skip them, or choose **Write directly**.
-3. Write freely. Autosave keeps your draft; press ⌘S to save straight away. Mood, energy, and some writing are needed only if you mark an entry complete.
+2. Write freely in the area above the check-in. Autosave keeps your draft; press ⌘S to save straight away. Mood, energy, and some writing are needed only if you mark an entry complete.
+3. Use any check-in questions below your writing that you find useful, or skip them. **Write directly** returns focus to your writing.
 4. Before relying on the app, open **Settings → Backups**, choose a backup folder, and set a backup passphrase. Keep the passphrase somewhere safe: backups cannot be restored without it.
 5. Use **Calendar** or **My Journal** to find an entry, then open it in **Book View**. Long entries scroll within their page. **Weekly Review** keeps your notes separate from optional local summaries.
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
