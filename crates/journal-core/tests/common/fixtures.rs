@@ -12,6 +12,15 @@ pub const V1_SCHEMA: &str = "
     CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
     PRAGMA user_version=1;";
 
+/// Frozen reading-build schema, before manual CBT records existed.
+pub const V3_SCHEMA: &str = "
+    CREATE TABLE journal_entries(id TEXT PRIMARY KEY,entry_date TEXT NOT NULL,slot TEXT NOT NULL CHECK(slot IN ('morning','evening')),revision INTEGER NOT NULL CHECK(revision>0),payload TEXT NOT NULL CHECK(json_valid(payload)),trashed_at INTEGER NULL);
+    CREATE UNIQUE INDEX active_slot ON journal_entries(entry_date,slot) WHERE trashed_at IS NULL;
+    CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+    CREATE TABLE weekly_reviews(week_start TEXT PRIMARY KEY,payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE timeline_milestones(id TEXT PRIMARY KEY,payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=3;";
+
 /// Inserts one version-1 entry; bind the entry identifier and its stored payload.
 pub const V1_INSERT_ENTRY: &str =
     "INSERT INTO journal_entries VALUES(?1,'2026-11-22','morning',1,?2)";

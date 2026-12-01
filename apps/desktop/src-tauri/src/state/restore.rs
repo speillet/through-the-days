@@ -256,7 +256,8 @@ impl Core {
         let journal = self.journal()?;
         Ok(!journal.list()?.is_empty()
             || !journal.trash_items()?.is_empty()
-            || journal.holds_reading_records()?)
+            || journal.holds_reading_records()?
+            || journal.holds_cbt_records()?)
     }
 
     fn publish_safety_backup(&mut self, now: DateTime<Utc>) -> Result<(), CommandError> {

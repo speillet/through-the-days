@@ -4,6 +4,9 @@
 //! commits a complete entry aggregate or nothing, and reports an [`Error`] whose English message
 //! contains no journal text. Encrypted backups follow `docs/backup-format.md`.
 
+mod action_plans;
+mod cbt;
+mod cbt_evidence;
 mod emotions;
 mod error;
 mod fsutil;
@@ -17,6 +20,9 @@ mod reviews;
 mod schema;
 mod store;
 
+pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
+pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
+pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource};
 pub use emotions::{Emotion, EmotionFamily, EmotionVocabulary, emotion_vocabulary};
 pub use error::Error;
 pub use model::{Action, Depth, Entry, Reflection, Slot, Win, document_text};

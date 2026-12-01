@@ -50,7 +50,7 @@ The image is a consistent copy of the live database:
 2. `VACUUM` rebuilds the in-memory copy without free pages. The copy's temporary storage is in memory too (`temp_store=MEMORY`), so the rebuild never spills to a temporary file.
 3. The copy is serialised, and bytes 18 and 19 of its header (the file-format versions) are set to 1. The live journal uses WAL mode (value 2); SQLite [documents this change](https://www.sqlite.org/c3ref/deserialize.html) so that an image can be deserialised. Restoring into the live journal sets WAL mode again.
 
-The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This reading build writes version 3 and can read versions 1, 2 and 3. The age envelope and backup format version remain unchanged.
+The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This CBT development build writes version 4 and can read versions 1, 2, 3 and 4. The age envelope and backup format version remain unchanged.
 
 The plaintext exists only in memory. Every SQLite connection that holds decrypted content (the snapshot, the staged copy of a backup and its rebuilt copy) is an in-memory database whose temporary storage is also in memory (`temp_store=MEMORY`). `VACUUM`, integrity checks and upgrades therefore never spill decrypted pages to temporary files, whatever the journal's size. Snapshots, verification and restore never write decrypted data to disk; a restore writes only into the live journal.
 
@@ -124,7 +124,7 @@ A backup is validated when it is created and again before it is restored:
 - decryption with the passphrase, which authenticates every chunk;
 - the magic and format version 1;
 - an SQLite header and `PRAGMA integrity_check` returning `ok` (page structure, indexes, unique and check constraints);
-- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`, plus `weekly_reviews` and `timeline_milestones` in schema 3 and SQLite's internal indexes. Triggers, views and unrelated tables are refused;
+- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`, plus `weekly_reviews` and `timeline_milestones` from schema 3, and `cbt_sessions`, `cbt_session_history`, `cbt_action_plans`, `cbt_plan_history` from schema 4, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
 - a supported schema version; an older one is upgraded first (see [Schema versions](#schema-versions));
 - every entry passes the validation used when saving it (date, slot, score ranges, emotion identifiers, actions, small wins and document structure), its columns match its content, its revision is at least 1, and a completed entry still meets the completion rule. The document may contain only the editor's node and mark types (links are not among them), no empty text nodes, and at most 32 levels of nesting, counting the document itself as the first;
 - at most one active entry for each date and slot;
@@ -138,7 +138,7 @@ The schema objects are checked by name only, because their definitions are not t
 
 ## Schema versions
 
-A restore accepts schema versions 1, 2 and 3. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated as version 3. A backup with a newer or unknown version is refused, and the journal is unchanged.
+A restore accepts schema versions 1, 2, 3 and 4. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated as version 4. A backup with a newer or unknown version is refused, and the journal is unchanged.
 
 The upgrade from version 1 to version 2:
 
@@ -342,3 +342,5 @@ Two checks are manual:
 
 - **exFAT drive.** Create and mount a scratch exFAT image (`hdiutil create -size 64m -fs ExFAT -volname TTDCHECK check.dmg`, then `hdiutil attach -nobrowse -mountpoint <empty folder> check.dmg`), check a folder on it, make two backups there, list them and restore one into a fresh journal, then detach the image with `hdiutil detach <folder>`. On macOS 26 the exclusive rename fails there with `ENOTSUP`, and the fallback publishes the backups.
 - **Power loss.** No test cuts power. The full-flush settings are checked by the unit tests above.
+
+Schema 4 adds separate authored CBT worksheets and action plans with revision history and 30-day trash. Restoration validates current payloads and contiguous canonical histories, preserving original timestamps and explicitly retained AI annotations. A protected pre-migration backup is required for a live schema-3 journal before this upgrade. Provider credentials, settings and technical request records stay outside journal images.

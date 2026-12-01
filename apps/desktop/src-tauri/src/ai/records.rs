@@ -20,6 +20,7 @@ pub enum Surface {
     KeyCheck,
     /// Corrections of Today's writing.
     TodayWriting,
+    CbtSuggestions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

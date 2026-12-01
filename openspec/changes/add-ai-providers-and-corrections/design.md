@@ -38,6 +38,10 @@ Status: the Claude connection is implemented and tested with synthetic providers
 
 **Limits.** Each request carries one field and the preview shows its length (D-020). The app sets no spending cap; a request whose size in bytes, an upper bound of its tokens, exceeds the context the model listing gave is refused before sending, with an English message.
 
+### OpenAI CBT connection (29 November 2026)
+
+The shared native connection/cancellation boundary now also serves CBT prompt selection through a distinct OpenAI state, fixed HTTPS host `api.openai.com`, Keychain account `openai-api-key` and device-local `ai-openai-settings.json` / `ai-openai-requests.jsonl`. The Claude files and correction contract are unchanged. Model checks use GET `/v1/models`; CBT uses Responses with `store: false`. The exact snapshot `gpt-5.4-mini-2026-03-17` is offered only after current CBT cases pass, separately from correction evaluation. See add-cbt-companion's design and docs/cbt-development.md for bounded output, two recorded live runs, consent, support and retention. OpenAI corrections and OpenRouter are not delivered by this slice.
+
 ### Verification interfaces
 
 Run every surface with no key, with an invalid key, offline, and with recorded responses for success, refusal, timeout, cancellation, invalid JSON, extra fields, mismatched offsets and overlapping corrections; verify the text never changes without an accepted correction. Check that backups, exports, logs and request records hold no key and no private payload. Relevant acceptance cases are mapped in docs/acceptance-coverage.md.

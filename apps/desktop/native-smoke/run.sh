@@ -43,6 +43,9 @@ launch "relaunch and recover" recover.js
 launch "relaunch with French system language" recover.js -AppleLanguages "(fr-FR)" -AppleLocale fr_FR
 launch "native reading and authored records" reading.js
 launch "relaunch and recover authored reading records" reading-recover.js
+launch "native CBT worksheet and action plan" cbt.js
+launch "relaunch and recover CBT records" cbt.js
+launch "native CBT weekly review and timeline" cbt-reviews.js
 
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"

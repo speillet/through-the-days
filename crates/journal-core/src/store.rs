@@ -11,7 +11,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use std::{ffi::OsString, fs, io, path::Path, time::Duration};
 
 /// Trashed entries stay restorable for 30 days of 24 hours from their deletion.
-const TRASH_RETENTION_SECONDS: i64 = 30 * 86_400;
+pub(crate) const TRASH_RETENTION_SECONDS: i64 = 30 * 86_400;
 /// How long a journal operation waits for another connection's lock before failing.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(3);
 
@@ -272,11 +272,21 @@ impl Journal {
     /// Removes trashed entries whose 30-day retention ended at or before `now`. Their text leaves
     /// the journal files as with [`Journal::permanently_delete`].
     pub fn purge_expired(&self, now: i64) -> Result<(), Error> {
-        let purged = self.connection.execute(
+        let transaction = self.write_transaction()?;
+        let purged = transaction.execute(
             "DELETE FROM journal_entries WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
             [now.saturating_sub(TRASH_RETENTION_SECONDS)],
         )?;
-        if purged > 0 {
+        let exercises = transaction.execute(
+            "DELETE FROM cbt_sessions WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
+            [now.saturating_sub(TRASH_RETENTION_SECONDS)],
+        )?;
+        let plans = transaction.execute(
+            "DELETE FROM cbt_action_plans WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
+            [now.saturating_sub(TRASH_RETENTION_SECONDS)],
+        )?;
+        transaction.commit()?;
+        if purged + exercises + plans > 0 {
             self.checkpoint();
         }
         Ok(())

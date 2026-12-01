@@ -23,7 +23,10 @@ describe('no network access from the interface', () => {
       for (const segment of withoutComments(read(path))) {
         const found =
           segment.text.match(NETWORK_APIS)?.[0] ??
-          segment.text.match(REMOTE_URL)?.[0] ??
+          // The verified 3114 support link is navigation, never an asset or request.
+          (displayPath(path) === 'src/features/cbt/Support.tsx'
+            ? segment.text.replace('https://3114.fr/?oai_link_source=model_response_hotline', '').match(REMOTE_URL)?.[0]
+            : segment.text.match(REMOTE_URL)?.[0]) ??
           segment.text.match(NETWORK_PLUGINS)?.[0];
         if (found) problems.push(`${displayPath(path)}:${segment.line} uses “${found}”`);
       }

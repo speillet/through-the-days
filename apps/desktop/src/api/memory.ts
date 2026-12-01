@@ -18,7 +18,7 @@
 
 import { canComplete, isBlank, newId } from '../domain/entry';
 import { isEmotionId } from '../domain/emotions';
-import { isIsoDate, isoWeekStart, isValidTimeZone, todayIn } from '../domain/dates';
+import { addDays, isIsoDate, isoWeekStart, isValidTimeZone, todayIn } from '../domain/dates';
 import { DEFAULT_PREFERENCES, isTextScale, SCORE_METRICS, THEME_OPTIONS, TIMELINE_RANGES } from '../domain/preferences';
 import { BACKUPS_KEPT, PASSPHRASE_MIN_LENGTH } from '../domain/backup';
 import { DEPTH_OPTIONS } from '../domain/copy';
@@ -40,6 +40,7 @@ import type {
   TrashItem,
 } from './types';
 import { MEMORY_STORAGE_KEY } from './memory-key';
+import { createCbtPreview, previewCbtEvidence, purgeCbt, type CbtSnapshot } from './cbt-preview';
 import {
   PREVIEW_AI_STORAGE_KEY,
   PREVIEW_TESTED_MODELS,
@@ -67,6 +68,7 @@ const MAX_REVISION = 4_294_967_295; // u32::MAX in journal-core
 
 /** English messages, identical to journal-core's and the native shell's for the codes they define. */
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = Object.freeze({
+  cbt: 'The exercise could not be saved. Check its answers and try again.',
   storage: 'The journal could not be saved. Check available disk space and try again.',
   conflict: 'This entry has changed. Reopen it before saving to avoid overwriting another revision.',
   occupied: 'This date and slot already contain an entry. Choose a free slot.',
@@ -147,7 +149,7 @@ interface StoredEntry {
   trashedAt: number | null;
 }
 
-interface JournalSnapshot {
+interface JournalSnapshot extends CbtSnapshot {
   entries: StoredEntry[];
   preferences: Preferences;
   weeklyReviews?: Record<string, import('./reading-preview').PreviewReview>;
@@ -274,6 +276,10 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     preferences: { ...DEFAULT_PREFERENCES, ...value.preferences } as Preferences,
     weeklyReviews: (value.weeklyReviews ?? {}) as JournalSnapshot['weeklyReviews'],
     milestones: (value.milestones ?? []) as JournalSnapshot['milestones'],
+    cbtSessions: (value.cbtSessions ?? []) as JournalSnapshot['cbtSessions'],
+    cbtPlans: (value.cbtPlans ?? []) as JournalSnapshot['cbtPlans'],
+    cbtSessionHistory: (value.cbtSessionHistory ?? {}) as JournalSnapshot['cbtSessionHistory'],
+    cbtPlanHistory: (value.cbtPlanHistory ?? {}) as JournalSnapshot['cbtPlanHistory'],
   };
 }
 
@@ -711,7 +717,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     const entries = entriesOf(state);
     const kept = entries.filter((item) => item.trashedAt === null || item.trashedAt > cutoff);
     state.journal.entries = kept;
-    return kept.length !== entries.length;
+    return purgeCbt(state.journal, nowUnix()) || kept.length !== entries.length;
   }
 
   function findActive(state: PersistedState, id: string): StoredEntry | undefined {
@@ -745,6 +751,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     return (
       (state.journal.milestones ?? []).length > 0 ||
       Object.values(state.journal.weeklyReviews ?? {}).some((review) => review.notes !== '')
+      || (state.journal.cbtSessions ?? []).length > 0 || (state.journal.cbtPlans ?? []).length > 0
     );
   }
 
@@ -755,6 +762,14 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
   }
 
   return {
+    ...createCbtPreview((work, write = false) => {
+      requireReady();
+      const loaded = load();
+      entriesOf(loaded.state);
+      const result = work(loaded.state.journal);
+      if (write) commit(loaded);
+      return result;
+    }, nowUnix, () => activeEntries(load().state)),
     async startupStatus() {
       return { ...startup };
     },
@@ -800,7 +815,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     async readingReport(request) { return previewReport(activeEntries(load().state), request); },
     async weeklyReview(date) {
       const state = load().state;
-      return previewWeek(activeEntries(state), date, state.journal.weeklyReviews?.[isoWeekStart(date)]);
+      return previewWeek(activeEntries(state), date, state.journal.weeklyReviews?.[isoWeekStart(date)], previewCbtEvidence(state.journal, activeEntries(state), isoWeekStart(date), addDays(isoWeekStart(date), 6)));
     },
     async saveWeeklyNotes(date, notes, revision) {
       const loaded = load(); const entries = activeEntries(loaded.state); const week = isoWeekStart(date);
@@ -809,7 +824,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       if (revision !== current.revision) throw failure('conflict');
       records[week] = {...current,notes,revision:revision+1};
       // As in journal-core, the reply is built before the commit: a failure writes nothing.
-      const review = previewWeek(entries,date,records[week]);
+      const review = previewWeek(entries,date,records[week], previewCbtEvidence(loaded.state.journal,entries,week,addDays(week,6)));
       commit(loaded);
       return review;
     },
@@ -819,9 +834,9 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       const loaded = load(); const entries = activeEntries(loaded.state); const week = isoWeekStart(date);
       const records = loaded.state.journal.weeklyReviews ??= {};
       const current = records[week] ?? {weekStart:week,notes:'',revision:0,summary:null,fingerprint:null};
-      const view = previewWeek(entries,date,current);
-      records[week] = {...current,revision:Math.max(current.revision,1),summary:localSummary(view.report),fingerprint:previewFingerprint(entries,view.weekStart,view.weekEnd)};
-      const review = previewWeek(entries,date,records[week]);
+      const view = previewWeek(entries,date,current,previewCbtEvidence(loaded.state.journal,entries,week,addDays(week,6)));
+      records[week] = {...current,revision:Math.max(current.revision,1),summary:localSummary(view.report,view.cbt),fingerprint:previewFingerprint(entries,view.weekStart,view.weekEnd,view.cbt)};
+      const review = previewWeek(entries,date,records[week], previewCbtEvidence(loaded.state.journal,entries,week,addDays(week,6)));
       commit(loaded);
       return review;
     },
@@ -1103,6 +1118,14 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       startup = startupStatusOf('ready');
       return { ...startup };
     },
+
+    async openaiStatus() { return {provider: 'openai',keySaved:false,check:'notChecked',models:[],selectedModel:null,modelUnavailable:false,ready:false}; },
+    async saveOpenaiKey() { throw failure('aiKeychain'); },
+    async checkOpenaiKey() { throw failure('aiNoKey'); },
+    async removeOpenaiKey() { return this.openaiStatus(); },
+    async selectOpenaiModel() { throw failure('aiModel'); },
+    async requestCbtSuggestions() { throw failure('aiNotReady'); },
+    async cancelOpenaiRequest() {},
 
     async aiStatus() {
       return aiStatusOf(loadAi(), testedModels);

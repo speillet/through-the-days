@@ -132,7 +132,7 @@ describe('AI assistance settings', () => {
     await user.click(screen.getByRole('button', { name: 'Remove key' }));
     expect(
       await screen.findByText(
-        'The key was removed from macOS Keychain. AI assistance is off; your journal is unchanged.',
+        'The key was removed from macOS Keychain. Claude assistance is off; your journal is unchanged.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('No key saved')).toBeInTheDocument();

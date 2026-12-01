@@ -95,13 +95,13 @@ fn missing_or_empty_files_open_as_a_fresh_current_journal() {
     let journal = Journal::open(&missing).unwrap();
     assert!(journal.list().unwrap().is_empty());
     drop(journal);
-    assert_eq!(schema_version(&missing), Ok(Some(3)));
+    assert_eq!(schema_version(&missing), Ok(Some(4)));
 
     let empty = directory.path().join("empty.sqlite");
     fs::write(&empty, b"").unwrap();
     assert_eq!(schema_version(&empty), Ok(None));
     Journal::open(&empty).unwrap();
-    assert_eq!(schema_version(&empty), Ok(Some(3)));
+    assert_eq!(schema_version(&empty), Ok(Some(4)));
 
     let folder = directory.path().join("unused-backups");
     let fresh = directory.path().join("fresh.sqlite");

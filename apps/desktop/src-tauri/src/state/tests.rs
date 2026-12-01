@@ -2271,7 +2271,7 @@ fn restore_publishes_a_safety_backup_first_and_brings_back_the_backed_up_journal
 /// or a milestone, gets a safety backup before a restore replaces it, so what was written since
 /// the last backup stays recoverable.
 #[test]
-fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
+fn authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore() {
     fn write_notes(journal: &Journal) {
         journal
             .save_weekly_notes("2026-11-16", "Synthetic notes for the week.", 0)
@@ -2285,13 +2285,58 @@ fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
             ))
             .unwrap();
     }
+    fn add_worksheet(journal: &Journal) {
+        journal
+            .save_cbt_session(
+                journal_core::CbtSession::thought_record("2026-11-22", None),
+                noon().timestamp(),
+            )
+            .unwrap();
+    }
+    fn add_plan(journal: &Journal) {
+        journal
+            .save_cbt_action_plan(
+                journal_core::CbtActionPlan::new(
+                    "2026-11-22",
+                    journal_core::CbtPlanKind::Activation,
+                    None,
+                ),
+                noon().timestamp(),
+            )
+            .unwrap();
+    }
+    fn add_trashed_worksheet(journal: &Journal) {
+        add_worksheet(journal);
+        let worksheet = journal.cbt_sessions().unwrap().remove(0);
+        journal
+            .trash_cbt_session(&worksheet.id, worksheet.revision, noon().timestamp())
+            .unwrap();
+    }
+    fn add_trashed_plan(journal: &Journal) {
+        add_plan(journal);
+        let plan = journal.cbt_action_plans().unwrap().remove(0);
+        journal
+            .trash_cbt_action_plan(&plan.id, plan.revision, noon().timestamp())
+            .unwrap();
+    }
     let written = |journal: &Journal| {
         (
             journal.weekly_review("2026-11-16").unwrap().notes,
             journal.milestones().unwrap(),
+            journal.cbt_sessions().unwrap(),
+            journal.cbt_action_plans().unwrap(),
+            journal.cbt_trash().unwrap(),
+            journal.cbt_plan_trash().unwrap(),
         )
     };
-    for write in [write_notes as fn(&Journal), add_milestone] {
+    for write in [
+        write_notes as fn(&Journal),
+        add_milestone,
+        add_worksheet,
+        add_plan,
+        add_trashed_worksheet,
+        add_trashed_plan,
+    ] {
         let fixture = Fixture::new();
         let app = ready_with_backups(&fixture);
         app.backup_now(noon).unwrap();
@@ -2324,7 +2369,7 @@ fn weekly_notes_or_a_milestone_alone_get_a_safety_backup_before_a_restore() {
         );
         assert_eq!(
             written(app.lock().journal().unwrap()),
-            (String::new(), vec![])
+            (String::new(), vec![], vec![], vec![], vec![], vec![])
         );
 
         // The safety backup, listed first, holds the notes or the milestone the restore replaced.

@@ -99,17 +99,17 @@ describe('Settings', () => {
     );
   });
 
-  it('says that Deep Reflection worksheets are not available yet', async () => {
+  it('describes optional Deep Reflection worksheets', async () => {
     await renderSettings();
     expect(within(section('Writing')).getByRole('radio', { name: /Deep Reflection/ })).toHaveAccessibleName(
-      /Guided worksheets are not available yet/,
+      /Optional CBT worksheets are available after writing/,
     );
   });
 
   it('describes Deep Reflection as the full check-in and free writing', async () => {
     await renderSettings();
     expect(within(section('Writing')).getByRole('radio', { name: /Deep Reflection/ })).toHaveAccessibleName(
-      /The full check-in and free writing for now\. Guided worksheets are not available yet\./,
+      /The full check-in and free writing for now\. Optional CBT worksheets are available after writing\./,
     );
   });
 

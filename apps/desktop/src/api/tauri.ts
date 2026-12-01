@@ -1,3 +1,5 @@
+import type { CbtResult, CbtEvidence } from "./cbt-types";
+import type { CbtSession, CbtTrashItem, CbtActionPlan, CbtPlanTrashItem } from './cbt-types';
 // Native implementation of JournalApi. Argument objects use the camelCase names
 // Tauri maps onto the Rust command parameters; the renderer never sends paths.
 
@@ -49,6 +51,25 @@ async function call<T>(command: string, args?: Record<string, unknown>, fallback
 
 export function createTauriApi(): JournalApi {
   return {
+    cbtEvidence: (from, to) => call<CbtEvidence>('cbt_evidence', { from, to }),
+    cbtSessions: () => call<CbtSession[]>('cbt_sessions'),
+    cbtSession: (id) => call<CbtSession>('cbt_session', { id }),
+    saveCbtSession: (session) => call<CbtSession>('save_cbt_session', { session }),
+    cbtSessionHistory: (id) => call<CbtSession[]>('cbt_session_history', { id }),
+    trashCbtSession: async (id, revision) => { await call<null>('trash_cbt_session', { id, revision }); },
+    cbtTrash: () => call<CbtTrashItem[]>('cbt_trash'),
+    restoreCbtSession: (id) => call<CbtSession>('restore_cbt_session', { id }),
+    deleteCbtSessionPermanently: async (id) => { await call<null>('delete_cbt_session_permanently', { id }); },
+    cbtActionPlans: () => call<CbtActionPlan[]>('cbt_action_plans'),
+    cbtActionPlan: (id) => call<CbtActionPlan>('cbt_action_plan', { id }),
+    saveCbtActionPlan: (plan) => call<CbtActionPlan>('save_cbt_action_plan', { plan }),
+    cbtActionPlanHistory: (id) => call<CbtActionPlan[]>('cbt_action_plan_history', { id }),
+    trashCbtActionPlan: async (id, revision) => { await call<null>('trash_cbt_action_plan', { id, revision }); },
+    cbtPlanTrash: () => call<CbtPlanTrashItem[]>('cbt_plan_trash'),
+    restoreCbtActionPlan: (id) => call<CbtActionPlan>('restore_cbt_action_plan', { id }),
+    deleteCbtActionPlanPermanently: async (id) => { await call<null>('delete_cbt_action_plan_permanently', { id }); },
+    cbtReviewReminders: () => call<CbtActionPlan[]>('cbt_review_reminders'),
+    dismissCbtReviewReminder: (id, revision) => call<CbtActionPlan>('dismiss_cbt_review_reminder', { id, revision }),
     startupStatus: () => call<StartupStatus>('startup_status'),
     retryStartup: () => call<StartupStatus>('retry_startup'),
     today: () => call<string>('today'),
@@ -96,6 +117,13 @@ export function createTauriApi(): JournalApi {
     migrateJournal: (passphrase, remember) =>
       call<StartupStatus>('migrate_journal', { passphrase, remember }),
     eraseAppData: (confirmation) => call<StartupStatus>('erase_app_data', { confirmation }),
+    openaiStatus: () => call<AiStatus>('openai_status'),
+    saveOpenaiKey: (key) => call<AiStatus>('save_openai_key', { key }),
+    checkOpenaiKey: () => call<AiStatus>('check_openai_key'),
+    removeOpenaiKey: () => call<AiStatus>('remove_openai_key'),
+    selectOpenaiModel: (model) => call<AiStatus>('select_openai_model', { model }),
+    requestCbtSuggestions: (request) => call<CbtResult>('request_cbt_suggestions', { request }),
+    cancelOpenaiRequest: async () => { await call<null>('cancel_openai_request'); },
     aiStatus: () => call<AiStatus>('ai_status'),
     saveAiKey: (key) => call<AiStatus>('save_ai_key', { key }),
     checkAiKey: () => call<AiStatus>('check_ai_key'),

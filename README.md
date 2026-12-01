@@ -4,7 +4,7 @@
 
 A personal journal for macOS, designed to help you remember your days, notice your efforts, and reflect at your own pace. Your writing stays at the centre; check-ins, scores, and guided exercises are optional.
 
-> **Status: development preview.** The offline journal and reading views are implemented in the development branch. Automated checks pass; native acceptance and milestone closure are still in progress. There is no signed release yet, so you build the app yourself (see [Build and run](#build-and-run)). See the [verified development status](docs/development-status.md) for the current branch and remaining work.
+> **Status: development preview.** The offline journal, reading views and CBT development preview are implemented. Automated checks pass; native acceptance and milestone closure are still in progress. There is no notarised release yet, so you build the app yourself (see [Build and run](#build-and-run)). See the [verified development status](docs/development-status.md) for the current branch and remaining work.
 
 ## What you can do now
 
@@ -14,6 +14,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
+- **Reflect and return later.** Use a seven-step CBT thought record, pause and resume, or plan a small action and record what happened later. Optional OpenAI reflection prompts need a preview and consent for each answer.
 - **Recover from mistakes.** Deleted entries stay in Trash for 30 days. Encrypted backups run daily while the app is open, into a folder you choose, and can be restored on another Mac with your backup passphrase.
 
 ## How to use it
@@ -29,16 +30,15 @@ The interface is in **English**. Your journal can be written in **any language**
 
 ## Coming later
 
-- **Reflect with care:** manual cognitive behavioural therapy (CBT) worksheets and small experiments. Optional AI assistance should be kind, question unsupported conclusions, and acknowledge its own mistakes.
 - **Explore:** tags, keyword trends, independent goals, and optional private ChatGPT analytics.
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
 ## Privacy and AI
 
-The app works locally and offline. It never uploads your journal and has no account. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. See the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
+The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the answer you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. See the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
 
-AI and ChatGPT imports are not part of this version. When they arrive, they will be optional, and every remote AI request will show what will be sent and ask for consent. CBT features are self-reflection tools, not a replacement for professional care.
+Optional OpenAI reflection is available for one CBT answer at a time, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Suggestions remain separate from your answers and are temporary unless you explicitly save one. Weekly Review separates worksheets and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT layer. ChatGPT imports remain pending. CBT features are self-reflection tools, not a replacement for professional care. See the [CBT preview and its limits](docs/cbt-development.md).
 
 ## Build and run
 

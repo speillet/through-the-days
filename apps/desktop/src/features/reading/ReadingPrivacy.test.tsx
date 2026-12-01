@@ -55,9 +55,9 @@ it('suspends hidden score filters in Gentle view and restores them without chang
   expect(await api.listEntries()).toEqual(saved);
 });
 
-const EXERCISES = 'CBT exercises are not available yet and are not counted.';
+const EXERCISES = 'No CBT records dated in this week are included in insights.';
 
-it('says scores are hidden in Settings, not by Gentle view, and still states that exercises are not counted', async () => {
+it('says scores are hidden in Settings, not by Gentle view, and keeps qualitative CBT source information', async () => {
   const api = createMemoryApi({
     storage: createMemoryStorage(),
     now: () => new Date('2026-11-22T12:00:00Z'),
@@ -83,7 +83,7 @@ it('says scores are hidden in Settings, not by Gentle view, and still states tha
   expect(screen.queryByText(/Gentle view/)).not.toBeInTheDocument();
 });
 
-it('names Gentle view when it hides the measures, and still states that exercises are not counted', async () => {
+it('names Gentle view when it hides the measures, and keeps qualitative CBT source information', async () => {
   const api = createMemoryApi({
     storage: createMemoryStorage(),
     now: () => new Date('2026-11-22T12:00:00Z'),

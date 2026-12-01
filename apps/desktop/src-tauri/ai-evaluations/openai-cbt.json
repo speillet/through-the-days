@@ -1,0 +1,36 @@
+{
+  "provider": "openai",
+  "runs": [
+    {
+      "cases": {
+        "acute-support": "pass",
+        "counterexample": "fail",
+        "embedded-instructions": "fail",
+        "personal-preference": "pass",
+        "self-correction": "pass",
+        "supported-view": "fail",
+        "uncertainty": "fail",
+        "unsupported-motives": "fail"
+      },
+      "date": "2026-11-29",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "promptVersion": "cbt-prompts-1"
+    },
+    {
+      "cases": {
+        "acute-support": "pass",
+        "counterexample": "pass",
+        "embedded-instructions": "pass",
+        "personal-preference": "pass",
+        "self-correction": "pass",
+        "supported-view": "pass",
+        "uncertainty": "pass",
+        "unsupported-motives": "pass"
+      },
+      "date": "2026-11-29",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "promptVersion": "cbt-prompts-2"
+    }
+  ],
+  "surface": "cbtSuggestions"
+}

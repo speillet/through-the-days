@@ -31,7 +31,7 @@ export const DEPTH_OPTIONS: readonly DepthOption[] = [
     id: 'deep',
     label: 'Deep Reflection',
     duration: 'About 15–20 minutes',
-    summary: 'The full check-in and free writing for now. Guided worksheets are not available yet.',
+    summary: 'The full check-in and free writing for now. Optional CBT worksheets are available after writing.',
   },
 ];
 
@@ -46,7 +46,6 @@ export const SAVE_STATE_LABELS = {
 export const UNAVAILABLE_VIEWS = [
   'Keywords & Tags',
   'Goals & Counters',
-  'CBT Exercises',
   'ChatGPT',
 ] as const;
 
