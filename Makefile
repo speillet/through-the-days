@@ -1,0 +1,49 @@
+.DEFAULT_GOAL := help
+
+PROFILE ?= release
+ifeq ($(PROFILE),release)
+BUILD_FLAGS :=
+else ifeq ($(PROFILE),debug)
+BUILD_FLAGS := -- --debug
+else
+$(error PROFILE must be release or debug)
+endif
+
+export PATH := $(or $(CARGO_HOME),$(HOME)/.cargo)/bin:$(PATH)
+export CARGO_BUILD_JOBS ?= 2
+export APPLE_SIGNING_IDENTITY ?= -
+export CARGO_TARGET_DIR := $(CURDIR)/target
+
+APP_BUNDLE := $(CARGO_TARGET_DIR)/$(PROFILE)/bundle/macos/Through the Days.app
+
+.PHONY: help setup build open run dev
+
+help:
+	@printf '%s\n' \
+	  'make setup  Install the pinned npm dependencies.' \
+	  'make run    Build and open the macOS app (release by default).' \
+	  'make build  Build the macOS app without opening it.' \
+	  'make open   Open an existing app bundle without rebuilding.' \
+	  'make dev    Start the development app with live reloading.' \
+	  '' \
+	  'Use PROFILE=debug with build, open or run for the separate development journal.' \
+	  'Quit the app with Command-Q before opening a newly built version.'
+
+setup:
+	npm ci
+
+build:
+	npm run build:mac $(BUILD_FLAGS)
+
+open:
+	@if [ ! -x "$(APP_BUNDLE)/Contents/MacOS/through-the-days" ]; then \
+	  printf '%s\n' 'No $(PROFILE) app bundle found. Run: make build PROFILE=$(PROFILE)' >&2; \
+	  exit 1; \
+	fi
+	open -n "$(APP_BUNDLE)"
+
+run: build
+	$(MAKE) --no-print-directory open
+
+dev:
+	npm run dev
