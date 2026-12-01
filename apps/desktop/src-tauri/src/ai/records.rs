@@ -21,6 +21,7 @@ pub enum Surface {
     /// Corrections of Today's writing.
     TodayWriting,
     CbtSuggestions,
+    CbtJournalAnalysis,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +53,8 @@ pub struct Record {
     pub provider: String,
     pub model: Option<String>,
     pub prompt_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_version: Option<String>,
     /// Unix seconds.
     pub started_at: i64,
     pub ended_at: i64,

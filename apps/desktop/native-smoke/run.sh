@@ -46,6 +46,8 @@ launch "relaunch and recover authored reading records" reading-recover.js
 launch "native CBT worksheet and action plan" cbt.js
 launch "relaunch and recover CBT records" cbt.js
 launch "native CBT weekly review and timeline" cbt-reviews.js
+launch "native flexible practice" practice.js
+launch "relaunch and recover flexible practice" practice.js
 
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"

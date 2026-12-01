@@ -4,6 +4,7 @@
 
 import { createContext, createElement, useContext, useMemo, type ReactNode } from 'react';
 import type { CbtApi, OpenAiApi } from './cbt-types';
+import type { CbtPracticeApi } from './practice-types';
 import type {
   AiStatus,
   CorrectionRequest,
@@ -25,7 +26,7 @@ import type {
   Milestone,
 } from './types';
 
-export interface JournalApi extends CbtApi, OpenAiApi {
+export interface JournalApi extends CbtApi, OpenAiApi, CbtPracticeApi {
   startupStatus(): Promise<StartupStatus>;
   /**
    * Opens the journal again when the launch failed or found a journal this version cannot
@@ -224,6 +225,7 @@ export function ApiProvider({ api, children }: { api: JournalApi; children?: Rea
       'saveCbtSession', 'trashCbtSession', 'restoreCbtSession', 'deleteCbtSessionPermanently',
       'saveCbtActionPlan', 'trashCbtActionPlan', 'restoreCbtActionPlan', 'deleteCbtActionPlanPermanently',
       'dismissCbtReviewReminder',
+      'saveCbtPractice', 'clearCbtPracticeAnalysis', 'createCbtPracticeAttempt', 'trashCbtPractice', 'restoreCbtPractice', 'deleteCbtPracticePermanently', 'acceptCbtJournalAnalysis',
     ]);
     return new Proxy(api, {
       get(target, property) {

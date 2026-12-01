@@ -118,3 +118,21 @@ describe('Writing depth', () => {
     });
   });
 });
+
+it('keeps unsaved journal input open when Explore with CBT cannot acknowledge the save', async () => {
+  const user = userEvent.setup();
+  const { api } = createJournal();
+  await renderToday(api);
+  await typeInEditor(user, 'A saved fictional draft.');
+  await waitForSaved();
+  const before = await onlyEntry(api);
+  vi.spyOn(api, 'saveEntry').mockRejectedValue({ code: 'storage', message: 'Synthetic source save failure.' });
+  const prepare = vi.spyOn(api, 'prepareCbtJournalAnalysis');
+  const send = vi.spyOn(api, 'sendCbtJournalAnalysis');
+  await typeInEditor(user, ' A fictional addition still unsaved.');
+  await user.click(screen.getByRole('button', { name: 'Explore with CBT' }));
+  expect(journalEditor()).toHaveTextContent('A fictional addition still unsaved.');
+  expect(screen.queryByRole('heading', { name: 'Start from your journal' })).not.toBeInTheDocument();
+  expect(prepare).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();
+  expect(await onlyEntry(api)).toEqual(before);
+});

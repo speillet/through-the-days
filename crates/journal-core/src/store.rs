@@ -258,13 +258,16 @@ impl Journal {
     /// A checkpoint then removes its text from the journal file and the write-ahead log too,
     /// unless another connection keeps that checkpoint from completing or it fails.
     pub fn permanently_delete(&self, id: &str) -> Result<(), Error> {
-        let deleted = self.connection.execute(
+        let transaction = self.write_transaction()?;
+        let deleted = transaction.execute(
             "DELETE FROM journal_entries WHERE id=?1 AND trashed_at IS NOT NULL",
             [id],
         )?;
         if deleted != 1 {
             return Err(Error::NotFound);
         }
+        crate::cbt_practice::scrub_missing_analysis(&transaction)?;
+        transaction.commit()?;
         self.checkpoint();
         Ok(())
     }
@@ -285,8 +288,15 @@ impl Journal {
             "DELETE FROM cbt_action_plans WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
             [now.saturating_sub(TRASH_RETENTION_SECONDS)],
         )?;
+        let practices = transaction.execute(
+            "DELETE FROM cbt_practice_paths WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
+            [now.saturating_sub(TRASH_RETENTION_SECONDS)],
+        )?;
+        if purged > 0 {
+            crate::cbt_practice::scrub_missing_analysis(&transaction)?;
+        }
         transaction.commit()?;
-        if purged + exercises + plans > 0 {
+        if purged + exercises + plans + practices > 0 {
             self.checkpoint();
         }
         Ok(())

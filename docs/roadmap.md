@@ -54,16 +54,16 @@ The CBT companion includes Weekly Review counts/outcomes and its optional timeli
 
 **Acceptance:** Worksheets and writing work offline without a provider; the LLM never rewrites journal entries or changes scores automatically, and a correction changes text only when the person accepts it.
 
-### Phase 3b — Journal-led CBT and flexible practice (planned)
+### Phase 3b — Journal-led CBT and flexible practice (development preview)
 
-The 30 November clarification (D-023–D-025) makes this the next CBT development scope. Existing one-answer suggestions do not already implement it.
+The 30 November clarification (D-023–D-025) makes this the verified software; manual native checks remain open. Existing one-answer suggestions do not already implement it.
 
 - [ ] Analyse the current saved Morning/Evening writing or individually selected journal inputs over several days, on request and with exact per-send consent.
 - [ ] Present at most two tentative thinking-cycle hypotheses with verified dated quotes, counterexamples and missing information, then let the person correct or reject them and choose a relevant delivered exercise.
 - [ ] Save an explicitly approved practice path linking separate dated worksheets/small-action attempts, optional review, observations and lessons; retain prior attempts rather than overwriting them.
 - [ ] Deliver offline continuation, source-deletion freshness, protected recovery and a separately evaluated small-model analysis gate.
 
-**Acceptance:** A fictional journal selection leads to a corrigible hypothesis and accepted exercise; another dated attempt preserves the first outcome and reopens offline. No background scan, fabricated recurrence, prescribed duration or automatically inferred success occurs. See [the proposal and unchecked tasks](../openspec/changes/add-journal-led-cbt-practice/proposal.md). This scope is independent of P2 statistical patterns and does not discharge earlier native acceptance.
+**Acceptance:** A fictional journal selection leads to a corrigible hypothesis and accepted exercise; another dated attempt preserves the first outcome and reopens offline. No background scan, fabricated recurrence, prescribed duration or automatically inferred success occurs. See [the proposal and acceptance tasks](../openspec/changes/add-journal-led-cbt-practice/proposal.md). This scope is independent of P2 statistical patterns and does not discharge earlier native acceptance.
 
 ### Phase 4 — Tags, keywords and goal counters
 
@@ -111,7 +111,7 @@ The 30 November clarification (D-023–D-025) makes this the next CBT developmen
 | 2 | [add-journal-reading](../openspec/changes/add-journal-reading/proposal.md) (implemented; acceptance open) | Phase 2: calendar, book, timeline, local search, Weekly Review and The Path So Far |
 | 3 | [add-cbt-companion](../openspec/changes/add-cbt-companion/proposal.md) | Phase 3: manual worksheets and experiments, then CBT suggestions through 3a's providers; extended templates are P2 |
 | 3a | [add-ai-providers-and-corrections](../openspec/changes/add-ai-providers-and-corrections/proposal.md) | Phase 3: providers with the person's own key, the shared llm-assistance policy and writing corrections; can ship before CBT suggestions |
-| 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (planned) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; next CBT development scope |
+| 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (software delivered; native acceptance open) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; verified software; manual native checks remain open |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
 | 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |

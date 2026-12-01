@@ -14,3 +14,14 @@ Record the actual result for each check; do not mark an unexecuted check passed.
 - [ ] **OS offline and recovery:** disconnect networking, edit a fictional answer or plan, save/Pause, quit with Command-Q and reopen through the prepared launcher. Confirm exact text, explicit outcome and weekly notes return. Manual review/source navigation remains usable. Restore networking afterwards.
 
 Observed automated environment: macOS 26.5.2 (25F84). Record the tester's confirmation, deviations and actual environment with the result. The separate journal/reading native checklist retains its own original obligations.
+
+## Journal-led practice acceptance (task 5.3)
+
+Use a newly built debug bundle with a fresh throwaway `TTD_DATA_DIR`; never use a real journal. The older prepared milestone-3 window above is not evidence for this new journey. Enter only fictional writing and review notes. Native smoke/API checks exercise actual SQLite and a temporary real Keychain item, but do not establish the manual observations below.
+
+- [ ] **Physical keys and focus:** choose saved journal fields, cancel/reopen the exact send preview, inspect evidence, correct a target and explicitly save a path. Navigate its notes/status/review controls, resume an original exercise and start a different dated attempt. Confirm source refresh/failures/dialog closure preserve useful keyboard focus.
+- [ ] **VoiceOver:** verify source date/slot/field labels, selected input text, provider/model, consent, possible hypothesis/unknown elements, citation navigation, retention authorship, path history and attempt outcomes are announced meaningfully. Confirm generated-data removal and source-unavailable states remain understandable.
+- [ ] **Native Keychain prompts/denial:** connect a development test key through Settings and exercise any actual macOS prompt/denial/cancellation. Record the observed prompt or its absence; manual paths stay usable after failure/removal. Do not copy any key into this document.
+- [ ] **Hardware/OS offline:** disconnect networking after one approved fictional path exists, edit/save notes and exercise answers, quit with Command-Q and reopen through the same throwaway launcher. Verify exact notes, distinct earlier/later outcomes and optional review survive without a provider. Restore networking afterwards.
+
+Record the actual tester/date/macOS version and failures before marking these checks complete. These tasks remain open after automated publication/merge.

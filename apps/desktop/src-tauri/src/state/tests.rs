@@ -2319,6 +2319,34 @@ fn authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore() 
             .trash_cbt_action_plan(&plan.id, plan.revision, noon().timestamp())
             .unwrap();
     }
+    fn add_path_only(journal: &Journal) {
+        let created = journal
+            .create_cbt_practice(
+                journal_core::CbtPracticeStart {
+                    operation_id: "842d670e-8055-4db4-b6fc-c240c865bdc1".into(),
+                    target: "Synthetic practice-only target.".into(),
+                    date: "2026-11-22".into(),
+                    exercise: journal_core::CbtExercise::ThoughtRecord,
+                    analysis: None,
+                },
+                noon().timestamp(),
+            )
+            .unwrap();
+        let worksheet = created.attempt.session.unwrap();
+        journal
+            .trash_cbt_session(&worksheet.id, worksheet.revision, noon().timestamp())
+            .unwrap();
+        journal
+            .permanently_delete_cbt_session(&worksheet.id)
+            .unwrap();
+    }
+    fn add_trashed_path_only(journal: &Journal) {
+        add_path_only(journal);
+        let path = journal.cbt_practices().unwrap().remove(0);
+        journal
+            .trash_cbt_practice(&path.id, path.revision, noon().timestamp())
+            .unwrap();
+    }
     let written = |journal: &Journal| {
         (
             journal.weekly_review("2026-11-16").unwrap().notes,
@@ -2327,6 +2355,8 @@ fn authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore() 
             journal.cbt_action_plans().unwrap(),
             journal.cbt_trash().unwrap(),
             journal.cbt_plan_trash().unwrap(),
+            journal.cbt_practices().unwrap(),
+            journal.cbt_practice_trash().unwrap(),
         )
     };
     for write in [
@@ -2336,6 +2366,8 @@ fn authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore() 
         add_plan,
         add_trashed_worksheet,
         add_trashed_plan,
+        add_path_only,
+        add_trashed_path_only,
     ] {
         let fixture = Fixture::new();
         let app = ready_with_backups(&fixture);
@@ -2369,7 +2401,16 @@ fn authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore() 
         );
         assert_eq!(
             written(app.lock().journal().unwrap()),
-            (String::new(), vec![], vec![], vec![], vec![], vec![])
+            (
+                String::new(),
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![],
+                vec![]
+            )
         );
 
         // The safety backup, listed first, holds the notes or the milestone the restore replaced.

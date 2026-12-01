@@ -17,6 +17,7 @@ mod keychain;
 #[cfg(target_os = "macos")]
 mod menu;
 mod paths;
+mod practice_commands;
 mod single_instance;
 #[cfg(debug_assertions)]
 mod smoke;
@@ -35,6 +36,25 @@ pub fn run() {
         .manage(exit::ExitGate::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
+            practice_commands::cbt_analysis_status,
+            practice_commands::prepare_cbt_journal_analysis,
+            practice_commands::send_cbt_journal_analysis,
+            practice_commands::accept_cbt_journal_analysis,
+            practice_commands::cancel_cbt_journal_analysis,
+            practice_commands::create_cbt_practice,
+            practice_commands::cbt_journal_sources,
+            practice_commands::cbt_source_manifest,
+            practice_commands::cbt_practices,
+            practice_commands::cbt_practice,
+            practice_commands::save_cbt_practice,
+            practice_commands::clear_cbt_practice_analysis,
+            practice_commands::cbt_practice_history,
+            practice_commands::cbt_practice_attempts,
+            practice_commands::create_cbt_practice_attempt,
+            practice_commands::trash_cbt_practice,
+            practice_commands::cbt_practice_trash,
+            practice_commands::restore_cbt_practice,
+            practice_commands::delete_cbt_practice_permanently,
             commands::cbt_evidence,
             commands::cbt_sessions,
             commands::cbt_session,

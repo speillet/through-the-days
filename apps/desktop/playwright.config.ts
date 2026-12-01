@@ -37,7 +37,7 @@ export default defineConfig({
   ],
   webServer: {
     // Build the Tauri frontend into a test-only directory for this server.
-    command: `npm run build -- --outDir ${previewDir} && npx vite preview --outDir ${previewDir} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run build -- --mode e2e --outDir ${previewDir} && npx vite preview --outDir ${previewDir} --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !CI && !process.env.TTD_E2E_PORT,
     timeout: 60_000,

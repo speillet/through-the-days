@@ -1,5 +1,17 @@
 # Development status
 
+## Journal-led CBT software on December 1, 2026
+
+The `feat/manual-cbt` continuation implements D-023–D-025: explicit saved-journal selection, exact consent, evidence-checked optional hypotheses, corrected/accepted targets and flexible practice paths with separate dated attempts. Schema 5 adds protected persistence/recovery while existing worksheets/plans keep their answers and outcomes. Source changes hide retained generated content; permanent source deletion or explicit generated-data removal scrubs path history without deleting authored notes. Existing Weekly Review/timeline counts remain independent.
+
+Verification: 609 interface/state/guard cases and 156 compiled WebKit/Chromium journeys pass. The signed debug bundle and all ten native synthetic smoke launches pass, including practice creation/reopen. Two separate one-request native synthetic checks pass through real OpenAI/Keychain; the final run also reopens the accepted path without a provider and recovers independent notes and distinct worksheet/plan observations. Temporary journals and test credentials were removed. The installed release and personal journal remain untouched.
+
+The journal-analysis `gpt-5.4-mini-2026-03-17` / `journal-cbt-13` / `journal-cbt-schema-7` / low-reasoning combination passes all 15 current synthetic matrix cases. All 207 matrix requests and failed earlier versions are preserved with measured token totals in [journal-led practice](cbt-journal-practice.md). The two native live calls are additional to that matrix. This is prototype evidence, not clinical validation; source attribution and native recurrence checks do not prove an interpretation.
+
+Rust software checks include 126 journal-core cases, native boundary/command contracts, path-only/path-trash-only safety recovery and strict Clippy. The first broad run exposed an inventory test that read only the old command module; it was corrected to include practice commands and passed its focused rerun. The final whole-workspace run passes 296 cases (126 core and 170 native), with three live-only cases deliberately ignored; the doc targets also pass. TypeScript, formatting and both doc-test targets pass. Main specifications are synchronised for the verified journal-analysis/path capabilities and worksheet/provider additions. Neither CBT change is archived.
+
+Task 5.3 of the new change and task 5.1 of the earlier companion remain open for physical-key, VoiceOver, real Keychain-prompt/denial and hardware/OS-offline acceptance. See [the manual checklist](cbt-native-acceptance.md). A merge delivers a development preview; it does not close these human checks or any other milestone's acceptance.
+
 ## Journal-led CBT clarification on November 30, 2026
 
 The person clarified that CBT should begin with analysis of selected Morning/Evening journal inputs on one or several dates, followed by corrigible thinking-cycle hypotheses, relevant exercises and continued practice. They confirmed analysis on request and flexible dated attempts with optional review (D-023–D-025). The existing blank worksheets and one-answer prompts are reusable foundations, but do not implement that journey.

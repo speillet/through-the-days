@@ -2,7 +2,7 @@
 
 ## Why
 
-The current CBT flow starts with a blank worksheet and offers AI help on one answer. The person instead wants selected Morning/Evening journal inputs to lead to tentative, evidence-linked thinking-cycle hypotheses, personally chosen exercises, and practice across several days.
+The previous CBT flow started with a blank worksheet and offers AI help on one answer. The person instead wants selected Morning/Evening journal inputs to lead to tentative, evidence-linked thinking-cycle hypotheses, personally chosen exercises, and practice across several days.
 
 ## What Changes
 
@@ -34,8 +34,8 @@ The current CBT flow starts with a blank worksheet and offers AI help on one ans
 
 **Confirmed:** D-023–D-025 record the 30 November clarification: journal-led input, analysis on request, and flexible dated practice with optional review. D-008, D-013–D-015 and D-018–D-022 remain applicable. Relevant product reference: README_THROUGH_THE_DAYS.md §§18.1–18.8.
 
-**Engineering proposals:** an explicit source manifest with revisions; a small bounded OpenAI analysis contract evaluated independently; a practice container linking existing records rather than a second experiment store. Concrete initial bounds and transaction proposals are in design.md and remain distinguishable from user choices.
+**Verified engineering implementation:** an explicit source manifest with revisions; a small bounded OpenAI analysis contract evaluated independently; a practice container linking existing records rather than a second experiment store. The implemented bounds, passage-selection contract and transactions are documented in design.md and remain distinct from user choices.
 
 **Non-goals:** diagnosis, inferred motives as facts, prescribed treatment/duration, guaranteed improvement, whole-journal background scanning, embeddings, automatic uploading or rewriting, arbitrary generated assignments, new providers, counters, P2 statistical patterns and automatic reassurance loops.
 
-**Open decisions:** none blocking this defined scope after the two user answers. Engineering choices require verification during implementation; native manual acceptance and passing live synthetic evidence for this new surface remain delivery gates. No feature in this proposal is implemented merely because these artifacts exist.
+**Open decisions:** none blocking this defined scope after the two user answers. Software evidence, including the independent 15-case live synthetic matrix, is recorded in docs/cbt-journal-practice.md. Native manual acceptance remains open and this change is not archived; specifications alone do not prove product behavior.

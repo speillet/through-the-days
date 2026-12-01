@@ -458,6 +458,16 @@ fn check_structure(connection: &Connection) -> Result<(), Error> {
         expected.push(("table", "cbt_sessions", "cbt_sessions"));
         expected.push(("table", "cbt_session_history", "cbt_session_history"));
     }
+    if schema::user_version(connection)? >= 5 {
+        expected.push(("table", "cbt_practice_paths", "cbt_practice_paths"));
+        expected.push(("table", "cbt_practice_history", "cbt_practice_history"));
+        expected.push(("table", "cbt_practice_links", "cbt_practice_links"));
+        expected.push((
+            "table",
+            "cbt_practice_operations",
+            "cbt_practice_operations",
+        ));
+    }
     expected.sort_unstable();
     let matches = objects
         .iter()
@@ -484,6 +494,7 @@ fn canonical_copy(staged: &Connection) -> Result<Connection, Error> {
     copy_reading_records(staged, &transaction)?;
     crate::cbt::copy_records(staged, &transaction)?;
     crate::action_plans::copy_records(staged, &transaction)?;
+    crate::cbt_practice::copy_records(staged, &transaction)?;
     transaction.commit()?;
     Ok(canonical)
 }

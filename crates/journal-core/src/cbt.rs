@@ -229,8 +229,19 @@ impl Journal {
 
     /// Advances one optimistic revision in a transaction. Creation/completion timestamps belong
     /// to the authority and cannot be rewritten by a caller editing an answer.
-    pub fn save_cbt_session(&self, mut session: CbtSession, now: i64) -> Result<CbtSession, Error> {
+    pub fn save_cbt_session(&self, session: CbtSession, now: i64) -> Result<CbtSession, Error> {
         let transaction = self.write_transaction()?;
+        let session = self.write_cbt_session(&transaction, session, now)?;
+        transaction.commit()?;
+        Ok(session)
+    }
+
+    pub(crate) fn write_cbt_session(
+        &self,
+        transaction: &rusqlite::Connection,
+        mut session: CbtSession,
+        now: i64,
+    ) -> Result<CbtSession, Error> {
         let existing: Option<(String, Option<i64>)> = transaction
             .query_row(
                 "SELECT payload,trashed_at FROM cbt_sessions WHERE id=?1",
@@ -298,7 +309,6 @@ impl Journal {
                 serde_json::to_string(&session)?
             ],
         )?;
-        transaction.commit()?;
         Ok(session)
     }
 }

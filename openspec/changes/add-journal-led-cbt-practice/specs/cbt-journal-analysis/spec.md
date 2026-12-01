@@ -114,7 +114,7 @@ For a selected hypothesis, the system SHALL offer at most two relevant exercises
 
 ### Requirement: Approved selective retention
 
-Results SHALL remain temporary until the person explicitly saves a selected, editable hypothesis and exercise as a practice path. The retention preview SHALL identify exactly the AI content and source references being saved, with model and prompt provenance separate from the person's corrections and answers. It SHALL retain no unselected candidate or entire request/response; request logs SHALL remain metadata-only.
+Results SHALL stay temporary until explicit saving of a selected hypothesis and exercise as a practice path. The preview SHALL identify retained AI content, source references and provenance separately from authored corrections and answers. No unselected candidate or whole request/response SHALL be retained; logs SHALL be metadata-only. The person SHALL be able to clear saved generated material independently.
 
 #### Scenario: Correct before accepting
 
@@ -139,6 +139,11 @@ The system SHALL recheck source revisions and eligibility before sending, accept
 
 - **WHEN** a retained hypothesis depends on a source outside the currently viewed week and that source is excluded
 - **THEN** the hypothesis's quotes and interpretations disappear from current derived displays while the person's independent worksheet answers and practice notes survive.
+
+#### Scenario: Clear retained generated material
+
+- **WHEN** a person explicitly clears saved AI material from a practice path, including stale material
+- **THEN** retained hypotheses, quotes and unedited AI targets are removed from its current and historical generated content, while authored targets, notes, answers, journal sources and saved attempts remain intact.
 
 #### Scenario: Source permanently removed
 

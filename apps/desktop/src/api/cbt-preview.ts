@@ -1,10 +1,12 @@
+import { createPracticePreview, purgePractice, type JournalAnalysisFixture, type PracticeSnapshot } from './practice-preview';
+import type { CbtPracticeApi } from './practice-types';
 // Synthetic preview of the public CBT authority. It never calls a provider.
 import type { CbtActionPlan, CbtApi, CbtSession, CbtEvidence } from './cbt-types';
 import type { CommandError, Entry } from './types';
 import { isIsoDate, isValidTimeZone } from '../domain/dates';
 
 interface Stored<T> { record: T; trashedAt: number | null }
-export interface CbtSnapshot {
+export interface CbtSnapshot extends PracticeSnapshot {
   cbtSessions?: Stored<CbtSession>[];
   cbtPlans?: Stored<CbtActionPlan>[];
   cbtSessionHistory?: Record<string, CbtSession[]>;
@@ -62,7 +64,7 @@ export function reviewInstant(local: string, zone: string): number | null {
 }
 
 export function purgeCbt(data: CbtSnapshot, now: number): boolean {
-  let changed = false;
+  let changed = purgePractice(data, now);
   for (const [rows, histories] of [[data.cbtSessions, data.cbtSessionHistory], [data.cbtPlans, data.cbtPlanHistory]] as const) {
     if (!rows) continue;
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -104,7 +106,7 @@ export function previewCbtEvidence(data: CbtSnapshot, entries: readonly Entry[],
   return { started: worksheets.length, completed: worksheets.filter((record) => record.status === 'completed').length, worksheets, plans };
 }
 
-export function createCbtPreview(access: Access, now: () => number, entries: () => Entry[]): CbtApi {
+export function createCbtPreview(access: Access, now: () => number, entries: () => Entry[], fixture?: JournalAnalysisFixture): CbtApi & CbtPracticeApi {
   const entry = (id: string) => entries().find((entry) => entry.id === id);
   const sessions = (data: CbtSnapshot) => data.cbtSessions ??= [];
   const plans = (data: CbtSnapshot) => data.cbtPlans ??= [];
@@ -170,9 +172,14 @@ export function createCbtPreview(access: Access, now: () => number, entries: () 
     }
     if (row) row.record = record; else rows.push({ record, trashedAt: null });
     ((data.cbtPlanHistory ??= {})[record.id] ??= []).push(clone(record));
+    if (!previous && record.sessionId) {
+      const path=data.cbtPracticeLinks?.find(link=>link.sessionId===record.sessionId)?.practiceId;
+      if(path&&data.cbtPractices?.some(row=>row.record.id===path&&row.trashedAt===null)) (data.cbtPracticeLinks??=[]).push({operationId:record.id,practiceId:path,sessionId:null,planId:record.id});
+    }
     return clone(record);
   }
   return {
+    ...createPracticePreview(access, now, entries, { session: saveSession, plan: savePlan, instant: reviewInstant }, fixture),
     async cbtEvidence(from, to) { return access((data) => previewCbtEvidence(data, entries(), from, to)); },
     async cbtSessions() { return access((data) => list(sessions(data))); },
     async cbtSession(id) { return access((data) => clone(active(sessions(data), id))); },
