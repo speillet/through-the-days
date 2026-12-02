@@ -3,7 +3,7 @@
 // erasure refused for input left out of sight opens it, so a failed save is never kept
 // only where nobody sees it. Every record is synthetic.
 
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -37,6 +37,32 @@ const APP_WAIT = { timeout: SAVE_TIMEOUT_MS };
 const ENTRY_STAYS = /This entry has changes that are not saved yet, so it stays open and nothing is lost\./;
 const NOTES_STAY = /These notes have changes that are not saved yet, so this week stays open and nothing is lost\./;
 const THIS_WEEK = 'Monday 16 November 2026 to Sunday 22 November 2026';
+
+it('keeps unsaved weekly notes visible and focused when refreshing the week fails, including refused quit', async () => {
+  const journal = createJournal();
+  const saving = flaky(journal.api);
+  let failedRead = false;
+  const api: JournalApi = { ...saving.api, weeklyReview: (date) => failedRead
+    ? Promise.reject({ code: 'storage', message: 'Synthetic weekly read failed.' })
+    : journal.api.weeklyReview(date) };
+  const exit = nativeQuit(api);
+  render(<App api={api} initialView="weekly" />);
+  const user = userEvent.setup();
+  const field = await screen.findByRole('textbox', { name: 'Your notes' });
+  saving.control.failing = true;
+  await user.type(field, 'Synthetic notes that must remain visible.');
+  await screen.findByRole('button', { name: 'Retry saving notes' });
+  failedRead = true;
+  fireEvent.focus(window);
+  await screen.findByText('Synthetic weekly read failed.');
+  expect(screen.getByRole('textbox', { name: 'Your notes' })).toBe(field);
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue('Synthetic notes that must remain visible.');
+  await exit.quit();
+  expect(exit.cancelExit).toHaveBeenCalled();
+  expect(exit.confirmExit).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox', { name: 'Your notes' })).toHaveValue('Synthetic notes that must remain visible.');
+});
 
 /** A journal whose entry and weekly-notes saves fail like a full disk while `failing` is set. */
 function flaky(api: JournalApi) {

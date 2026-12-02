@@ -257,9 +257,10 @@ export function PathView() {
         will appear only when those features are available.
       </p>
       {layers.cbt ? <p className="reading-meta">CBT uses chosen worksheet and plan dates, current saved outcomes and insight inclusion. Journal filters apply to journal layers; CBT and private milestones use the date range.</p> : null}
+      {layers.cbt && cbt.refreshing ? <p role="status">Refreshing CBT sources…</p> : null}
       {entries.error || report.error || milestones.error || cbt.error ? (
         <Notice tone="error">{entries.error || report.error || milestones.error || cbt.error}</Notice>
-      ) : entries.loading || report.loading || milestones.loading || cbt.loading || (layers.cbt && cbt.refreshing) ? (
+      ) : entries.loading || report.loading || milestones.loading || cbt.loading ? (
         <p role="status">Opening recorded moments…</p>
       ) : (
         <div className="path-chronology">
@@ -270,6 +271,8 @@ export function PathView() {
             );
             const dated = layers.milestones ? (momentsOn.get(day.date) ?? []) : [];
             if (!shown(day.date)) {
+              // Pending CBT permission checks cannot establish an empty day yet.
+              if (layers.cbt && cbt.refreshing) return null;
               // One notice covers a run of empty days, from its first day.
               if (index > 0 && !shown(days[index - 1].date)) return null;
               let end = index;

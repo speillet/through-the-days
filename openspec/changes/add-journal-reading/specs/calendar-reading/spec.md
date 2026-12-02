@@ -42,6 +42,11 @@ The calendar SHALL provide previous/next month, Today, Monday-first dates, zero/
 - **WHEN** the person activates Today and the clock then passes midnight while the app stays open
 - **THEN** the calendar selects and previews the new date, as when no date was chosen.
 
+#### Scenario: Focus on a neighbouring-month day
+
+- **WHEN** focus moves to an adjacent-month padding day without changing the displayed month and the person uses Previous month or Next month
+- **THEN** paging advances from the displayed month by exactly one month, keeping the focused day where it exists and clamping it in a shorter target month.
+
 ### Requirement: Consistent saved observations
 
 The calendar SHALL show the same current saved entry content and check-in values as the editor and other reading views.
@@ -53,8 +58,8 @@ The calendar SHALL show the same current saved entry content and check-in values
 
 #### Scenario: Refresh keeps the reading place
 
-- **WHEN** an autosave, another saved change or the person's return to the app refreshes an open reading view such as Calendar or My Journal
-- **THEN** the view keeps showing its content, browsed month, keyboard focus and text selection until the current saved version replaces that content, and a failed refresh shows its error instead of the earlier content.
+- **WHEN** an autosave, another saved change or the person's return to the app refreshes an open reading view such as Calendar, My Journal, Weekly Review or The Path So Far with its CBT layer enabled
+- **THEN** the view keeps showing its content, browsed month, keyboard focus and text selection until the current saved version replaces that content, while permission-sensitive CBT excerpts and generated summaries remain hidden until rechecked; a failed refresh shows its error instead of earlier derived content, keeping independently authored notes available.
 
 ### Requirement: Local search and filtering
 

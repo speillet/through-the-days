@@ -152,8 +152,15 @@ export function CalendarGrid({
 
   const weeks = monthGrid(visible.year, visible.month);
   const tabbable = inMonth(focused, visible) ? focused : toIsoDate({ ...visible, day: 1 });
-  const previousMonth = stepMonths(focused, -1);
-  const nextMonth = stepMonths(focused, 1);
+  function adjacentMonth(offset: number) {
+    const first = stepMonths(toIsoDate({ ...visible, day: 1 }), offset);
+    if (first === null) return null;
+    const month = parseIsoDate(first)!;
+    const day = parseIsoDate(focused)!.day;
+    return toIsoDate({ ...month, day: Math.min(day, daysInMonth(month.year, month.month)) });
+  }
+  const previousMonth = adjacentMonth(-1);
+  const nextMonth = adjacentMonth(1);
 
   return (
     <div className={classNames('calendar', className)}>

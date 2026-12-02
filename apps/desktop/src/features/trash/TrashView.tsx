@@ -11,7 +11,7 @@ import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Notice, type NoticeTone } from '../../components/Notice';
 import { SLOT_LABELS } from '../../domain/copy';
-import { formatDate, formatDateTime, formatLongDate, todayIn } from '../../domain/dates';
+import { formatDateAt, formatDateTime, formatLongDate } from '../../domain/dates';
 import { documentText, isBlank, previewText } from '../../domain/entry';
 import { usePreferences } from '../../state/preferences';
 import { BACKUPS_KEPT } from '../../domain/backup';
@@ -206,7 +206,7 @@ export function TrashView() {
                 )}
                 <p className="trash-item__meta">
                   <span>Deleted {formatDateTime(item.deletedAt, timeZone)}</span>
-                  <span>Kept until {formatDate(todayIn(timeZone, new Date(item.expiresAt * 1000)))}</span>
+                  <span>Kept until {formatDateAt(item.expiresAt, timeZone)}</span>
                 </p>
                 {itemError ? (
                   <Notice tone="error" title="Not restored">

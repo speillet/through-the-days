@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { addMonths, CalendarGrid, stepMonths } from './CalendarGrid';
@@ -6,6 +6,19 @@ import { addMonths, CalendarGrid, stepMonths } from './CalendarGrid';
 const focusedDay = () => document.activeElement?.getAttribute('aria-label');
 
 describe('CalendarGrid', () => {
+  it('pages from the displayed month after focus lands on a neighbouring day', async () => {
+    const user = userEvent.setup();
+    render(<CalendarGrid value="2026-11-22" today="2026-11-22" onSelect={() => {}} />);
+    fireEvent.focus(screen.getByRole('button', { name: 'Friday 30 October 2026' }));
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('grid', { name: 'October 2026' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('grid', { name: 'November 2026' })).toBeInTheDocument();
+    fireEvent.focus(screen.getByRole('button', { name: 'Sunday 6 December 2026' }));
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('grid', { name: 'December 2026' })).toBeInTheDocument();
+  });
+
   it('shows a Monday-first month with English names, marking today and the chosen date', () => {
     render(<CalendarGrid value="2026-11-22" today="2026-11-23" onSelect={() => {}} />);
     const grid = screen.getByRole('grid', { name: 'November 2026' });

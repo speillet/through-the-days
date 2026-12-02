@@ -31,6 +31,11 @@ Book View SHALL show one entry per page with its complete saved document rendere
 - **WHEN** the reading window changes from wide to narrow
 - **THEN** the layout adapts while retaining a usable reading position.
 
+#### Scenario: Zero-based numbered list
+
+- **WHEN** the person reads a saved ordered list whose first number is zero
+- **THEN** Book View retains that zero and subsequent numbering rather than changing the author's list to start at one.
+
 ### Requirement: Accessible reading controls
 
 Book View SHALL support previous/next controls, arrow keys, trackpad navigation, full English date/slot headings, light/dark appearance, and reduced motion.
