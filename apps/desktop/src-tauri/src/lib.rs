@@ -146,8 +146,8 @@ pub fn run() {
 /// the journal from opening or writing from continuing. Publishing a pre-migration backup can
 /// also take a while, so the launch never runs on the main thread.
 ///
-/// A second copy of a release build never gets here: the single-instance guard ends it while the
-/// app is being built.
+/// Release activation normally hands a second launch to the open copy before setup. If that
+/// handover fails, startup still requires the synchronous exclusive data-folder lock.
 fn setup(app: &mut App) -> Result<(), Box<dyn Error>> {
     let platform_dir = app.path().app_data_dir().ok();
     let Some(data_dir) =

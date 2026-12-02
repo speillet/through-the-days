@@ -105,6 +105,7 @@ impl Core {
         without_safety_backup: bool,
         now: DateTime<Utc>,
     ) -> Result<RestoreOutcome, CommandError> {
+        self.require_data_owner()?;
         match self.startup.state {
             StartupState::Ready => {}
             // An older journal waiting for its upgrade is not open either, and a damaged page or

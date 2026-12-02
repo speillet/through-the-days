@@ -326,6 +326,120 @@ fn fill(app: &AppState) {
     }
 }
 
+#[test]
+fn a_data_folder_owner_blocks_another_state_before_cleanup_or_mutation() {
+    let fixture = Fixture::new();
+    let owner = fixture.launch();
+    let entry = owner
+        .lock()
+        .save_entry(draft(
+            "2026-11-22",
+            Slot::Morning,
+            "Synthetic owned journal.",
+        ))
+        .unwrap();
+    let temporary = fixture.paths().data_dir.join(".ttd-incomplete-busy-owner");
+    fs::write(&temporary, "Synthetic in-progress backup.").unwrap();
+    let blocked = fixture.launch();
+    assert_eq!(blocked.startup_status().state, StartupState::Failed);
+    assert!(temporary.is_file());
+    assert!(
+        blocked
+            .lock()
+            .save_entry(draft("2026-11-23", Slot::Morning, "Must not be written."))
+            .is_err()
+    );
+    assert!(
+        blocked
+            .choose_backup_folder(fixture.folder(), noon())
+            .is_err()
+    );
+    assert!(
+        blocked
+            .set_backup_passphrase(secret(PASSPHRASE), true, noon())
+            .is_err()
+    );
+    assert!(blocked.erase_app_data(ERASE_CONFIRMATION, noon()).is_err());
+    assert!(
+        blocked
+            .restore_backup(RestoreSource::Picked, PASSPHRASE, true, noon)
+            .is_err()
+    );
+    assert_eq!(owner.lock().list_entries().unwrap(), vec![entry.clone()]);
+    assert!(!fixture.paths().plan.exists());
+    assert!(temporary.is_file());
+    drop(owner);
+    assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
+    assert!(!temporary.exists());
+    assert_eq!(blocked.lock().list_entries().unwrap(), vec![entry]);
+}
+
+#[test]
+fn a_data_folder_owner_survives_erasure_and_separate_folders_are_independent() {
+    let fixture = Fixture::new();
+    let owner = fixture.launch();
+    owner.erase_app_data(ERASE_CONFIRMATION, noon()).unwrap();
+    let other = Fixture::new();
+    assert_eq!(other.launch().startup_status().state, StartupState::Ready);
+    assert_eq!(
+        fixture.launch().startup_status().state,
+        StartupState::Failed
+    );
+    drop(owner);
+    assert_eq!(fixture.launch().startup_status().state, StartupState::Ready);
+}
+
+#[test]
+fn concurrent_launches_have_exactly_one_data_folder_owner() {
+    let fixture = Fixture::new();
+    let barrier = Arc::new(std::sync::Barrier::new(3));
+    let (send, receive) = mpsc::channel();
+    thread::scope(|scope| {
+        for _ in 0..2 {
+            let barrier = Arc::clone(&barrier);
+            let send = send.clone();
+            let fixture = &fixture;
+            scope.spawn(move || {
+                let state = fixture.state();
+                barrier.wait();
+                state.launch(noon());
+                send.send(state).unwrap();
+            });
+        }
+        barrier.wait();
+    });
+    let states = [receive.recv().unwrap(), receive.recv().unwrap()];
+    assert_eq!(
+        states
+            .iter()
+            .filter(|state| state.startup_status().state == StartupState::Ready)
+            .count(),
+        1
+    );
+    assert_eq!(
+        states
+            .iter()
+            .filter(|state| state.startup_status().state == StartupState::Failed)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn a_data_folder_lock_error_never_opens_or_cleans_the_journal() {
+    let fixture = Fixture::new();
+    let folder = fixture.paths().data_dir;
+    fs::create_dir_all(folder.join(crate::single_instance::DATA_LOCK_FILE)).unwrap();
+    let temporary = folder.join(".ttd-incomplete-do-not-clean");
+    fs::write(&temporary, "Synthetic pending write.").unwrap();
+    let state = fixture.launch();
+    assert_eq!(state.startup_status().state, StartupState::Failed);
+    assert!(!fixture.paths().journal.exists());
+    assert!(temporary.is_file());
+    assert!(state.erase_app_data(ERASE_CONFIRMATION, noon()).is_err());
+    assert!(temporary.is_file());
+}
+
 fn ready_with_backups(fixture: &Fixture) -> AppState {
     let app = fixture.launch();
     app.choose_backup_folder(fixture.folder(), noon()).unwrap();

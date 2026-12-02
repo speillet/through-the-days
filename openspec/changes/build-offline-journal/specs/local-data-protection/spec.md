@@ -47,6 +47,11 @@ The system SHALL retain deleted entries in local trash for 30 days, permit resto
 - **WHEN** a confirmed permanent deletion or an expiry purge removes a trashed entry
 - **THEN** the live journal files in the application data folder no longer contain the entry's text once the removal completes, without waiting for the application to quit, and a launch after an interrupted session removes any of that text that remained.
 
+#### Scenario: Stored time zone unknown to the interface
+
+- **WHEN** the saved IANA time zone is unavailable in the interface's Intl data
+- **THEN** Trash still shows kept-until dates using UTC as a display fallback and restores the original entry without changing its stored date, zone, answers or retention instant.
+
 ### Requirement: Accurate live-store protection
 
 The application SHALL describe its MVP live journal as protected by macOS session/disk controls, without claiming application-level SQLite encryption or assuming FileVault is enabled.
@@ -229,3 +234,32 @@ Before migrating an existing journal, the system SHALL create a consistent encry
 
 - **WHEN** an upgrade attempt fails, including when part of the existing journal cannot be read or validated so that every retry fails
 - **THEN** the paused upgrade explains the failure, keeps the existing journal unchanged, and offers to restore a validated backup, which keeps the existing journal aside without deleting it, or to erase application data.
+
+### Requirement: Managed backup publication
+
+The system SHALL durably register a verified backup's final name and digest before publishing that name. Interrupted or failed publication SHALL preserve earlier backups and leave no unregistered published backup. Verification SHALL distinguish unavailable storage from invalid encrypted content.
+
+#### Scenario: Interrupted after publication
+
+- **WHEN** the process stops immediately after the verified temporary backup receives its final name
+- **THEN** the durable registry already identifies that file and the next listing and retention pass manage it without reporting the interrupted operation as a successful daily backup.
+
+#### Scenario: Interrupted before publication
+
+- **WHEN** the process stops after registration but before the final rename
+- **THEN** listing skips the missing final file, a later retention pass forgets its reservation and temporary cleanup removes only the managed incomplete file.
+
+#### Scenario: Refused or colliding final name
+
+- **WHEN** the final rename fails or finds a file already using its name
+- **THEN** the earlier file is unchanged, no unpublished backup is listed, and the unused reservation is rolled back or later forgotten without deleting unregistered files.
+
+#### Scenario: Storage disappears during verification
+
+- **WHEN** the verification read cannot access its file or drive
+- **THEN** the operation reports the backup-folder cause rather than corrupt-backup validation, records no success and leaves earlier backups untouched.
+
+#### Scenario: Invalid encrypted bytes
+
+- **WHEN** verification reads damaged, truncated or mismatched encrypted content
+- **THEN** it reports backup validation rather than a folder outage and never publishes or prunes from that failed attempt.

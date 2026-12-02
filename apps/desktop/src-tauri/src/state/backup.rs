@@ -140,7 +140,11 @@ impl AppState {
         folder: PathBuf,
         now: DateTime<Utc>,
     ) -> Result<BackupStatus, CommandError> {
-        let data_dir = self.lock().paths.data_dir.clone();
+        let data_dir = {
+            let core = self.lock();
+            core.require_data_owner()?;
+            core.paths.data_dir.clone()
+        };
         if paths::is_within(&folder, &data_dir) {
             return Err(CommandError::data_folder_chosen());
         }
@@ -167,6 +171,7 @@ impl AppState {
         remember: bool,
         now: DateTime<Utc>,
     ) -> Result<BackupStatus, CommandError> {
+        self.lock().require_data_owner()?;
         validate_passphrase(&passphrase)?;
         let (keychain_warning, settings_not_saved, status) = {
             let _changing = self.secrets();
@@ -207,6 +212,7 @@ impl AppState {
         &self,
         now: DateTime<Utc>,
     ) -> Result<BackupStatus, CommandError> {
+        self.lock().require_data_owner()?;
         let (keychain_warning, settings_not_saved, status) = {
             let _changing = self.secrets();
             let deleted = self.keychain.delete();
