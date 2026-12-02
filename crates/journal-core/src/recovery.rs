@@ -362,11 +362,8 @@ fn verify(path: &Path, passphrase: &str, expected: &[u8]) -> Result<(), Error> {
 
 /// Retains file-system failures for publication; load_backup maps all failures to Restore.
 fn decrypt(path: &Path, passphrase: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
-    let file = File::open(path).map_err(|error| backup_folder_error(&error))?;
-    let length = file
-        .metadata()
-        .map_err(|error| backup_folder_error(&error))?
-        .len();
+    let file = File::open(path).map_err(|_| Error::BackupFolder)?;
+    let length = file.metadata().map_err(|_| Error::BackupFolder)?.len();
     let decryptor = Decryptor::new(BufReader::new(file)).map_err(decryption_error)?;
     let mut identity = age::scrypt::Identity::new(SecretString::from(passphrase.to_owned()));
     identity.set_max_work_factor(MAXIMUM_WORK_FACTOR);
