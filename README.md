@@ -34,6 +34,10 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
+A [72-word emotion catalogue with search and quadrant zoom](openspec/changes/expand-emotion-vocabulary/proposal.md) is being specified for a later implementation. The current compact picker contains 36 words.
+
+[Journal-led ACT and offline exercises](openspec/changes/add-act-practices/proposal.md) are also planned: noticing thoughts, present-moment attention, making room for feelings and personally chosen values/actions. Their questions and follow-up are specified for review; the current delivered exercise flows remain CBT.
+
 ## Privacy and AI
 
 The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the answer you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. See the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).

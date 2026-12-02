@@ -8,6 +8,7 @@ The appendix proposes additional optional exercises after the original manual CB
 
 - Deliver a P2 catalogue of bounded, inspectable offline templates for Behavioural Experiment, Coping Estimate, Positive Evidence Journal, and Values-to-Action Reflection.
 - Reuse existing sessions, approved action plans/experiments, and shared AI controls rather than introducing another plan store.
+- Reference the one canonical `act.values-action.v1` definition proposed in [add-act-practices](../add-act-practices/proposal.md) for Values-to-Action; this catalogue does not own a duplicate template or ACT plan store.
 - Keep the original three manual exercises usable while the extension is unavailable; optional suggestions never choose for the person.
 
 ## Capabilities

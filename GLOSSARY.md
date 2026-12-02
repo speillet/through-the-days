@@ -59,6 +59,24 @@ Locally retained deleted entries that can be restored during their retention per
 
 ## Exploration and assistance
 
+**ACT reflection**:
+An optional exercise using attention, defusion, acceptance or personally chosen values and action to explore an experience.
+_Avoid_: Diagnosis, treatment course, mandatory positive reframing.
+
+**Defusion**:
+Noticing thoughts as mental experiences, with room to choose how to respond.
+
+**Personal value**:
+A freely chosen quality or direction for how a person wants to act, which can guide many actions without being completed.
+_Avoid_: Assigned value, moral grade, completed goal.
+
+**Committed action**:
+A concrete, person-chosen action guided by a personal value.
+
+**ACT practice path**:
+A person-chosen reflection target and the ACT exercises or actions they return to through separate dated attempts and optional review.
+_Avoid_: Prescribed treatment programme, value-achievement score.
+
 **Tag**:
 A manual annotation or an explicitly approved suggestion attached to an entry or journal date.
 

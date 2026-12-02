@@ -683,6 +683,8 @@ Reminders are off by default, with at most one specifically enabled review remin
 
 After the original manual workflows work, add bounded offline templates for **Behavioural Experiment**, **Coping Estimate**, **Positive Evidence Journal**, and **Values-to-Action Reflection**. They belong to the separate expand-cbt-exercise-library OpenSpec change so phase 3 can be archived independently. They are optional P2 follow-ups, not an expansion of the first journal MVP or evidence of clinical effectiveness.
 
+**ACT extension requested 2 December 2026 (D-030, planning):** add ACT from the same explicitly selected journal inputs, with exact consent, corrigible evidence and flexible dated follow-up, while every manual ACT exercise remains usable offline. The proposed first catalogue covers defusion, present-moment attention, making room for internal experiences and personally chosen values/actions; [the original draft questions](openspec/changes/add-act-practices/templates.md) remain subject to O-012 review. ACT does not require the person to dispute a thought or improve an emotion, and a value is authored by the person rather than inferred or marked complete. New versioned guided records preserve the existing seven-answer CBT records. Values-to-Action has one canonical ACT definition, referenced by the later P2 catalogue rather than duplicated. This extension is specified in [add-act-practices](openspec/changes/add-act-practices/proposal.md); it is not delivered app behavior.
+
 ---
 ## 19. Data contracts and implementation interfaces
 
