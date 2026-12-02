@@ -57,3 +57,9 @@ No journal schema migration (D-021): the key lives in Keychain, and the AI setti
 ## Decision gates
 
 D-020 settles context and cost limits. Resolve O-005's crisis-resource behavior before CBT suggestions, including whether a correction request on text that indicates an acute crisis shows crisis-support guidance.
+
+## Reliability repairs on 2 December 2026
+
+Cancellation spans the full consented operation, including Keychain reads, paginated initial checks and check-to-send hand-off. A cancellation epoch checked atomically at request registration prevents a completed earlier launch's accepted check from authorising a cancelled send. Explicit new requests can recheck an unsuccessful key check; no automatic retry/model change is introduced. Shared errors identify the AI provider neutrally and invalid results are not all called corrections.
+
+Correction acceptance keeps original and acknowledged editor review versions, so undo/redo restores applicable neighbours and accepted metadata follows actual text. Touching edits apply the following replacement before a shared-boundary insertion. Results leave a live editor caret in place; explicit review actions move focus predictably. Native spans must start/end on extended grapheme boundaries, preserving full decomposed text without normalisation. All live model/surface gates remain unchanged.

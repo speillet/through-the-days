@@ -138,4 +138,15 @@ describe('accepting a correction', () => {
     undo(editor.state, editor.view.dispatch);
     expect(segments(editor)).toEqual(['I recieved teh parcel.', 'A wich one.']);
   });
+
+  it('keeps touching corrections intact when one inserts at the next passage boundary', () => {
+    const editor = editorWith(doc(paragraph(text('I bought two apple; then left.'))));
+    const pending = [correction(editor, 0, 'apple', 'apples'), correction(editor, 0, ';', ',')];
+    const edit = correctionsTransaction(editor.state, pending);
+    expect(edit?.applied).toEqual([true, true]);
+    if (edit) editor.view.dispatch(edit.transaction);
+    expect(segments(editor)).toEqual(['I bought two apples, then left.']);
+    undo(editor.state, editor.view.dispatch);
+    expect(segments(editor)).toEqual(['I bought two apple; then left.']);
+  });
 });

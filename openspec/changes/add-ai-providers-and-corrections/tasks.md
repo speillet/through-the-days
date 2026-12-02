@@ -37,3 +37,8 @@ Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections o
 - Keep each provider and model behind its evaluation gate; a changed prompt or model version is evaluated again before it is enabled.
 
 OpenAI CBT continuation (29 November 2026): the shared connection, Keychain/model gating and request boundary now serve bounded CBT prompt selection; live evidence is recorded under add-cbt-companion. OpenAI writing corrections remain unfinished, so their provider/surface tasks stay unchecked. See docs/cbt-development.md.
+
+## 5. December 2 request and correction repairs
+
+- [x] 5.1 Preserve cancellation across Keychain, initial/paginated key checks and content sends; report provider-neutral failures and keep surface-specific output semantics. Native synthetic AI cases pass 76/76 with three live-only cases deliberately ignored; error contracts pass 4/4. No model or prompt is newly enabled.
+- [x] 5.2 Apply touching corrections without corruption, preserve editor focus on result arrival, derive undo/redo review state from the actual document and reject partial grapheme spans natively. Editor/review cases pass 22/22 and native correction cases pass 10/10 after observed failing regressions. Original live-evaluation and surface gates remain unchecked.

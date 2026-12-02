@@ -16,6 +16,7 @@ use super::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::time::Duration;
+use unicode_segmentation::UnicodeSegmentation;
 use zeroize::Zeroizing;
 
 /// The version of the instructions below. Changing them means a new version, evaluated again
@@ -232,6 +233,9 @@ fn check(proposed: Vec<ProposedCorrection>, segments: &[String]) -> Option<Vec<C
         }
         let start = locate(text, &correction.original, correction.start)?;
         let end = start + correction.original.chars().count();
+        if !is_grapheme_span(text, start, end) {
+            return None;
+        }
         checked.push((index, start, end, correction));
     }
     checked.sort_by_key(|(index, start, _, _)| (*index, *start));
@@ -270,6 +274,24 @@ fn locate(text: &str, original: &str, start: usize) -> Option<usize> {
     let mut found = (0..=chars.len().saturating_sub(wanted.len())).filter(|offset| at(*offset));
     let first = found.next()?;
     found.next().is_none().then_some(first)
+}
+
+/// Both Unicode-character offsets must enclose complete extended grapheme clusters.
+/// Never leave an accent, variation selector or joined emoji outside a replacement.
+fn is_grapheme_span(text: &str, start: usize, end: usize) -> bool {
+    let mut offset = 0;
+    let mut starts_at_boundary = start == 0;
+    for cluster in text.graphemes(true) {
+        offset += cluster.chars().count();
+        starts_at_boundary |= offset == start;
+        if offset == end {
+            return starts_at_boundary;
+        }
+        if offset > end {
+            return false;
+        }
+    }
+    false
 }
 
 /// Whether replacing `original` with `replacement` stays a spelling, agreement or punctuation
@@ -441,6 +463,29 @@ mod tests {
         assert_eq!(read_output(ambiguous, &texts), Err(Failure::InvalidOutput));
         let exact = r#"{"corrections": [{"segment": 1, "start": 18, "original": "teh", "replacement": "the"}]}"#;
         assert_eq!(read_output(exact, &texts).unwrap()[0].start, 18);
+    }
+
+    #[test]
+    fn a_correction_cannot_split_a_combining_accent_or_emoji_cluster() {
+        for (text, start, original, replacement) in [
+            ("Un cafe\u{301} noir.", 3, "cafe", "café"),
+            ("A \u{2764}\u{fe0f} today.", 2, "\u{2764}", "!"),
+            ("A \u{1f469}\u{200d}\u{1f4bb} today.", 2, "\u{1f469}", "!"),
+            ("A \u{1f469}\u{200d}\u{1f4bb} today.", 4, "\u{1f4bb}", "!"),
+        ] {
+            let output = json!({"corrections": [{
+                "segment": 1, "start": start, "original": original, "replacement": replacement
+            }]});
+            assert_eq!(
+                read_output(&output.to_string(), &[text]),
+                Err(Failure::InvalidOutput)
+            );
+        }
+        let output = json!({"corrections": [{
+            "segment": 1, "start": 3, "original": "cafe\u{301}", "replacement": "café"
+        }]});
+        let checked = read_output(&output.to_string(), &["Un cafe\u{301} noir."]).unwrap();
+        assert_eq!((checked[0].start, checked[0].end), (3, 8));
     }
 
     #[test]
