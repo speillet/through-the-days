@@ -1,5 +1,11 @@
 # Development status
 
+## Reminder test synchronisation on December 2, 2026
+
+The post-merge Application run on main `3e2c7c7` failed only the off-screen/Gentle reminder regression: its first default findBy query timed out while mounting the full App. The same tree had passed the PR checks; Rust, native and specification jobs on main passed. Inspection and independent review found no initial reminder eligibility or consumption race.
+
+The regression now awaits React's async act boundary for each of its three App mounts, then asserts the settled UI synchronously. It preserves the off-screen, Gentle, visible-consumption and Skip-without-outcome assertions without sleeps, added timeouts or retries. The thirteen practice-reliability cases, ten independent executions of this reminder scenario and all 634 interface cases with CI's two-worker/15-second options pass locally; TypeScript and 32 strict OpenSpec items pass. This is a test-only repair with no delivered behavior, main-spec or acceptance-completion change.
+
 ## Repository reliability repairs on December 2, 2026
 
 All 23 open issues #112–#134 remain relevant against main `dcb3c84` and have software repairs with regressions. [The issue audit](issue-resolution-2026-12-02.md) maps each issue to its observable fix and evidence: cancellation across initial AI checks, useful repetition/errors, preserved CBT creation drafts and citations, visible-only reminders, local schedules resilient to rule changes, correction corruption/focus/undo/Unicode safety, reading refresh/notes resilience, managed backup publication/error causes and synchronous per-folder ownership in every build.
