@@ -67,3 +67,7 @@ Schema 3 adds authoritative weekly-review and timeline-milestone tables. Protect
 D-010–D-012 resolve this milestone's product gates; D-017 sets the scope of search. Book navigation pages by entry, renders all text once and scrolls long content; resizing preserves its position. The canonical JSON document is shared with the editor. SQLite FTS5 provides rebuildable literal-token search; weekly notes and private milestones are authoritative authored records included in encrypted snapshots. Optional local summaries are labelled and invalidated by source-revision fingerprints; generated content can be cleared independently of notes.
 
 These product gates were resolved before their dependent implementation. Reopen them only if the proposed behaviour changes. Keep acceptance combinations that have not been verified unchecked, including native reading interactions and the outstanding tasks in `tasks.md`.
+
+## Reliability repairs on 2 December 2026
+
+Reading refresh preserves existing journal source DOM and focus while separately hiding CBT excerpts and generated summaries until permission checks finish. CBT-only gaps are not called empty while that check is pending. A failed weekly report removes stale derived content but keeps the separately owned loaded notes field and retry/leave/quit protections; note availability does not depend on a successful new report. Calendar month buttons step from the displayed month while retaining/clamping the focused day, and Book View retains a numeric zero list start. No journal schema or reading ownership changes.

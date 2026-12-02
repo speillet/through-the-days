@@ -43,7 +43,7 @@ export function JournalDocument({ document }: { document: JSONContent }) {
       )[node.type ?? ''] ?? 'div';
     return createElement(
       tag,
-      { key, ...(tag === 'ol' ? { start: Number(node.attrs?.start) || 1 } : {}) },
+      { key, ...(tag === 'ol' ? { start: typeof node.attrs?.start === 'number' ? node.attrs.start : 1 } : {}) },
       content,
     );
   }

@@ -48,6 +48,7 @@ function heldReads(journal: JournalApi) {
     weeklyReview: (date) => hold(() => journal.weeklyReview(date)),
     listEntries: () => hold(() => journal.listEntries()),
     listMilestones: () => hold(() => journal.listMilestones()),
+    cbtEvidence: (from, to) => hold(() => journal.cbtEvidence(from, to)),
   };
   return {
     api,
@@ -69,6 +70,29 @@ async function opened(reads: ReturnType<typeof heldReads>) {
   await reads.waiting();
   await reads.answer();
 }
+
+it.each(['weekly', 'path'] as const)('keeps %s journal sources and focus while CBT evidence refreshes', async (view) => {
+  const journal = createTestApi();
+  await journal.saveEntry(writing('morning', 'Synthetic stable reading source.'));
+  const reads = heldReads(journal);
+  render(<App api={reads.api} initialView={view} />);
+  await opened(reads);
+  if (view === 'path') {
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'CBT worksheets and action plans' }));
+    await reads.answer();
+  }
+  const source = screen.getByRole('button', { name: 'Read Morning in Book View' });
+  const excerpt = screen.getByText('Synthetic stable reading source.');
+  act(() => source.focus());
+  fireEvent.focus(window);
+  await reads.waiting();
+  expect(screen.queryByText(view === 'weekly' ? 'Opening week sources…' : 'Opening recorded moments…')).not.toBeInTheDocument();
+  expect(screen.getByText('Synthetic stable reading source.')).toBe(excerpt);
+  expect(source).toHaveFocus();
+  await reads.answer();
+  expect(screen.getByText('Synthetic stable reading source.')).toBe(excerpt);
+  expect(source).toHaveFocus();
+});
 
 it('does not restore an obsolete search response after the selection has changed', async () => {
   const journal = createTestApi();

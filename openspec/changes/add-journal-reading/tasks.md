@@ -57,3 +57,8 @@ Audit: November 24, 2026; see [development status](../../../docs/development-sta
 - Archive only after all tracked work is delivered and its verification evidence is recorded.
 - Confirm the archived main specifications describe the delivered behavior; keep later milestones as separate changes.
 - Exercise counts and experiment outcomes remain unchecked in add-cbt-companion, which now owns their Weekly Review integration. No CBT or model behavior is claimed by this change.
+
+## 6. December 2 reading reliability repairs
+
+- [x] 6.1 Preserve existing journal source nodes/focus during Weekly Review and CBT-enabled timeline refresh while hiding pending CBT/generated material; retain the independently authored notes field through a failed weekly read and refused quit. Deferred-query and unsaved-input regressions fail before the fixes and pass afterward.
+- [x] 6.2 Page from the displayed calendar month after focus lands on a neighbouring-month date, and preserve a saved zero-based numbered list in Book View. Public Calendar/reading/Trash cases pass 32/32 and deferred-reading/unsaved-input cases pass 25/25; original native acceptance 5.1 remains open.

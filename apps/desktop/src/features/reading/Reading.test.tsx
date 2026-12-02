@@ -7,6 +7,18 @@ import type { WeeklyReview } from '../../api/types';
 import { createMemoryApi, createMemoryStorage, ERROR_MESSAGES } from '../../api/memory';
 import { newDraft, promotePride } from '../../domain/entry';
 
+it('preserves a zero-based ordered list when reading the saved entry in Book View', async () => {
+  const api = createMemoryApi({ storage: createMemoryStorage(), now: () => new Date('2026-11-22T12:00:00Z') });
+  await api.saveEntry({ ...newDraft('2026-11-22', 'morning', 'Europe/Paris'), document: {
+    type: 'doc', content: [{ type: 'orderedList', attrs: { start: 0 }, content: [
+      { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Synthetic first item.' }] }] },
+    ] }],
+  } });
+  render(<App api={api} initialView="book" />);
+  const item = await screen.findByText('Synthetic first item.');
+  expect(item.closest('ol')).toHaveAttribute('start', '0');
+});
+
 it('opens both calendar slots and reads a complete long entry once in Book View', async () => {
   const api = createMemoryApi({
     storage: createMemoryStorage(),

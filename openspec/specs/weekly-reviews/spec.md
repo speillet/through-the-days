@@ -62,6 +62,11 @@ Weekly Review SHALL be user-initiated, use Monday–Sunday ISO weeks in the conf
 - **WHEN** moving one week from the selected date would pass 1 January 0001 or 31 December 9999
 - **THEN** Previous week or Next week is unavailable and the review keeps its selected date.
 
+#### Scenario: Week read fails with authored notes present
+
+- **WHEN** a refresh cannot read the week while its notes are being edited or awaiting a successful save
+- **THEN** the read error appears without replacing the existing notes field, text, caret or save/retry controls; a refused quit opens that same authored draft while stale derived evidence remains hidden.
+
 ### Requirement: Distinct reviewed evidence
 
 The review SHALL count approved canonical wins, reported actions and started/completed exercises separately, preserve explicit experiment outcomes, and link each highlight to its dated source. These additions SHALL reuse the existing week boundaries, source permissions and freshness rules.

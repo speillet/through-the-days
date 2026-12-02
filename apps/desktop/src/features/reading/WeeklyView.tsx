@@ -148,9 +148,9 @@ export function WeeklyView() {
         <Notice tone="error" actions={<Button onClick={reload}>Try again</Button>}>
           {readError}
         </Notice>
-      ) : !data ? (
-        <p role="status">Opening this week…</p>
-      ) : (
+      ) : null}
+      {!data && !readError ? <p role="status">Opening this week…</p> : null}
+      {data ? (
         <>
           <h2>
             {formatLongDate(data.weekStart)} to {formatLongDate(data.weekEnd)}
@@ -176,6 +176,9 @@ export function WeeklyView() {
             </> : <p>No CBT records dated in this week are included in insights.</p>}
             </>}
           </section>
+        </>
+      ) : null}
+      {data || notes.has(weekKey) ? (
           <section className="weekly-notes" aria-label="Your weekly reflection">
             <label className="reading-field">
               Your notes
@@ -186,7 +189,7 @@ export function WeeklyView() {
                 value={draft.value}
                 onFocus={() => setWriting(true)}
                 onBlur={() => setWriting(false)}
-                onChange={(event) => notes.change(data.weekStart, event.target.value)}
+                onChange={(event) => notes.change(weekKey, event.target.value)}
                 placeholder="What would you like to remember about this week?"
               />
             </label>
@@ -195,7 +198,7 @@ export function WeeklyView() {
                 {draft.error ?? (draft.conflict ? 'Not saved' : pending ? 'Saving…' : 'Saved')}
               </p>
               {draft.conflict ? null : (
-                <Button onClick={() => void notes.flushWeek(data.weekStart)}>
+                <Button onClick={() => void notes.flushWeek(weekKey)}>
                   {draft.error ? 'Retry saving notes' : 'Save notes'}
                 </Button>
               )}
@@ -205,10 +208,10 @@ export function WeeklyView() {
                 tone="error"
                 actions={
                   <>
-                    <Button size="small" onClick={() => void notes.keepText(data.weekStart)}>
+                    <Button size="small" onClick={() => void notes.keepText(weekKey)}>
                       Keep my text
                     </Button>
-                    <Button size="small" onClick={() => void notes.loadSavedText(data.weekStart)}>
+                    <Button size="small" onClick={() => void notes.loadSavedText(weekKey)}>
                       Load saved text
                     </Button>
                   </>
@@ -222,6 +225,8 @@ export function WeeklyView() {
               </Notice>
             ) : null}
           </section>
+      ) : null}
+      {data ? <>
           {error ? <Notice tone="error">{error}</Notice> : null}
           {!visibility.scores ? null : (
             <section className="weekly-summary" aria-label="Optional local summary">
@@ -247,7 +252,7 @@ export function WeeklyView() {
               <Notice tone="error" actions={<Button onClick={entries.reload}>Retry loading sources</Button>}>
                 {entries.error}
               </Notice>
-            ) : entries.loading || entries.refreshing || refreshing ? (
+            ) : entries.loading ? (
               <p role="status">Opening week sources…</p>
             ) : sources.length ? (
               sources.map((entry) => (
@@ -262,8 +267,7 @@ export function WeeklyView() {
               <p>No recorded entries in this week. Your notes are still yours to write.</p>
             )}
           </section>
-        </>
-      )}
+        </> : null}
     </div>
   );
 }

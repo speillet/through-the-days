@@ -71,6 +71,21 @@ function item(name: RegExp) {
 }
 
 describe('Trash', () => {
+  it('keeps retention dates and Restore available when the stored zone is unknown to Intl', async () => {
+    const { api: journalApi } = journal();
+    const saved = await saveEntry(journalApi, '2026-11-20', 'morning', 'Synthetic recoverable entry.');
+    await trash(journalApi, saved);
+    const api: JournalApi = {
+      ...journalApi,
+      getPreferences: async () => ({ ...await journalApi.getPreferences(), timeZone: 'Synthetic/Unknown_Zone' }),
+    };
+    await renderTrash(api);
+    expect(await screen.findByText('Kept until 22 December 2026')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Restore the Morning entry from Friday 20 November 2026' }));
+    expect(await screen.findByText('The trash is empty.')).toBeInTheDocument();
+    expect((await journalApi.listEntries()).map((entry) => entry.id)).toContain(saved.id);
+  });
+
   it('explains the 30-day retention when nothing has been deleted', async () => {
     const { api } = journal();
     await renderTrash(api);

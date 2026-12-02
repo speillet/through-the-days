@@ -75,6 +75,10 @@ export class WeeklyNotesStore {
     this.version++;
     for (const listener of this.listeners) listener();
   }
+  /** Whether authored notes have been loaded or edited, independently of a later report failure. */
+  has(date: string): boolean {
+    return this.drafts.has(date);
+  }
   get(date: string): NotesDraft {
     return this.drafts.get(date) ?? draftAt('', 0);
   }
