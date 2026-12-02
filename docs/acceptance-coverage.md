@@ -216,3 +216,7 @@ The integrated run passes **634 interface cases**, **158 compiled WebKit/Chromiu
 The changes preserve authored input and source privacy together: journal sources keep focus while CBT/generated material awaits checks; failed weekly reads retain the independent notes field. Backup ownership is registered before publication; only managed final files participate in retention. Earlier unmanaged files are not silently deleted. Schedules retain acknowledged instants across newer time-zone rules and recovery; explicit new choices still reject ambiguous/nonexistent times. The per-folder lock survives erasure/restore and fails closed before a denied process can mutate journal/settings/AI files.
 
 This software evidence does not complete physical-key, VoiceOver, real Keychain, exFAT/power-cut, OS-offline or release-window-activation checks. No model is newly enabled, and 72-emotion/ACT proposals remain unimplemented.
+
+## Reminder CI follow-up on December 2, 2026
+
+The post-merge main run timed out looking for the reminder during full-App startup, after the same regression had passed on the PR. The test now explicitly settles React startup commits before asserting visibility and consumption. No reminder implementation, query timeout or application requirement changes. The same off-screen/Gentle/visible/Skip assertions pass in thirteen practice cases, ten independent targeted executions and all 634 interface cases using CI's worker/timeout flags. Original physical acceptance remains open.

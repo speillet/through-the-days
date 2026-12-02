@@ -56,3 +56,7 @@ Status: manual implementation authorised on 25 November and continued CBT/OpenAI
 
 - [x] 6.1 Return a dedicated no-new-information result scoped to worksheet identity, clear session guards on key changes/erasure and retry a failed key check only on a fresh explicitly consented request. Native synthetic AI cases pass 76/76 with three live-only cases ignored; no provider content includes local worksheet IDs.
 - [x] 6.2 Consume an optional reminder only after actual visibility or explicit interaction, leaving Gentle/off-screen offers unconsumed; create practice plans in current preference zones and preserve recorded schedule instants through unrelated edits, histories and recovery. Public practice/reliability cases and eleven core practice cases pass; original physical native acceptance remains open.
+
+### Test synchronisation follow-up (2 December 2026)
+
+The post-merge main CI exposed a one-second full-App startup assumption in task 6.2's reminder regression. Its three mounts now await React startup commits before synchronous assertions; no application behavior or completion checkbox changes. All thirteen practice-reliability cases, ten independent reminder runs and all 634 interface cases with CI's worker/timeout flags pass. Main specs stay unchanged because only the test's synchronisation was repaired.

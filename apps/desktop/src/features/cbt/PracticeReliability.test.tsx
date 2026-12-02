@@ -223,22 +223,32 @@ it('does not consume an off-screen reminder and preserves it when Gentle view hi
       unobserve() {}
     },
   );
-  const first = render(<App api={api} />);
-  await screen.findByRole('heading', { name: 'Did you try that small step?' });
+  // Settle the fixture's immediate startup reads and React commits before checking the reminder.
+  // Its visibility behavior must not depend on a busy runner finishing whole-App startup in 1 s.
+  let first!: ReturnType<typeof render>;
+  await act(async () => {
+    first = render(<App api={api} />);
+  });
+  expect(screen.getByRole('heading', { name: 'Did you try that small step?' })).toBeInTheDocument();
   expect(dismiss).not.toHaveBeenCalled();
   first.unmount();
   expect((await api.cbtActionPlans())[0].reminderConsumedAt).toBeNull();
   await api.setPreferences({ ...(await api.getPreferences()), gentle: true });
-  const gentle = render(<App api={api} />);
-  await screen.findByRole('heading', { name: /Morning journal/ });
+  let gentle!: ReturnType<typeof render>;
+  await act(async () => {
+    gentle = render(<App api={api} />);
+  });
+  expect(screen.getByRole('heading', { name: /Morning journal/ })).toBeInTheDocument();
   expect(
     screen.queryByRole('heading', { name: 'Did you try that small step?' }),
   ).not.toBeInTheDocument();
   expect(dismiss).not.toHaveBeenCalled();
   gentle.unmount();
   await api.setPreferences({ ...(await api.getPreferences()), gentle: false });
-  render(<App api={api} />);
-  const reminder = await screen.findByRole('complementary', {
+  await act(async () => {
+    render(<App api={api} />);
+  });
+  const reminder = screen.getByRole('complementary', {
     name: 'Optional small-action review',
   });
   act(() =>
