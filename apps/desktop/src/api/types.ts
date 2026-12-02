@@ -128,6 +128,7 @@ export type ErrorCode =
   | 'aiUnavailable'
   | 'aiKeyRejected'
   | 'aiRequestFailed'
+  | 'aiRepeated'
   | 'aiRefused'
   | 'aiInvalidOutput'
   | 'aiCancelled'

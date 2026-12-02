@@ -10,7 +10,7 @@ Sources: README_THROUGH_THE_DAYS.md §§18.1–18.8; D-013–D-015 and D-023–D
 
 ### Requirement: Explicit practice creation
 
-The system SHALL create a practice path only when the person explicitly saves an editable reflection target and selected exercise. It SHALL preserve the distinction between the selected AI hypothesis and the person's confirmed wording, keep model/prompt provenance, and show a dated source link or an honest unavailable-source state.
+The system SHALL create a practice path only when the person explicitly saves an editable reflection target and selected exercise. It SHALL preserve the distinction between the selected AI hypothesis and the person's confirmed wording, keep model/prompt provenance, and show a dated source link or an honest unavailable-source state. Pending authored targets SHALL remain available until explicit save or discard.
 
 #### Scenario: Confirmed target
 
@@ -21,6 +21,21 @@ The system SHALL create a practice path only when the person explicitly saves an
 
 - **WHEN** initial acceptance fails, is cancelled before saving or is retried after a lost acknowledgment
 - **THEN** the app either reports an acknowledged path and first attempt or preserves the unsaved review for retry; no partial or duplicate path/attempt appears.
+
+#### Scenario: Unconfirmed manual target
+
+- **WHEN** a person has typed a new manual reflection target and asks to navigate away, switch an exercise collection or quit before creating the path
+- **THEN** the target remains visible, global pending-input protection refuses the transition with an explanation, and no path or exercise is created until explicit confirmation; Cancel new path releases the pending input.
+
+#### Scenario: Unconfirmed edited analysis target
+
+- **WHEN** a person edits the proposed reflection target and attempts to leave or quit before saving
+- **THEN** the edited text remains available under the same pending-input protection until acknowledged creation or explicit discard, without automatically retaining AI material or creating a practice path.
+
+#### Scenario: Manual save after source invalidation
+
+- **WHEN** invalidated analysis leaves an independently authored target and the person explicitly chooses Save as a manual practice path
+- **THEN** the path retains that authored target and chosen existing exercise without storing the unavailable hypothesis, quotes or AI provenance.
 
 ### Requirement: Offline flexible continuation
 
@@ -40,6 +55,11 @@ Saved practice paths SHALL remain readable and editable offline without an AI ke
 
 - **WHEN** the person explicitly enables review for one linked action plan
 - **THEN** the existing single internal reminder applies; a path adds no duplicate or recurring reminder and Skip records no outcome.
+
+#### Scenario: Preserve an optional review schedule
+
+- **WHEN** saved practice review timing is recovered or unrelated path notes change after time-zone rules are updated
+- **THEN** the chosen local time, supported zone and acknowledged instant obey cbt-worksheets' Preserved local schedules contract; only an explicit timing change resolves a new instant.
 
 ### Requirement: Separate dated attempts
 
@@ -97,6 +117,11 @@ Practice paths SHALL have acknowledged revisions, timestamped correction history
 
 - **WHEN** an edit is submitted with an older saved path revision
 - **THEN** it reports a conflict and preserves the person's pending changes for review rather than silently overwriting the newer record.
+
+#### Scenario: Clearing AI material while a save fails
+
+- **WHEN** the person confirms clearing saved AI material but current path edits cannot be acknowledged
+- **THEN** the dialog asks the person to save those edits first, keeps the edits and generated material intact, and does not issue the destructive clear operation.
 
 ### Requirement: Protected practice recovery
 

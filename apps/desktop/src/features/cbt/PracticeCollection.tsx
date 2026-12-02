@@ -13,6 +13,7 @@ import { TextArea, TextField } from '../../components/TextField';
 import { EXERCISES } from '../../domain/practice';
 import { recordedTime } from './RecordTools';
 import { usePreferences } from '../../state/preferences';
+import { useCreationGuard } from './creationGuard';
 export function PracticeCollection({
   date,
   onOpen,
@@ -34,6 +35,11 @@ export function PracticeCollection({
     [exercise, setExercise] = useState<CbtExercise>('thoughtRecord'),
     [chosenDate, setDate] = useState(date),
     [deletion, setDeletion] = useState<CbtPractice | null>(null);
+  const creation = useCreationGuard(creating && target.length > 0, () =>
+    setError(
+      'Create this practice path or cancel the new path before leaving. Your target is still here.',
+    ),
+  );
   const serial = useRef(0),
     operation = useRef(crypto.randomUUID());
   useEffect(() => {
@@ -82,7 +88,15 @@ export function PracticeCollection({
       <p>
         Return to one reflection target over time. Each attempt keeps its own date and observation.
       </p>
-      <Button onClick={() => setCreating(!creating)}>
+      <Button
+        onClick={() => {
+          if (creating) {
+            creation.release();
+            setTarget('');
+          }
+          setCreating(!creating);
+        }}
+      >
         {creating ? 'Cancel new path' : 'New practice path'}
       </Button>
       {creating ? (
@@ -128,16 +142,17 @@ export function PracticeCollection({
             busy={busy}
             disabled={!target.trim()}
             onClick={() =>
-              void act(async () =>
-                onCreated(
-                  await api.createCbtPractice({
-                    operationId: operation.current,
-                    target,
-                    date: chosenDate,
-                    exercise,
-                  }),
-                ),
-              )
+              void act(async () => {
+                const created = await api.createCbtPractice({
+                  operationId: operation.current,
+                  target,
+                  date: chosenDate,
+                  exercise,
+                });
+                creation.release();
+                setTarget('');
+                onCreated(created);
+              })
             }
           >
             Create practice path

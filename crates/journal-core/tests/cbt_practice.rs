@@ -606,3 +606,168 @@ fn paths_add_no_observations_and_linked_attempts_project_once() {
     let after = serde_json::to_value(journal.weekly_review("2026-11-25").unwrap()).unwrap();
     assert_eq!(review["cbt"], after["cbt"]);
 }
+
+#[test]
+fn practice_plan_times_use_the_current_journal_zone_for_first_and_later_attempts() {
+    for (zone, expected) in [
+        ("Europe/Paris", "2026-12-03T08:00:00Z"),
+        ("America/New_York", "2026-12-03T14:00:00Z"),
+    ] {
+        let folder = tempfile::tempdir().unwrap();
+        let journal = Journal::open(&folder.path().join("journal.sqlite")).unwrap();
+        let mut preferences = journal.preferences().unwrap();
+        preferences.time_zone = zone.into();
+        journal.set_preferences(&preferences).unwrap();
+        let created = journal
+            .create_cbt_practice(
+                CbtPracticeStart {
+                    operation_id: uuid::Uuid::new_v4().to_string(),
+                    target: "Synthetic local-time practice.".into(),
+                    date: "2026-12-03".into(),
+                    exercise: CbtExercise::SmallAction,
+                    analysis: None,
+                },
+                100,
+            )
+            .unwrap();
+        let later = journal
+            .create_cbt_practice_attempt(
+                &created.practice.id,
+                created.practice.revision,
+                "2026-12-03",
+                CbtExercise::ProblemSolving,
+                &uuid::Uuid::new_v4().to_string(),
+                101,
+            )
+            .unwrap();
+        for attempt in [created.attempt, later] {
+            let mut plan = attempt.plan.unwrap();
+            assert_eq!(plan.review_time_zone, zone);
+            assert_eq!(plan.planned_time_zone, zone);
+            plan.review_local_time = "2026-12-03T09:00".into();
+            let saved = journal.save_cbt_action_plan(plan, 102).unwrap();
+            assert_eq!(
+                saved.review_at,
+                Some(
+                    chrono::DateTime::parse_from_rfc3339(expected)
+                        .unwrap()
+                        .timestamp()
+                )
+            );
+        }
+    }
+}
+
+#[test]
+fn changed_zone_rules_do_not_invalidate_schedules_history_trash_or_encrypted_recovery() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("journal.sqlite");
+    let journal = Journal::open(&path).unwrap();
+    let created = journal
+        .create_cbt_practice(
+            CbtPracticeStart {
+                operation_id: uuid::Uuid::new_v4().to_string(),
+                target: "Synthetic scheduling history.".into(),
+                date: "2026-11-24".into(),
+                exercise: CbtExercise::SmallAction,
+                analysis: None,
+            },
+            100,
+        )
+        .unwrap();
+    let mut plan = created.attempt.plan.unwrap();
+    plan.review_local_time = "2026-12-03T09:00".into();
+    plan.review_time_zone = "Europe/Paris".into();
+    plan.planned_local_time = "2026-12-02T09:00".into();
+    plan.planned_time_zone = "Europe/Paris".into();
+    let plan = journal.save_cbt_action_plan(plan, 101).unwrap();
+    let mut practice = created.practice;
+    practice.review_local_time = "2026-12-03T09:00".into();
+    practice.review_time_zone = "Europe/Paris".into();
+    let practice = journal.save_cbt_practice(practice, 102).unwrap();
+    // Frozen-record fixture: simulate instants calculated with an earlier rule database.
+    let connection = rusqlite::Connection::open(&path).unwrap();
+    for table in [
+        "cbt_action_plans",
+        "cbt_plan_history",
+        "cbt_practice_paths",
+        "cbt_practice_history",
+    ] {
+        connection.execute(&format!("UPDATE {table} SET payload=json_set(payload,'$.reviewAt',json_extract(payload,'$.reviewAt')+3600)"), []).unwrap();
+    }
+    drop(connection);
+    let shifted_plan = journal.cbt_action_plan(&plan.id).unwrap();
+    let shifted_practice = journal.cbt_practice(&practice.id).unwrap();
+    let backup = journal
+        .backup_to(folder.path(), common::PASSPHRASE, 103)
+        .unwrap();
+    journal_core::verify_backup(&backup.path, common::PASSPHRASE).unwrap();
+    let mut restored = Journal::open(&folder.path().join("restored.sqlite")).unwrap();
+    restored
+        .restore_from(&backup.path, common::PASSPHRASE)
+        .unwrap();
+    assert_eq!(restored.cbt_action_plan(&plan.id).unwrap(), shifted_plan);
+    assert_eq!(
+        restored.cbt_practice(&practice.id).unwrap(),
+        shifted_practice
+    );
+    let mut edited = shifted_plan.clone();
+    edited.lesson = "Synthetic later note.".into();
+    let edited = restored.save_cbt_action_plan(edited, 104).unwrap();
+    assert_eq!(edited.review_at, shifted_plan.review_at);
+    let mut edited_path = shifted_practice.clone();
+    edited_path.notes = "Synthetic path note.".into();
+    let edited_path = restored.save_cbt_practice(edited_path, 105).unwrap();
+    assert_eq!(edited_path.review_at, shifted_practice.review_at);
+    restored
+        .trash_cbt_action_plan(&edited.id, edited.revision, 106)
+        .unwrap();
+    restored.restore_cbt_action_plan(&edited.id, 107).unwrap();
+    restored
+        .trash_cbt_practice(&edited_path.id, edited_path.revision, 108)
+        .unwrap();
+    restored.restore_cbt_practice(&edited_path.id, 109).unwrap();
+    assert_eq!(
+        restored.cbt_action_plan_history(&plan.id).unwrap()[1].review_at,
+        shifted_plan.review_at
+    );
+    assert_eq!(
+        restored.cbt_practice_history(&practice.id).unwrap()[1].review_at,
+        shifted_practice.review_at
+    );
+}
+
+#[test]
+fn unreadable_display_preferences_do_not_block_or_get_replaced_by_practice_creation() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("journal.sqlite");
+    let journal = Journal::open(&path).unwrap();
+    let connection = rusqlite::Connection::open(&path).unwrap();
+    connection
+        .execute(
+            "INSERT INTO preferences(key,value) VALUES('display',?1)",
+            ["{\"unknownField\":true}"],
+        )
+        .unwrap();
+    assert!(journal.preferences().is_err());
+    let created = journal
+        .create_cbt_practice(
+            CbtPracticeStart {
+                operation_id: uuid::Uuid::new_v4().to_string(),
+                target: "Synthetic practice despite unreadable display settings.".into(),
+                date: "2026-12-03".into(),
+                exercise: CbtExercise::SmallAction,
+                analysis: None,
+            },
+            100,
+        )
+        .unwrap();
+    assert_eq!(
+        created.attempt.plan.unwrap().review_time_zone,
+        "Europe/Paris"
+    );
+    assert!(
+        journal.preferences().is_err(),
+        "reading defaults must not rewrite the saved preferences"
+    );
+}

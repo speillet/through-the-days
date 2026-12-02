@@ -30,6 +30,9 @@ If the answer indicates acute danger of suicide or self-harm, set support=true w
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CbtRequest {
+    /// Local worksheet identity for repeat protection; never included in the provider body.
+    #[serde(default)]
+    pub reflection_id: Option<String>,
     pub model: String,
     pub step: u8,
     pub text: String,
@@ -154,7 +157,13 @@ pub fn read_models(response: &Response) -> ModelsPage {
     }
 }
 pub fn body(request: &CbtRequest) -> Result<Zeroizing<Vec<u8>>, CommandError> {
-    if request.step > 6 || request.text.trim().is_empty() {
+    if request.step > 6
+        || request.text.trim().is_empty()
+        || request
+            .reflection_id
+            .as_ref()
+            .is_some_and(|id| id.is_empty() || id.len() > 128)
+    {
         return Err(CommandError::ai_invalid_output());
     }
     // Input bound, independent of the response-token bound. No silent truncation.

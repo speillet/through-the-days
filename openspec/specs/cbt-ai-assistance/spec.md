@@ -22,6 +22,11 @@ CBT assistance SHALL send only the current answer and its stage through the sele
 - **WHEN** the person approves the preview
 - **THEN** only that answer and stage are sent with the app's instructions; other answers, journal records, scores, dates and identifiers are omitted.
 
+#### Scenario: Local worksheet identity stays local
+
+- **WHEN** two saved worksheets have identical answer text and stage but different local identities
+- **THEN** each independently consented first request is eligible, repeat protection uses the local worksheet identity and neither identity is included in the provider payload.
+
 ### Requirement: Bounded English prompts
 
 The assistant SHALL offer at most two distinct prompts from approved English templates with exact quotes from the selected answer. It SHALL reject unexpected fields, invented quotes, duplicate prompts, multiple interpretive prompts, unsupported template identifiers, refusal and incomplete output without modifying authored records. It SHALL expose no tools or arbitrary actions.
@@ -82,3 +87,13 @@ The flow SHALL offer manual exits and prevent another request for an unchanged s
 
 - **WHEN** the selected answer produces acute-support output
 - **THEN** reflection suggestions stop and human-support information explicitly identifies France and 3114.
+
+#### Scenario: Reopen an unchanged reflection
+
+- **WHEN** a completed worksheet request is revisited after the view remounts with the same answer and stage
+- **THEN** the native boundary reports a distinct repeated-input outcome without another provider request, and the interface offers manual continuation, Pause, a small action or Return to Journal rather than a generic request failure.
+
+#### Scenario: Repeat guards reset with the connection
+
+- **WHEN** the person replaces or removes the provider key, or erases app data
+- **THEN** the connection's transient worksheet repeat guards are cleared, and any later content request still requires a ready evaluated connection and fresh preview/consent.

@@ -70,7 +70,13 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
     };
     void open();
   }, [api, initialPracticeId, initialSessionId, initialPlanId, sourceEntryId, initialDate, today]);
+  async function changeContent(work: () => void) {
+    await flushAll();
+    if (!hasPending()) work();
+  }
   async function perform(work: () => Promise<unknown>) {
+    await flushAll();
+    if (hasPending()) return;
     setBusy(true); setError(null);
     try { await work(); await load(); } catch (caught) { setError(toCommandError(caught).message); }
     finally { setBusy(false); }
@@ -109,17 +115,17 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
       <p className="view-subtitle">A little space to reflect, try a small step, and return to it later.</p></div>
       {!selected && !practice ? <div className="settings-actions"><Button variant="primary" disabled={busy} onClick={() => void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }))}>New thought record</Button>
         <Button disabled={busy} onClick={() => void perform(() => smallAction())}>New small action</Button>
-        <Button onClick={() => setSection('analyse')}>Analyse journal for CBT</Button></div> : null}
+        <Button onClick={() => void changeContent(() => setSection('analyse'))}>Analyse journal for CBT</Button></div> : null}
     </header>
     {error ? <Notice tone="error" actions={<Button onClick={() => void load()}>Try again</Button>}>{error}</Notice> : null}
     {selected && returnPracticeId ? <PracticeContext id={returnPracticeId} onBack={() => { void flushAll().then(() => { if (!hasPending()) close(); }); }} /> : null}
     {practice ? <PracticeView key={practice.id} initial={practice} onClose={() => { setPractice(null); setReturnPracticeId(null); setSection('paths'); }} onOpen={attempt => openAttempt(practice.id, attempt)} /> : selected?.kind === 'session' ? <ThoughtRecord key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} onPlan={smallAction} /> :
       selected?.kind === 'plan' ? <ActionPlan key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} /> : <>
         <div role="group" aria-label="Exercise collections" className="cbt-collections">
-          {(['sessions', 'plans', 'paths', 'trash'] as const).map((tab) => <Button key={tab} aria-pressed={section === tab} onClick={() => setSection(tab)}>{tab === 'sessions' ? 'Thought records' : tab === 'plans' ? 'Small actions' : tab === 'paths' ? 'Practice paths' : 'Exercise trash'}</Button>)}
+          {(['sessions', 'plans', 'paths', 'trash'] as const).map((tab) => <Button key={tab} aria-pressed={section === tab} onClick={() => void changeContent(() => setSection(tab))}>{tab === 'sessions' ? 'Thought records' : tab === 'plans' ? 'Small actions' : tab === 'paths' ? 'Practice paths' : 'Exercise trash'}</Button>)}
         </div>
         <p className="reading-meta">Optional reflection, at your pace. Skip and Pause are always available. Your journal prose stays separate.</p>
-        {section === 'paths' ? <PracticeCollection date={initialDate ?? today} onOpen={setPractice} onCreated={created} /> : section === 'analyse' ? <JournalAnalysis date={initialDate ?? today} entryId={sourceEntryId} onCreated={created} onManual={() => void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }))} /> : loading ? <p role="status">Opening your exercises…</p> : section === 'sessions' ? <>
+        {section === 'paths' ? <PracticeCollection date={initialDate ?? today} onOpen={(path) => void changeContent(() => setPractice(path))} onCreated={created} /> : section === 'analyse' ? <JournalAnalysis date={initialDate ?? today} entryId={sourceEntryId} onCreated={created} onManual={() => void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }))} /> : loading ? <p role="status">Opening your exercises…</p> : section === 'sessions' ? <>
           {!sessions.length ? <div className="cbt-empty"><h2>Start with one situation</h2><p>Seven optional questions, saved as you go. You can pause and return another day.</p></div> :
             <ul className="cbt-records">{sessions.map((record) => <li key={record.id}>
               <div><h2>{record.answers[0].text.trim() || 'Thought record'}</h2><p className="reading-meta">{record.date} · {record.status === 'completed' ? 'Completed' : record.status === 'paused' ? 'Paused' : 'In progress'} · step {record.step + 1} of 7</p></div>

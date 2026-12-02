@@ -79,6 +79,35 @@ The system SHALL support behavioural activation and problem solving with managea
 - **WHEN** the person declines the optional next-check-in follow-up
 - **THEN** the app continues without a penalty or repeated mandatory question.
 
+#### Scenario: Practice-created plan uses the journal zone
+
+- **WHEN** a small-action or problem-solving plan is created as a first or later practice attempt
+- **THEN** its unscheduled planned/review zones start with the journal's current time-zone preference, matching standalone plans; unreadable preferences use the app's displayed defaults without changing the stored preference payload.
+
+#### Scenario: First schedule on an older unscheduled plan
+
+- **WHEN** the person first enters a planned or review clock time on an older plan with that time still empty
+- **THEN** the displayed preference zone is used for that new schedule rather than silently retaining an earlier default UTC zone; an already chosen schedule retains its stored zone.
+
+#### Scenario: Outcome time in the person's zone
+
+- **WHEN** an action outcome is read from its practice path or plan editor
+- **THEN** its original recording instant is displayed in the current preference zone, independently of the zone used for the plan's schedule.
+
+### Requirement: Preserved local schedules
+
+Action plans SHALL retain their chosen local times, supported zones and acknowledged resolved instants through unrelated edits, history, trash and encrypted recovery, even when time-zone rules change. Reminders SHALL use the stored instant. Only an explicit local-time or zone change SHALL resolve a new instant; new ambiguous/nonexistent choices SHALL be rejected without losing the previous saved record.
+
+#### Scenario: Rules change after scheduling
+
+- **WHEN** a valid saved schedule resolves differently, ambiguously or not at all under an updated rules database
+- **THEN** the existing instant and authored local-time/zone survive backup validation, restore, trash recovery and unrelated note/outcome edits instead of making the journal unrecoverable.
+
+#### Scenario: Explicitly revise a schedule
+
+- **WHEN** the person changes a local time or its zone
+- **THEN** the new instant is resolved under the current rules and acknowledged only if valid; unchanged schedules keep their stored instant, and reminder eligibility uses that acknowledged instant.
+
 ### Requirement: Optional supportive framing
 
 The system SHALL present exercises as optional reflection tools, keep English first-party questions, and avoid diagnostic labels or claims of established clinical effectiveness.
@@ -119,7 +148,7 @@ The system SHALL let a person explicitly create an optional behavioural experime
 
 ### Requirement: Bounded action review
 
-Experiment reminders SHALL be off by default and offer at most one explicitly enabled internal reminder per plan at the first check-in after its chosen due time, as confirmed in D-015. Skip SHALL consume the reminder without recording an outcome or repeating the prompt. This milestone SHALL schedule no macOS notification and SHALL respect Gentle view and the person's ability to pause.
+Experiment reminders SHALL be off by default and offer at most one explicitly enabled internal reminder per plan at the first visible check-in after its chosen due time, as confirmed in D-015. Skip SHALL consume the reminder without recording an outcome or repeating the prompt. This milestone SHALL schedule no macOS notification and SHALL respect Gentle view and the person's ability to pause.
 
 #### Scenario: No reminder consent
 
@@ -130,3 +159,13 @@ Experiment reminders SHALL be off by default and offer at most one explicitly en
 
 - **WHEN** the person skips an enabled reminder at a check-in after its due time
 - **THEN** the app continues, no outcome is invented, and the same reminder is not offered again.
+
+#### Scenario: Reminder below the writing
+
+- **WHEN** a due reminder is mounted below the writing but has not entered the visible foreground check-in
+- **THEN** mounting, writing or changing slot/date does not consume it; the single offer is consumed only after becoming visible or an explicit reminder interaction, and no outcome is inferred.
+
+#### Scenario: Gentle check-in
+
+- **WHEN** Gentle view hides tracking prompts
+- **THEN** the optional review reminder remains hidden and unconsumed for a later eligible visible check-in.

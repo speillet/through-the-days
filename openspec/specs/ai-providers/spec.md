@@ -76,7 +76,7 @@ For the connected provider, Settings SHALL offer only models that are available 
 
 ### Requirement: Checking a key without journal content
 
-When the person saves a key, the system SHALL check it without journal content and report a rejected key without enabling AI actions; an unreachable provider SHALL leave an explicit unchecked outcome and allow a retry.
+When the person saves a key, the system SHALL check it without journal content and report a rejected key without enabling AI actions. An unsuccessful check SHALL remain retryable through Check again or a later explicitly consented request, without an automatic retry or model change.
 
 #### Scenario: Invalid key
 
@@ -93,9 +93,14 @@ When the person saves a key, the system SHALL check it without journal content a
 - **WHEN** the person consents to the first correction request after opening the app
 - **THEN** the saved key and model availability are checked again without journal content, and a rejected key, unavailable model or failed check stops the correction request.
 
+#### Scenario: Explicit request after an unsuccessful manual check
+
+- **WHEN** a previously accepted key cannot be checked manually because the provider is unreachable, and the person later consents to CBT assistance or journal analysis
+- **THEN** the app checks that key again without journal content and sends the selected content only after acceptance and model validation; no automatic retry or alternative model is used.
+
 ### Requirement: Requests only to the chosen provider
 
-The system SHALL send provider requests only from the native app over HTTPS to the chosen provider's API host, never from the interface, and SHALL let the person cancel an in-progress request without changing journal content.
+The system SHALL send provider requests only from the native app over HTTPS to the chosen provider's API host. Cancellation SHALL stop unsent stages of the consented operation, including Keychain waits, key checks and gaps before content transmission, without changing journal content; late answers SHALL not be applied. Failures SHALL report the actual outcome without naming another provider.
 
 #### Scenario: Interface reaching a provider
 
@@ -111,6 +116,26 @@ The system SHALL send provider requests only from the native app over HTTPS to t
 
 - **WHEN** the person cancels a correction request in progress
 - **THEN** no result is applied and a late answer is discarded.
+
+#### Scenario: First request cancelled during its key check
+
+- **WHEN** a correction or CBT request uses previously accepted settings after relaunch and the person cancels during its initial model check
+- **THEN** the operation reports cancellation, sends no subsequent content request and applies no late answer, even though the saved key check previously said Accepted.
+
+#### Scenario: Cancellation between request stages
+
+- **WHEN** the person cancels after the key check finishes but before the consented content request starts
+- **THEN** that content request does not start and a future freshly consented operation remains available.
+
+#### Scenario: Cancellation while Keychain waits
+
+- **WHEN** the person cancels a consented request while its saved key is waiting on Keychain
+- **THEN** completing the Keychain read starts no key check or content request for the cancelled operation.
+
+#### Scenario: Failure wording matches the selected surface
+
+- **WHEN** an OpenAI CBT or journal-analysis request is unreachable, times out, rejects the key, refuses or returns invalid output
+- **THEN** the English failure reports that actual outcome using provider-neutral wording, never names Claude as the failed recipient and does not describe an analysis result as a writing correction.
 
 ### Requirement: Device-local technical request records
 

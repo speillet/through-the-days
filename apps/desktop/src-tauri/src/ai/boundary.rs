@@ -36,20 +36,44 @@ pub struct Requests {
     /// The request in progress and the channel that cancels it.
     active: Mutex<Option<(u64, mpsc::Sender<Event>)>>,
     next: AtomicU64,
+    cancelled: AtomicU64,
 }
+
+/// One consented operation, including its initial key check and the later content send.
+#[derive(Clone, Copy)]
+pub struct Token(u64);
 
 impl Requests {
     fn active(&self) -> MutexGuard<'_, Option<(u64, mpsc::Sender<Event>)>> {
         self.active.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    pub fn token(&self) -> Token {
+        Token(self.cancelled.load(Ordering::Acquire))
+    }
+
+    pub fn is_current(&self, token: Token) -> bool {
+        self.cancelled.load(Ordering::Acquire) == token.0
+    }
+
     /// Sends `request` and waits for its outcome. A request already in progress is cancelled:
     /// only the newest one can still apply its result.
-    pub fn run(&self, transport: Arc<dyn Transport>, request: Request) -> Outcome {
+    pub fn run_with(
+        &self,
+        token: Token,
+        transport: Arc<dyn Transport>,
+        request: Request,
+    ) -> Outcome {
         let wait = request.timeout + GRACE;
         let (sender, receiver) = mpsc::channel();
         let id = self.next.fetch_add(1, Ordering::Relaxed);
-        if let Some((_, earlier)) = self.active().replace((id, sender.clone())) {
+        // Check and register under the same lock as cancel: a cancellation between two
+        // stages of an operation cannot be lost before the next network request starts.
+        let mut active = self.active();
+        if !self.is_current(token) {
+            return Outcome::Cancelled;
+        }
+        if let Some((_, earlier)) = active.replace((id, sender.clone())) {
             let _ = earlier.send(Event::Cancelled);
         }
         let spawned = thread::Builder::new()
@@ -58,6 +82,7 @@ impl Requests {
                 let result = transport.send(&request);
                 let _ = sender.send(Event::Done(result));
             });
+        drop(active);
         let outcome = match spawned {
             Err(_) => Outcome::Unreachable,
             Ok(_) => match receiver.recv_timeout(wait) {
@@ -79,7 +104,9 @@ impl Requests {
 
     /// Cancels the request in progress, if any.
     pub fn cancel(&self) {
-        if let Some((_, sender)) = self.active().take() {
+        let mut active = self.active();
+        self.cancelled.fetch_add(1, Ordering::AcqRel);
+        if let Some((_, sender)) = active.take() {
             let _ = sender.send(Event::Cancelled);
         }
     }

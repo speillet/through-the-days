@@ -62,7 +62,7 @@ export interface CbtApi {
 }
 
 export interface CbtSuggestion { kind: 'evidence' | 'context' | 'exceptions' | 'supported' | 'preference' | 'selfCorrection' | 'smallAction' | 'pause'; text: string; sourceQuote: string }
-export interface CbtRequest { model: string; step: number; text: string }
+export interface CbtRequest { reflectionId?: string; model: string; step: number; text: string }
 export interface CbtResult { support: boolean; suggestions: CbtSuggestion[]; model: string; promptVersion: string }
 export interface OpenAiApi {
   openaiStatus(): Promise<AiStatus>;

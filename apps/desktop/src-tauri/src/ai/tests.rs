@@ -394,7 +394,8 @@ fn a_cancelled_check_applies_nothing() {
     };
     fixture.transport.wait_for_request();
     ai.cancel();
-    let status = saving.join().unwrap().unwrap();
+    assert_eq!(saving.join().unwrap().unwrap_err().code, "aiCancelled");
+    let status = ai.status();
     fixture.transport.release();
     assert_eq!(status.check, KeyCheck::NotChecked);
     assert!(status.models.is_empty());
@@ -419,7 +420,8 @@ fn a_check_overtaken_by_a_key_change_is_discarded() {
     // Removing the key cancels the check under way.
     ai.remove_key().unwrap();
     fixture.transport.release();
-    let status = saving.join().unwrap().unwrap();
+    assert_eq!(saving.join().unwrap().unwrap_err().code, "aiCancelled");
+    let status = ai.status();
     assert!(!status.key_saved);
     assert_eq!(status.check, KeyCheck::NotChecked);
     assert_eq!(fixture.keychain_item(), None);
@@ -442,7 +444,7 @@ fn a_slow_answer_after_the_timeout_is_never_applied() {
     let mut request = super::claude::models_request(&key(KEY), None);
     request.timeout = Duration::from_millis(10);
     let started = std::time::Instant::now();
-    let outcome = requests.run(Arc::new(Late), request);
+    let outcome = requests.run_with(requests.token(), Arc::new(Late), request);
     assert_eq!(outcome, super::boundary::Outcome::TimedOut);
     assert!(started.elapsed() < Duration::from_secs(3));
 }
@@ -959,4 +961,74 @@ fn a_refusal_is_reported_and_never_retried_on_another_model() {
     assert!(body.get("fallbacks").is_none());
     assert_eq!(body["model"], OPUS);
     assert_eq!(fixture.records().pop().unwrap().outcome, Outcome::Refused);
+}
+
+#[test]
+fn cancelling_the_first_correction_key_check_after_relaunch_sends_no_writing() {
+    let fixture = Fixture::new();
+    connected(&fixture);
+    let ai = Arc::new(fixture.ai());
+    fixture.lists(&[OPUS]).transport.hold();
+    let worker = Arc::clone(&ai);
+    let task = thread::spawn(move || worker.request_corrections(correction_request(OPUS), now()));
+    fixture.transport.wait_for_request();
+    ai.cancel();
+    fixture.transport.release();
+    assert_eq!(task.join().unwrap().unwrap_err().code, "aiCancelled");
+    assert!(posts(&fixture).is_empty());
+}
+
+#[test]
+fn a_cancel_between_key_check_and_send_stops_that_operation_but_not_a_future_one() {
+    let requests = super::boundary::Requests::default();
+    let transport = FakeTransport::default();
+    let token = requests.token();
+    transport.answer(200, &page(&[OPUS], None));
+    assert!(matches!(
+        requests.run_with(
+            token,
+            Arc::new(transport.clone()),
+            super::claude::models_request(&key(KEY), None)
+        ),
+        super::boundary::Outcome::Answered(_)
+    ));
+    // The key check is finished and no transfer is registered at this instant.
+    requests.cancel();
+    let body = super::corrections::request_body(OPUS, &["I recieved it.".into()]);
+    assert_eq!(
+        requests.run_with(
+            token,
+            Arc::new(transport.clone()),
+            super::corrections::request(&key(KEY), body)
+        ),
+        super::boundary::Outcome::Cancelled
+    );
+    assert_eq!(transport.sent().len(), 1);
+    transport.answer(200, &page(&[OPUS], None));
+    assert!(matches!(
+        requests.run_with(
+            requests.token(),
+            Arc::new(transport.clone()),
+            super::claude::models_request(&key(KEY), None)
+        ),
+        super::boundary::Outcome::Answered(_)
+    ));
+    assert_eq!(transport.sent().len(), 2);
+}
+
+#[test]
+fn cancelling_while_keychain_is_waiting_stops_the_first_correction_before_any_network_call() {
+    let fixture = Fixture::new();
+    connected(&fixture);
+    let ai = Arc::new(fixture.ai());
+    fixture.keychain.show_read_prompt();
+    let worker = Arc::clone(&ai);
+    let task = thread::spawn(move || worker.request_corrections(correction_request(OPUS), now()));
+    fixture.keychain.wait_for_prompt();
+    let checks = fixture.transport.sent().len();
+    ai.cancel();
+    fixture.keychain.answer();
+    assert_eq!(task.join().unwrap().unwrap_err().code, "aiCancelled");
+    assert_eq!(fixture.transport.sent().len(), checks);
+    assert!(posts(&fixture).is_empty());
 }

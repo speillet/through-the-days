@@ -51,3 +51,8 @@ Status: manual implementation authorised on 25 November and continued CBT/OpenAI
 - 285 Rust unit/integration cases pass, plus separate doc targets. Native evidence/review tests use temporary SQLite; explicit Done and Not yet outcomes do not duplicate journal actions or canonical wins. Strict Clippy and the signed debug bundle pass.
 - Eight native launches pass on macOS 26.5.2 (25F84), including actual CBT projection, summary freshness, source exclusion and notes recovery. All data is fictional; no additional live AI calls were made.
 - Verified deltas are synchronised into cbt-worksheets, cbt-ai-assistance, weekly-reviews and personal-timeline main specs. Task 5.1 remains unchecked pending the person's physical-key, VoiceOver, Keychain and OS-offline result. The prepared isolated window and docs/cbt-native-acceptance.md make that check reviewable.
+
+## 6. December 2 CBT reliability repairs
+
+- [x] 6.1 Return a dedicated no-new-information result scoped to worksheet identity, clear session guards on key changes/erasure and retry a failed key check only on a fresh explicitly consented request. Native synthetic AI cases pass 76/76 with three live-only cases ignored; no provider content includes local worksheet IDs.
+- [x] 6.2 Consume an optional reminder only after actual visibility or explicit interaction, leaving Gentle/off-screen offers unconsumed; create practice plans in current preference zones and preserve recorded schedule instants through unrelated edits, histories and recovery. Public practice/reliability cases and eleven core practice cases pass; original physical native acceptance remains open.

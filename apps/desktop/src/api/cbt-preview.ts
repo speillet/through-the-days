@@ -7,6 +7,7 @@ import { isIsoDate, isValidTimeZone } from '../domain/dates';
 
 interface Stored<T> { record: T; trashedAt: number | null }
 export interface CbtSnapshot extends PracticeSnapshot {
+  preferences?: { timeZone: string };
   cbtSessions?: Stored<CbtSession>[];
   cbtPlans?: Stored<CbtActionPlan>[];
   cbtSessionHistory?: Record<string, CbtSession[]>;
@@ -164,8 +165,10 @@ export function createCbtPreview(access: Access, now: () => number, entries: () 
       sourceEntryId: source, createdAt: previous?.createdAt ?? now(), updatedAt: Math.max(now(), previous?.updatedAt ?? now()),
       outcomeAt: previous?.outcomeAt ?? (input.outcome !== null ? now() : null),
       reminderConsumedAt: previous?.reminderConsumedAt ?? null,
-      reviewAt: reviewInstant(input.reviewLocalTime, input.reviewTimeZone),
-      plannedAt: reviewInstant(input.plannedLocalTime, input.plannedTimeZone), revision: input.revision + 1 });
+      reviewAt: previous && previous.reviewLocalTime === input.reviewLocalTime && previous.reviewTimeZone === input.reviewTimeZone
+        ? previous.reviewAt : reviewInstant(input.reviewLocalTime, input.reviewTimeZone),
+      plannedAt: previous && previous.plannedLocalTime === input.plannedLocalTime && previous.plannedTimeZone === input.plannedTimeZone
+        ? previous.plannedAt : reviewInstant(input.plannedLocalTime, input.plannedTimeZone), revision: input.revision + 1 });
     if (consume) {
       if (!record.reminderEnabled || record.reminderConsumedAt !== null || record.reviewAt === null || record.reviewAt > now()) fail('cbt');
       record.reminderConsumedAt = now();

@@ -218,7 +218,7 @@ export function PracticeView({
         onCancel={() => setClearAnalysis(false)}
         onConfirm={async () => {
           if (!(await draft.flush()))
-            throw new Error('Save your current edits before clearing AI material.');
+            throw { code: 'cbt', message: 'Save your current edits before clearing AI material.' };
           const current = draft.current().value;
           const cleared = await api.clearCbtPracticeAnalysis(current.id, current.revision);
           draft.load(cleared);
@@ -263,7 +263,7 @@ export function PracticeView({
                   {attempt.plan?.outcomeAt ? (
                     <p className="reading-meta">
                       Outcome recorded{' '}
-                      {recordedTime(attempt.plan.outcomeAt, attempt.plan.reviewTimeZone)}
+                      {recordedTime(attempt.plan.outcomeAt, preferences.timeZone)}
                     </p>
                   ) : null}
                 </div>
