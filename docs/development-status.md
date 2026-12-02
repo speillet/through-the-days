@@ -1,5 +1,13 @@
 # Development status
 
+## Repository reliability repairs on December 2, 2026
+
+All 23 open issues #112–#134 remain relevant against main `dcb3c84` and have software repairs with regressions. [The issue audit](issue-resolution-2026-12-02.md) maps each issue to its observable fix and evidence: cancellation across initial AI checks, useful repetition/errors, preserved CBT creation drafts and citations, visible-only reminders, local schedules resilient to rule changes, correction corruption/focus/undo/Unicode safety, reading refresh/notes resilience, managed backup publication/error causes and synchronous per-folder ownership in every build.
+
+Verification: 634 interface cases, 158 compiled WebKit/Chromium cases and 317 Rust cases pass, with three live-only evaluations deliberately ignored. TypeScript, strict workspace Clippy, debug macOS build and all ten isolated native smoke launches pass. Strict OpenSpec validation passes 32 items. No journal/backup schema or model/prompt changes, live paid request, installed-app update or personal-journal use. Historical unmanaged backup files remain outside automatic deletion; recorded schedule instants remain authoritative until explicitly rescheduled.
+
+Verified scenarios are synchronised to affected main specs; narrowly verified desktop ownership and trash/publication capabilities do not imply closure of original native milestones. Physical acceptance and all unimplemented emotion/ACT tasks remain open. No change is archived.
+
 ## ACT planning on December 2, 2026
 
 The person confirmed ACT from selected journal analysis plus manual offline exercises (D-030). [add-act-practices](../openspec/changes/add-act-practices/proposal.md) defines four proposed original templates, independent authored values/answers, flexible dated attempts and an ACT-specific evaluation gate for the existing consent-bound journal route. The exact English questions remain reviewable draft content under O-012.

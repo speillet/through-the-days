@@ -68,7 +68,7 @@ While a file is being written, it is named `.ttd-incomplete-<random>` in the sam
 
 ## The registry
 
-Each backup folder has a registry, `.through-the-days-backups.json`. It lists the backups this application encrypted, verified and published there:
+Each backup folder has a registry, `.through-the-days-backups.json`. It reserves verified backup names and digests before publication; listing exposes only those whose final regular file exists:
 
 ```json
 {
@@ -107,17 +107,17 @@ Explicit backups, daily backups, pre-migration backups and the safety backup bef
 3. Create a new temporary file in the folder. A folder that refuses it, for example because it is read-only, fails here as `backupFolder`.
 4. Take the snapshot described above. The desktop app's explicit and daily backups take it before step 1 instead (see *Writing during a backup* below).
 5. Encrypt it into the temporary file and flush the file to permanent storage.
-6. Verify it: decrypt the temporary file, compare it byte for byte with the plaintext, then load and validate it exactly as a restore would, including the upgrade of an older schema.
+6. Verify it: decrypt the temporary file, compare it byte for byte with the plaintext, then load and validate it exactly as a restore would, including the upgrade of an older schema. An inaccessible verification file/drive is a backup-folder failure; malformed, truncated or mismatched encrypted content is backup validation.
 7. Compute the SHA-256 digest of the encrypted file.
-8. Publish it by renaming it to its final name in the same folder. The rename never replaces an existing file. Some file systems cannot rename without replacing: exFAT on macOS, the usual format of drives shared with other computers, reports the exclusive rename as unsupported (`ENOTSUP`). The app then checks that the final name, which contains a new random UUID, is unused and renames the file with a plain rename. A name that is already taken fails the backup and leaves that file untouched. Then flush the folder.
-9. Register it in the registry. If registration fails, the published file is removed and the backup is reported as failed.
+8. Durably register its new final name, creation time and verified encrypted digest. The final file does not exist yet, so listing ignores the reservation until publication. A registration failure stops before the rename.
+9. Publish it by renaming it to its final name in the same folder. The rename never replaces an existing file. Some file systems cannot rename without replacing: exFAT on macOS, the usual format of drives shared with other computers, reports the exclusive rename as unsupported (`ENOTSUP`). The app then checks that the final name, which contains a new random UUID, is unused and renames the file with a plain rename. A name that is already taken fails the backup and leaves that file untouched. Then flush the folder. If publication fails, remove the reservation best-effort; retention also forgets missing files. If the process stops immediately after publication, its final file is already managed by the durable registry.
 10. Prune older backups (see [Retention](#retention)).
 
 Success is reported, and the daily backup recorded, only after step 9. A failure in steps 1 to 9 leaves earlier backups untouched. A failure while pruning sets a retention warning but does not make the new backup fail.
 
 **Writing during a backup (desktop app).** For an explicit or a daily backup, the desktop app holds the journal only to take the snapshot, before step 1, and to record the result. The other steps run without it, so saving and reading go on while the backup is encrypted and verified, or while a slow or unresponsive drive keeps it waiting; the backup holds the journal as it was when the snapshot was taken. Counting and listing the folder's backups do not hold the journal either. Backups wait for each other, so two of them never write in a folder and its registry at once; the safety backup before a restore and the pre-migration backup wait too, and hold the journal throughout. A backup or a restore that waited reads the time when it starts, not when it was requested, so each backup is dated with the time it is made and counts for that journal date. A result is recorded only if the backup's folder and passphrase are still the chosen ones when it completes; otherwise the new settings stand and a due backup is made with them. Quitting the app during a backup stops it as a crash would (see [Failure handling](#failure-handling)). The desktop shell's tests in `apps/desktop/src-tauri/src/state/tests.rs` check this by holding a backup's folder accesses, as a stalled drive would.
 
-**Checking a folder.** `probe_backup_folder` checks that a folder can receive backups without making one: it writes and flushes a small file named `.ttd-incomplete-probe-*`, publishes it under a new name with the same exclusive rename and fallback as step 8, and removes it. Any failure is `backupFolder`, and nothing is left behind; a leftover from an interrupted check carries the temporary prefix, so the next backup removes it.
+**Checking a folder.** `probe_backup_folder` checks that a folder can receive backups without making one: it writes and flushes a small file named `.ttd-incomplete-probe-*`, publishes it under a new name with the same exclusive rename and fallback as step 9, and removes it. Any failure is `backupFolder`, and nothing is left behind; a leftover from an interrupted check carries the temporary prefix, so the next backup removes it.
 
 ## Validation
 
@@ -194,7 +194,7 @@ After each successful publication, pruning keeps the 30 newest registered backup
 - **Missing files** are removed from the registry silently: the person deleted them.
 - **Failures** to inspect, delete or rewrite the registry keep the affected entries and report a retention warning.
 
-Deleted entries, including permanently deleted ones, can remain in older backups until those backups are pruned, about 30 backups later, or until the person deletes the backup files. Deleting an entry is not forensic erasure.
+Deleted entries, including permanently deleted ones, can remain in older managed backups until those backups are pruned, about 30 backups later, or until the person deletes the backup files. Older versions could leave an unregistered final file if interrupted between publication and registration. Such pre-existing unmanaged files are not automatically adopted or deleted: inspect the chosen backup folder separately, and use the native file picker to recover any copy to keep. This fix prevents that gap for new backups without treating arbitrary existing files as app-owned. Deleting an entry is not forensic erasure.
 
 ## Destination
 
@@ -240,7 +240,7 @@ If the backup cannot be made, the journal stays at its earlier version, unchange
 | Newer format or schema version | Restore fails and the journal is unchanged. |
 | Header demands a work factor above 2^22 | Refused before key derivation; restore fails and the journal is unchanged. |
 | Backup with weakened table definitions | Its rows are restored into this build's schema; rows that break its constraints fail the restore. |
-| Backup interrupted by a crash or power loss | Only a `.ttd-incomplete-*` file can remain. It is never listed and is removed by the next backup; earlier backups are intact. |
+| Backup interrupted by a crash or power loss | Before publication, a managed incomplete file and an unlisted reservation may remain; after publication, the complete backup is already registered for listing and retention. No interrupted attempt is recorded as a successful daily backup. |
 | Restore from the startup screen interrupted by a quit, crash or power loss (desktop app) | The next launch opens the journal as it was or the complete restored journal, never an empty one, and removes the staging files. |
 | Folder missing, not a folder or read-only | `backupFolder` before the snapshot is encrypted, with no key derivation and no file written; no success is recorded and earlier backups are intact. |
 | File system without exclusive renames (exFAT) | Published with a plain rename to its new, unused name. |
@@ -310,7 +310,7 @@ The `journal-core` tests exercise this contract with real temporary SQLite datab
 | Restoring a version-1 pre-migration backup into a current journal | `recovery.rs`: `pre_migration_backup_of_an_older_schema_restores_into_a_current_journal` |
 | Restoring the pre-migration backup of a journal exactly as version 2 stored it: entries, trash times and preferences come back, every entry included in insights | `recovery.rs`: `pre_migration_backup_of_a_version_2_journal_restores_its_trash_and_preferences` |
 | Weekly notes and milestones call for a safety backup; a generated summary alone does not | `recovery.rs`: `weekly_notes_and_milestones_are_reading_records_but_a_summary_alone_is_not`; `apps/desktop/src-tauri/src/state/tests.rs`: `authored_reading_or_cbt_records_alone_get_a_safety_backup_before_a_restore` |
-| Interrupted and failed backups keep the previous backup; only validated backups are listed | `recovery.rs`: `failed_backup_keeps_the_previous_valid_backup_and_lists_only_validated_ones`, `backup_that_cannot_be_registered_is_not_reported_or_left_behind`; `src/recovery.rs`: `a_published_backup_that_cannot_be_registered_is_removed` |
+| Interrupted and failed backups keep the previous backup; only validated backups are listed | `recovery.rs`: `failed_backup_keeps_the_previous_valid_backup_and_lists_only_validated_ones`, `backup_that_cannot_be_registered_is_not_reported_or_left_behind`; `src/recovery.rs`: `publication_starts_only_after_the_verified_backup_is_registered`, `an_interruption_immediately_after_publication_leaves_a_listed_backup`, `verification_tells_an_unavailable_file_from_invalid_encrypted_content` |
 | Folder and registry problems fail before the snapshot is encrypted, with `backupFolder` or `backupRegistry` | `recovery.rs`: `folder_and_registry_problems_fail_before_the_snapshot_is_encrypted` |
 | Publishing on a file system without exclusive renames; an existing file is never replaced | `src/recovery.rs`: `a_folder_without_exclusive_renames_still_receives_registered_backups`, `the_rename_fallback_never_replaces_an_existing_file`, `a_refused_rename_is_a_folder_failure_without_a_fallback` |
 | Folder check | `recovery.rs`: `folder_check_accepts_a_writable_folder_and_leaves_nothing_behind`; `src/recovery.rs`: `the_folder_check_uses_the_rename_fallback_and_leaves_nothing_behind` |

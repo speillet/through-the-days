@@ -97,10 +97,17 @@ pub fn list_backups(folder: &Path) -> Result<Vec<BackupRecord>, Error> {
         .collect())
 }
 
-/// Records a verified backup that is already published under its final name.
+/// Records a verified backup before publishing its final name; listing skips missing files.
 pub(crate) fn register(folder: &Path, backup: Registered) -> Result<(), Error> {
     let mut backups = read(folder)?;
     backups.push(backup);
+    write(folder, &backups)
+}
+
+/// Rolls back a reserved name after publication fails, without touching any backup file.
+pub(crate) fn forget(folder: &Path, name: &str) -> Result<(), Error> {
+    let mut backups = read(folder)?;
+    backups.retain(|backup| backup.name != name);
     write(folder, &backups)
 }
 

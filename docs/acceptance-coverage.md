@@ -206,3 +206,13 @@ These future checks are separate from D-028's delivered 36-word measurements and
 | Recovery and retention | Guided-only/trash-only/path-only data triggers safety protection; old and new records, history and typed links recover exactly. Invalid versions/links do not replace the live journal; older readers are explicitly refused. | Protected migration, encrypted recovery and isolated native smoke using synthetic records. |
 
 Implementation evidence must be recorded before main-spec sync or delivery claims. Original physical-key, VoiceOver, Keychain-prompt and hardware-offline acceptance remains open. Values-to-Action has one canonical ACT definition referenced by the later P2 library.
+
+## December 2 issue-repair evidence
+
+[The issue audit](issue-resolution-2026-12-02.md) records relevance and regression boundaries for all 23 issues #112–#134. All were confirmed; no obsolete/duplicate closure is used. Public UI/native tests reproduce the faulty states before fixes, with synthetic transport/SQLite/clock/visibility/interruption fixtures.
+
+The integrated run passes **634 interface cases**, **158 compiled WebKit/Chromium cases** and **317 Rust cases** (three live-only evaluations deliberately ignored), plus TypeScript, strict workspace Clippy, debug macOS build and ten isolated native smoke launches. Nine recovery unit cases pass after the final verification error classification. Strict OpenSpec validation passes **32 items** and archived checks find no archived changes.
+
+The changes preserve authored input and source privacy together: journal sources keep focus while CBT/generated material awaits checks; failed weekly reads retain the independent notes field. Backup ownership is registered before publication; only managed final files participate in retention. Earlier unmanaged files are not silently deleted. Schedules retain acknowledged instants across newer time-zone rules and recovery; explicit new choices still reject ambiguous/nonexistent times. The per-folder lock survives erasure/restore and fails closed before a denied process can mutate journal/settings/AI files.
+
+This software evidence does not complete physical-key, VoiceOver, real Keychain, exFAT/power-cut, OS-offline or release-window-activation checks. No model is newly enabled, and 72-emotion/ACT proposals remain unimplemented.

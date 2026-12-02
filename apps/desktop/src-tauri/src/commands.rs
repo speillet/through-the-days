@@ -90,7 +90,8 @@ where
     T: Send + 'static,
     F: FnOnce(&Ai) -> Result<T, CommandError> + Send + 'static,
 {
-    blocking(app, operation, move |app, _| {
+    blocking(app, operation, move |app, state| {
+        state.lock().require_data_owner()?;
         let ai = app.try_state::<Ai>().ok_or_else(CommandError::not_ready)?;
         work(&ai)
     })
@@ -106,7 +107,8 @@ where
     T: Send + 'static,
     F: FnOnce(&Ai) -> Result<T, CommandError> + Send + 'static,
 {
-    blocking(app, operation, move |app, _| {
+    blocking(app, operation, move |app, state| {
+        state.lock().require_data_owner()?;
         let state = app
             .try_state::<OpenAi>()
             .ok_or_else(CommandError::not_ready)?;
@@ -660,6 +662,7 @@ pub async fn erase_app_data(
     confirmation: String,
 ) -> Result<StartupStatus, CommandError> {
     blocking(app, "erase_app_data", move |app, state| {
+        state.lock().require_data_owner()?;
         if let Some(ai) = app.try_state::<OpenAi>() {
             ai.0.cancel();
         }

@@ -137,7 +137,7 @@ pub fn verify_backup(path: &Path, passphrase: &str) -> Result<(), Error> {
 /// Decrypts the backup at `path` and loads it as a validated in-memory journal
 /// ([`staged_journal`]). Any failure is [`Error::Restore`].
 fn load_backup(path: &Path, passphrase: &str) -> Result<Connection, Error> {
-    let plaintext = decrypt(path, passphrase)?;
+    let plaintext = decrypt(path, passphrase).map_err(|_| Error::Restore)?;
     staged_journal(&plaintext).map_err(|_| Error::Restore)
 }
 
@@ -215,28 +215,26 @@ fn publish_with<P: AsRef<[u8]>>(
     let plaintext = plaintext()?;
     let plaintext = plaintext.as_ref();
     encrypt_into(temporary.as_file_mut(), plaintext, passphrase)?;
-    verify(temporary.path(), passphrase, plaintext).map_err(|_| Error::BackupValidation)?;
+    verify(temporary.path(), passphrase, plaintext)?;
     let sha256 = registry::file_digest(temporary.path())?;
     let name = registry::new_backup_name(now);
     let path = folder.join(&name);
-    publish_no_clobber(temporary, &path, rename)?;
-    let registered = sync_directory(folder)
-        .map_err(|error| backup_folder_error(&error))
-        .and_then(|()| {
-            registry::register(
-                folder,
-                Registered {
-                    name: name.clone(),
-                    created_at: now,
-                    sha256,
-                },
-            )
-        });
-    if let Err(error) = registered {
-        // An unregistered file is not a validated backup; do not leave it looking like one.
-        let _ = fs::remove_file(&path);
+    // Commit ownership and the verified digest before the final name can appear. A crash
+    // after publication then leaves a managed backup; before it, only a removable temporary.
+    registry::register(
+        folder,
+        Registered {
+            name: name.clone(),
+            created_at: now,
+            sha256,
+        },
+    )?;
+    if let Err(error) = publish_no_clobber(temporary, &path, rename) {
+        // Missing files are also forgotten by the next prune if this best-effort rollback fails.
+        let _ = registry::forget(folder, &name);
         return Err(error);
     }
+    sync_directory(folder).map_err(|error| backup_folder_error(&error))?;
     let retention_warning = registry::prune(folder, &name, now);
     Ok(BackupInfo {
         path,
@@ -350,23 +348,31 @@ fn encrypt_into(file: &mut File, plaintext: &[u8], passphrase: &str) -> Result<(
 
 /// Decrypts the written file and checks it restores exactly what was encrypted.
 fn verify(path: &Path, passphrase: &str, expected: &[u8]) -> Result<(), Error> {
-    let decrypted = decrypt(path, passphrase)?;
+    let decrypted = decrypt(path, passphrase).map_err(|error| match error {
+        Error::BackupFolder | Error::Backup => error,
+        _ => Error::BackupValidation,
+    })?;
     if decrypted.as_slice() != expected {
         return Err(Error::BackupValidation);
     }
-    staged_journal(&decrypted).map(drop)
+    staged_journal(&decrypted)
+        .map(drop)
+        .map_err(|_| Error::BackupValidation)
 }
 
-/// Reads and decrypts the backup at `path`. Any failure is [`Error::Restore`].
+/// Retains file-system failures for publication; load_backup maps all failures to Restore.
 fn decrypt(path: &Path, passphrase: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
-    let file = File::open(path).map_err(|_| Error::Restore)?;
-    let length = file.metadata().map_err(|_| Error::Restore)?.len();
-    let decryptor = Decryptor::new(BufReader::new(file)).map_err(|_| Error::Restore)?;
+    let file = File::open(path).map_err(|error| backup_folder_error(&error))?;
+    let length = file
+        .metadata()
+        .map_err(|error| backup_folder_error(&error))?
+        .len();
+    let decryptor = Decryptor::new(BufReader::new(file)).map_err(decryption_error)?;
     let mut identity = age::scrypt::Identity::new(SecretString::from(passphrase.to_owned()));
     identity.set_max_work_factor(MAXIMUM_WORK_FACTOR);
     let reader = decryptor
         .decrypt(std::iter::once(&identity as &dyn age::Identity))
-        .map_err(|_| Error::Restore)?;
+        .map_err(decryption_error)?;
     let limit = MAXIMUM_IMAGE_BYTES + MAGIC.len() as u64 + 1;
     // The ciphertext is longer than its plaintext: reserving it avoids unzeroed reallocations.
     let capacity = usize::try_from(length.min(limit)).map_err(|_| Error::Restore)?;
@@ -374,11 +380,26 @@ fn decrypt(path: &Path, passphrase: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
     reader
         .take(limit + 1)
         .read_to_end(&mut plaintext)
-        .map_err(|_| Error::Restore)?;
+        .map_err(decryption_io_error)?;
     if plaintext.len() as u64 > limit {
         return Err(Error::Restore);
     }
     Ok(plaintext)
+}
+
+fn decryption_error(error: age::DecryptError) -> Error {
+    match error {
+        age::DecryptError::Io(error) => decryption_io_error(error),
+        _ => Error::Restore,
+    }
+}
+
+fn decryption_io_error(error: io::Error) -> Error {
+    match error.kind() {
+        // Truncated ciphertext and authentication failures are invalid content, not a drive outage.
+        io::ErrorKind::UnexpectedEof | io::ErrorKind::InvalidData => Error::Restore,
+        _ => Error::BackupFolder,
+    }
 }
 
 /// Loads a decrypted payload as an in-memory journal at the current schema version, validated
@@ -681,9 +702,13 @@ mod tests {
         .unwrap_err();
         assert_eq!(failure, Error::Backup);
         let names = names_in(&folder);
-        assert_eq!(names.len(), 1, "no temporary file remains: {names:?}");
-        assert!(names[0].starts_with("ttd-"));
-        assert_eq!(fs::read_to_string(folder.join(&names[0])).unwrap(), content);
+        assert_eq!(
+            names.len(),
+            2,
+            "only the registry and pre-existing file remain: {names:?}"
+        );
+        let published = names.iter().find(|name| name.starts_with("ttd-")).unwrap();
+        assert_eq!(fs::read_to_string(folder.join(published)).unwrap(), content);
         assert!(list_backups(&folder).unwrap().is_empty());
     }
 
@@ -707,31 +732,76 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(failure, Error::BackupFolder);
-        assert!(names_in(&folder).is_empty());
+        assert_eq!(names_in(&folder), vec![REGISTRY_FILE.to_owned()]);
+        assert!(list_backups(&folder).unwrap().is_empty());
     }
 
-    /// local-data-protection — Interrupted backup write: a published file that cannot be
-    /// registered is removed and the backup fails.
     #[test]
-    fn a_published_backup_that_cannot_be_registered_is_removed() {
+    fn publication_starts_only_after_the_verified_backup_is_registered() {
         let directory = tempfile::tempdir().unwrap();
         let folder = backup_folder(directory.path());
         let (journal, _) = journal_with_entry(directory.path());
-        let failure = publish_snapshot_with(
+        let info = publish_snapshot_with(
             &journal.connection,
             &folder,
             PASSPHRASE,
             NOW,
             |temporary, path| {
-                temporary.persist_noclobber(path)?;
-                // The registry becomes unreadable between the folder check and registration.
-                fs::create_dir(path.with_file_name(REGISTRY_FILE)).unwrap();
-                Ok(())
+                let records = crate::registry::read(path.parent().unwrap()).unwrap();
+                assert_eq!(records.len(), 1);
+                assert_eq!(records[0].name, path.file_name().unwrap().to_str().unwrap());
+                assert_eq!(
+                    records[0].sha256,
+                    crate::registry::file_digest(temporary.path()).unwrap()
+                );
+                temporary.persist_noclobber(path).map(drop)
             },
         )
-        .unwrap_err();
-        assert_eq!(failure, Error::BackupRegistry);
-        assert_eq!(names_in(&folder), vec![REGISTRY_FILE.to_owned()]);
+        .unwrap();
+        assert_eq!(list_backups(&folder).unwrap().len(), 1);
+        assert!(info.path.is_file());
+    }
+
+    #[test]
+    fn an_interruption_immediately_after_publication_leaves_a_listed_backup() {
+        let directory = tempfile::tempdir().unwrap();
+        let folder = backup_folder(directory.path());
+        let (journal, _) = journal_with_entry(directory.path());
+        let interrupted = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = publish_snapshot_with(
+                &journal.connection,
+                &folder,
+                PASSPHRASE,
+                NOW,
+                |temporary, path| {
+                    temporary.persist_noclobber(path)?;
+                    // Stop at the publication boundary, before any subsequent registry write.
+                    panic!("synthetic interruption after publication");
+                },
+            );
+        }));
+        assert!(interrupted.is_err());
+        let published: Vec<_> = names_in(&folder)
+            .into_iter()
+            .filter(|name| name.starts_with("ttd-"))
+            .collect();
+        assert_eq!(published.len(), 1);
+        assert_eq!(list_backups(&folder).unwrap()[0].name, published[0]);
+    }
+
+    #[test]
+    fn verification_tells_an_unavailable_file_from_invalid_encrypted_content() {
+        let directory = tempfile::tempdir().unwrap();
+        let missing = directory.path().join("missing.ttd.age");
+        assert_eq!(
+            super::verify(&missing, PASSPHRASE, b"synthetic"),
+            Err(Error::BackupFolder)
+        );
+        fs::write(&missing, b"Synthetic damaged encrypted bytes").unwrap();
+        assert_eq!(
+            super::verify(&missing, PASSPHRASE, b"synthetic"),
+            Err(Error::BackupValidation)
+        );
     }
 
     /// The folder check publishes through the same fallback and leaves nothing behind.

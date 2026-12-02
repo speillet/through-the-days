@@ -34,7 +34,8 @@ use journal_core::{
 use serde::Serialize;
 use serde_json::Value;
 use std::{
-    fs, io,
+    fs::{self, File},
+    io,
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError, TryLockError},
 };
@@ -145,7 +146,6 @@ impl AppState {
         let launch = recover(&self.launch);
         let mut core = self.lock();
         locked();
-        core.load_plan();
         core.open_journal(now);
         let keychain_read = core.plan.remember.then_some(core.secret_generation);
         core.launch_read = keychain_read;
@@ -230,6 +230,7 @@ impl AppState {
         remember: bool,
         now: DateTime<Utc>,
     ) -> Result<StartupStatus, CommandError> {
+        self.lock().require_data_owner()?;
         let _changing = self.secrets();
         let session_to_remember = {
             let core = self.lock();
@@ -290,6 +291,7 @@ impl AppState {
         if confirmation != ERASE_CONFIRMATION {
             return Err(CommandError::confirmation());
         }
+        self.lock().require_data_owner()?;
         let _changing = self.secrets();
         let keychain = self.keychain.delete();
         self.lock().erase(keychain, now)
@@ -310,6 +312,8 @@ impl AppState {
 pub struct Core {
     paths: DataPaths,
     journal: Option<Journal>,
+    // Dropped after the journal connection, and retained across restore/erase.
+    data_owner: Option<File>,
     startup: StartupStatus,
     /// Device-local backup settings, stored in `backup-plan.json`.
     plan: BackupPlan,
@@ -338,6 +342,7 @@ impl Core {
         Self {
             paths,
             journal: None,
+            data_owner: None,
             startup,
             plan: BackupPlan::default(),
             plan_unreadable: false,
@@ -463,6 +468,7 @@ impl Core {
 
     /// Runs the protected upgrade with the folder and passphrase of this session.
     fn migrate(&mut self, now: DateTime<Utc>) -> Result<StartupStatus, CommandError> {
+        self.require_data_owner()?;
         let (folder, passphrase) = self.backup_target()?;
         let journal =
             Journal::migrate_with_backup(&self.paths.journal, folder, passphrase, now.timestamp())?;
@@ -478,6 +484,7 @@ impl Core {
         keychain: Result<(), KeychainError>,
         now: DateTime<Utc>,
     ) -> Result<StartupStatus, CommandError> {
+        self.require_data_owner()?;
         // The connection must be closed before its files are removed.
         self.journal = None;
         let mut failure = None;
@@ -521,12 +528,40 @@ impl Core {
         self.journal.as_ref().ok_or_else(CommandError::not_ready)
     }
 
+    /// Operations on startup recovery and device-local settings also need ownership:
+    /// a failed second launch must not bypass the missing journal connection.
+    pub(crate) fn require_data_owner(&self) -> Result<(), CommandError> {
+        self.data_owner
+            .as_ref()
+            .map(|_| ())
+            .ok_or_else(CommandError::not_ready)
+    }
+
     fn open_journal(&mut self, now: DateTime<Utc>) {
         self.journal = None;
         if paths::create_private_dir(&self.paths.data_dir).is_err() {
             diagnostics::record("create data folder", Error::Storage.code());
             self.startup = open_failed(&self.paths);
             return;
+        }
+        if self.data_owner.is_none() {
+            match crate::single_instance::lock_data_folder(&self.paths.data_dir) {
+                Ok(owner) => {
+                    self.data_owner = Some(owner);
+                    self.load_plan();
+                }
+                Err(error) => {
+                    diagnostics::record("lock data folder", Error::Storage.code());
+                    self.startup = if error.kind() == io::ErrorKind::WouldBlock {
+                        self.status(StartupState::Failed, None, Some(
+                            "This journal is already open in another copy of Through the Days. Close that copy, then try again.".into()
+                        ))
+                    } else {
+                        open_failed(&self.paths)
+                    };
+                    return;
+                }
+            }
         }
         // A restore from the startup screen that stopped while it replaced the journal file is
         // completed or undone first, while the staging file it names is still there. Until that
@@ -611,6 +646,7 @@ impl Core {
     /// in the data folder on the startup disk, not in the backup folder. While the stored file
     /// is unreadable it is kept as it is: choosing a backup folder writes the plan again.
     fn persist_plan(&self) -> Result<(), CommandError> {
+        self.require_data_owner()?;
         if self.plan_unreadable {
             return Ok(());
         }

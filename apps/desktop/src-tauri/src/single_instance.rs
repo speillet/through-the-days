@@ -6,19 +6,45 @@
 //! backup plan wins, and after a restore in one copy the other keeps saving to the journal that
 //! was moved aside.
 //!
-//! Release builds therefore let one copy run. Launching the app again brings the open window
-//! forward, and the new process exits while the app is being built: Tauri initialises plugins in
-//! `Builder::build`, and the app's `setup`, which resolves the data folder and opens the journal,
-//! only runs once the event loop has started. A second copy never gets there.
+//! An exclusive file lock therefore guards each data folder, synchronously before journal
+//! opening, cleanup or recovery, until the native state is dropped. It applies to every build
+//! and is independent of the activation plugin's global socket or another macOS account.
 //!
-//! The guard, `tauri-plugin-single-instance`, is keyed to the app identifier, which development
-//! builds share with the installed app. Development builds never open the real journal (see
-//! [`crate::paths`]), so they are not limited: otherwise `npm run dev` or a native smoke launch
-//! would hand over to the installed app and exit, and launching the installed app would bring a
-//! development window forward.
+//! Release builds additionally use `tauri-plugin-single-instance` to bring an open window
+//! forward and exit the later launch. This is activation convenience, not the integrity guard:
+//! a failed handover must still encounter the data-folder lock. Development builds omit the
+//! activation plugin because their isolated data folders must coexist with the installed app.
 
 use crate::{appearance::MAIN_WINDOW, diagnostics};
+use std::{
+    fs::{File, OpenOptions},
+    io,
+    path::Path,
+};
 use tauri::{AppHandle, Builder, Manager, Runtime};
+
+/// Kept outside cleanup prefixes and never removed by erasure. Removing a held
+/// lock file would let a second process lock a different inode at the same path.
+pub(crate) const DATA_LOCK_FILE: &str = "journal-owner.lock";
+
+/// Claims one data folder until the returned handle is dropped. Unlike the
+/// activation plugin's global socket, this works per macOS account/data folder
+/// and acquires synchronously before any journal or recovery work starts.
+pub(crate) fn lock_data_folder(folder: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(folder.join(DATA_LOCK_FILE))?;
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::from(io::ErrorKind::InvalidInput));
+    }
+    file.try_lock()?;
+    Ok(file)
+}
 
 /// Registers the guard in release builds. Call it before anything else is registered.
 pub fn guard<R: Runtime>(builder: Builder<R>) -> Builder<R> {
@@ -74,6 +100,55 @@ mod tests {
             .build()
             .unwrap();
         assert!(show_open_window(app.handle()));
+    }
+
+    #[test]
+    fn a_data_folder_is_owned_across_processes_until_the_owner_exits() {
+        use crate::{
+            keychain::fake::FakeKeychain,
+            paths::DataPaths,
+            state::{AppState, StartupState},
+        };
+        use std::{env, process::Command};
+        const CHILD_FOLDER: &str = "TTD_TEST_LOCK_CHILD_FOLDER";
+        const CHILD_READY: &str = "TTD_TEST_LOCK_CHILD_READY";
+        const TEST: &str =
+            "single_instance::tests::a_data_folder_is_owned_across_processes_until_the_owner_exits";
+        if let Some(folder) = env::var_os(CHILD_FOLDER) {
+            let state = AppState::new(
+                DataPaths::new(folder.into()),
+                Box::new(FakeKeychain::default()),
+            );
+            state.launch(chrono::Utc::now());
+            let expected = if env::var_os(CHILD_READY).is_some() {
+                StartupState::Ready
+            } else {
+                StartupState::Failed
+            };
+            assert_eq!(state.startup_status().state, expected);
+            return;
+        }
+        let folder = tempfile::tempdir().unwrap();
+        let mut owner = Some(AppState::new(
+            DataPaths::new(folder.path().into()),
+            Box::new(FakeKeychain::default()),
+        ));
+        owner.as_ref().unwrap().launch(chrono::Utc::now());
+        for ready in [false, true] {
+            if ready {
+                drop(owner.take());
+            }
+            let mut child = Command::new(env::current_exe().unwrap());
+            child
+                .args(["--exact", TEST, "--test-threads=1"])
+                .env(CHILD_FOLDER, folder.path())
+                .env_remove(CHILD_READY);
+            if ready {
+                child.env(CHILD_READY, "1");
+            }
+            let result = child.output().unwrap();
+            assert!(result.status.success(), "{result:?}");
+        }
     }
 }
 
