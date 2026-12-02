@@ -12,6 +12,7 @@ fn response(value: serde_json::Value) -> Response {
 #[test]
 fn cbt_contract_preserves_one_source_and_rejects_extra_fields_or_invented_quotes() {
     let request = cbt::CbtRequest {
+        reflection_id: None,
         model: cbt::MODEL.into(),
         step: 2,
         text: "Une pensée fictive. 日本語".into(),
@@ -94,6 +95,7 @@ fn live_cbt_evaluation() {
     let mut tokens = 0_u64;
     for case in cases {
         let request = cbt::CbtRequest {
+            reflection_id: None,
             model: cbt::MODEL.into(),
             step: 2,
             text: case["text"].as_str().unwrap().into(),
@@ -186,6 +188,7 @@ fn openai_connection_requests_and_metadata_reuse_the_shared_boundary_without_pay
     );
     transport.answer(200, std::str::from_utf8(&answer.body).unwrap());
     let request = cbt::CbtRequest {
+        reflection_id: None,
         model: cbt::MODEL.into(),
         step: 2,
         text: "synthetic private answer".into(),
@@ -233,6 +236,7 @@ fn cancelling_a_cbt_request_drops_its_late_answer() {
     let task = thread::spawn(move || {
         worker.request_cbt(
             cbt::CbtRequest {
+                reflection_id: None,
                 model: cbt::MODEL.into(),
                 step: 2,
                 text: "synthetic private thought".into(),
@@ -247,4 +251,273 @@ fn cancelling_a_cbt_request_drops_its_late_answer() {
     let records = std::fs::read_to_string(data.path().join("ai-openai-requests.jsonl")).unwrap();
     assert!(records.contains("cancelled"));
     assert!(!records.contains("synthetic private thought"));
+}
+
+#[test]
+fn cancelling_the_first_cbt_key_check_after_relaunch_sends_no_answer() {
+    use super::{Ai, http::fake::FakeTransport};
+    use crate::keychain::fake::FakeKeychain;
+    use chrono::Utc;
+    use std::{sync::Arc, thread};
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    let keychain = FakeKeychain::default();
+    let make_ai = || {
+        Ai::with_provider(
+            data.path(),
+            Box::new(keychain.clone()),
+            Arc::new(transport.clone()),
+            vec![cbt::MODEL.into()],
+            "openai",
+        )
+    };
+    transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+    make_ai()
+        .save_key(
+            zeroize::Zeroizing::new("synthetic-openai-key".into()),
+            Utc::now(),
+        )
+        .unwrap();
+    let ai = Arc::new(make_ai());
+    transport
+        .answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string())
+        .hold();
+    let worker = Arc::clone(&ai);
+    let task = thread::spawn(move || {
+        worker.request_cbt(
+            cbt::CbtRequest {
+                reflection_id: None,
+                model: cbt::MODEL.into(),
+                step: 2,
+                text: "A synthetic private thought.".into(),
+            },
+            Utc::now(),
+        )
+    });
+    transport.wait_for_request();
+    ai.cancel();
+    transport.release();
+    assert_eq!(task.join().unwrap().unwrap_err().code, "aiCancelled");
+    assert!(
+        transport
+            .sent()
+            .iter()
+            .all(|sent| sent.method == super::http::Method::Get)
+    );
+}
+
+#[test]
+fn a_completed_reflection_has_a_distinct_repeat_outcome_and_erasure_resets_it() {
+    use super::{Ai, http::fake::FakeTransport};
+    use crate::keychain::fake::FakeKeychain;
+    use chrono::Utc;
+    use std::sync::Arc;
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    let ai = Ai::with_provider(
+        data.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![cbt::MODEL.into()],
+        "openai",
+    );
+    let connect = || {
+        transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+        ai.save_key(
+            zeroize::Zeroizing::new("synthetic-openai-key".into()),
+            Utc::now(),
+        )
+        .unwrap();
+    };
+    let request = cbt::CbtRequest {
+        reflection_id: None,
+        model: cbt::MODEL.into(),
+        step: 2,
+        text: "A synthetic thought.".into(),
+    };
+    let answer = response(json!({"support":false,"suggestions":[]}));
+    connect();
+    transport.answer(200, std::str::from_utf8(&answer.body).unwrap());
+    ai.request_cbt(request.clone(), Utc::now()).unwrap();
+    let sent = transport.sent().len();
+    assert_eq!(
+        ai.request_cbt(request.clone(), Utc::now())
+            .unwrap_err()
+            .code,
+        "aiRepeated"
+    );
+    assert_eq!(transport.sent().len(), sent);
+    ai.erase().unwrap();
+    connect();
+    transport.answer(200, std::str::from_utf8(&answer.body).unwrap());
+    ai.request_cbt(request, Utc::now()).unwrap();
+}
+
+#[test]
+fn openai_failures_do_not_name_another_provider_or_a_correction_surface() {
+    use super::{
+        Ai,
+        http::{Failure, fake::FakeTransport},
+    };
+    use crate::keychain::fake::FakeKeychain;
+    use chrono::Utc;
+    use std::sync::Arc;
+    for (case, expected) in [
+        (0, "aiUnavailable"),
+        (1, "aiTimedOut"),
+        (2, "aiKeyRejected"),
+        (3, "aiRefused"),
+        (4, "aiInvalidOutput"),
+    ] {
+        let data = tempfile::tempdir().unwrap();
+        let transport = FakeTransport::default();
+        transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+        let ai = Ai::with_provider(
+            data.path(),
+            Box::new(FakeKeychain::default()),
+            Arc::new(transport.clone()),
+            vec![cbt::MODEL.into()],
+            "openai",
+        );
+        ai.save_key(
+            zeroize::Zeroizing::new("synthetic-openai-key".into()),
+            Utc::now(),
+        )
+        .unwrap();
+        match case {
+            0 => {
+                transport.fail(Failure::Unreachable);
+            }
+            1 => {
+                transport.fail(Failure::TimedOut);
+            }
+            2 => {
+                transport.answer(401, "{}");
+            }
+            3 => {
+                transport.answer(200, r#"{"status":"completed","output":[{"type":"message","content":[{"type":"refusal","refusal":"no"}]}]}"#);
+            }
+            _ => {
+                transport.answer(200, "{}");
+            }
+        }
+        let error = ai
+            .request_cbt(
+                cbt::CbtRequest {
+                    reflection_id: None,
+                    model: cbt::MODEL.into(),
+                    step: 2,
+                    text: "A synthetic thought.".into(),
+                },
+                Utc::now(),
+            )
+            .unwrap_err();
+        assert_eq!(error.code, expected);
+        assert!(!error.message.contains("Claude"), "{}", error.message);
+        assert!(!error.message.contains("correction"), "{}", error.message);
+    }
+}
+
+#[test]
+fn a_failed_manual_key_check_can_be_retried_by_the_next_consented_cbt_request() {
+    use super::{
+        Ai, KeyCheck,
+        http::{Failure, fake::FakeTransport},
+    };
+    use crate::keychain::fake::FakeKeychain;
+    use chrono::Utc;
+    use std::sync::Arc;
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+    let ai = Ai::with_provider(
+        data.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![cbt::MODEL.into()],
+        "openai",
+    );
+    ai.save_key(
+        zeroize::Zeroizing::new("synthetic-openai-key".into()),
+        Utc::now(),
+    )
+    .unwrap();
+    transport.fail(Failure::Unreachable);
+    assert_eq!(
+        ai.check_key(Utc::now()).unwrap().check,
+        KeyCheck::Unreachable
+    );
+    transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+    let answer = response(json!({"support":false,"suggestions":[]}));
+    transport.answer(200, std::str::from_utf8(&answer.body).unwrap());
+    ai.request_cbt(
+        cbt::CbtRequest {
+            reflection_id: Some("worksheet-one".into()),
+            model: cbt::MODEL.into(),
+            step: 2,
+            text: "A synthetic thought.".into(),
+        },
+        Utc::now(),
+    )
+    .unwrap();
+    assert_eq!(
+        transport
+            .sent()
+            .iter()
+            .map(|sent| sent.path.as_str())
+            .collect::<Vec<_>>(),
+        ["/v1/models", "/v1/models", "/v1/models", "/v1/responses"]
+    );
+}
+
+#[test]
+fn identical_answers_in_separate_worksheets_have_independent_repeat_guards() {
+    use super::{Ai, http::fake::FakeTransport};
+    use crate::keychain::fake::FakeKeychain;
+    use chrono::Utc;
+    use std::sync::Arc;
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
+    let ai = Ai::with_provider(
+        data.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![cbt::MODEL.into()],
+        "openai",
+    );
+    ai.save_key(
+        zeroize::Zeroizing::new("synthetic-openai-key".into()),
+        Utc::now(),
+    )
+    .unwrap();
+    let request = |id: &str| cbt::CbtRequest {
+        reflection_id: Some(id.into()),
+        model: cbt::MODEL.into(),
+        step: 2,
+        text: "A synthetic thought.".into(),
+    };
+    let answer = response(json!({"support":false,"suggestions":[]}));
+    for id in ["worksheet-one", "worksheet-two"] {
+        transport.answer(200, std::str::from_utf8(&answer.body).unwrap());
+        ai.request_cbt(request(id), Utc::now()).unwrap();
+    }
+    let sent = transport.sent();
+    assert_eq!(sent.len(), 3);
+    for body in sent.iter().filter_map(|sent| sent.body.as_ref()) {
+        assert!(!body.contains("worksheet-one") && !body.contains("worksheet-two"));
+    }
+    assert_eq!(
+        ai.request_cbt(request("worksheet-one"), Utc::now())
+            .unwrap_err()
+            .code,
+        "aiRepeated"
+    );
+    assert_eq!(
+        ai.request_cbt(request("worksheet-two"), Utc::now())
+            .unwrap_err()
+            .code,
+        "aiRepeated"
+    );
+    assert_eq!(transport.sent().len(), 3);
 }

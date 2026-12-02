@@ -93,8 +93,11 @@ impl CbtPractice {
                 .finished_at
                 .is_some_and(|at| at < self.created_at || at > self.updated_at)
             || (self.status == CbtPracticeStatus::Finished && self.finished_at.is_none())
-            || self.review_at
-                != CbtActionPlan::local_instant(&self.review_local_time, &self.review_time_zone)?
+            || !CbtActionPlan::valid_recorded_time(
+                &self.review_local_time,
+                &self.review_time_zone,
+                self.review_at,
+            )
         {
             return Err(Error::Cbt);
         }
@@ -351,8 +354,15 @@ impl Journal {
         path.finished_at = previous
             .finished_at
             .or_else(|| (path.status == CbtPracticeStatus::Finished).then_some(path.updated_at));
-        path.review_at =
-            CbtActionPlan::local_instant(&path.review_local_time, &path.review_time_zone)?;
+        path.review_at = CbtActionPlan::schedule_instant(
+            &path.review_local_time,
+            &path.review_time_zone,
+            Some((
+                &previous.review_local_time,
+                &previous.review_time_zone,
+                previous.review_at,
+            )),
+        )?;
         path.revision = path.revision.checked_add(1).ok_or(Error::Conflict)?;
         write(&tx, &path)?;
         tx.commit()?;
@@ -462,6 +472,10 @@ impl Journal {
                     None,
                 );
                 plan.source_entry_id = source.map(str::to_owned);
+                // Unreadable display settings use the existing read-only defaults (D-016).
+                let zone = self.preferences().unwrap_or_default().time_zone;
+                plan.planned_time_zone.clone_from(&zone);
+                plan.review_time_zone = zone;
                 (None, Some(self.write_cbt_plan(tx, plan, now, false)?))
             }
         };

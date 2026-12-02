@@ -378,3 +378,89 @@ fn exact_passage_catalogue_is_bounded_and_failure_outcomes_never_apply_results()
     assert!(records.contains("timedOut"));
     assert!(!records.contains("fictional"));
 }
+
+#[test]
+fn a_failed_manual_key_check_can_be_retried_by_consented_journal_analysis() {
+    use super::{KeyCheck, http::Failure};
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    transport.answer(200, &json!({"data":[{"id":analysis::MODEL}]}).to_string());
+    let ai = Ai::with_provider(
+        data.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![cbt::MODEL.into()],
+        "openai",
+    );
+    ai.save_key(
+        zeroize::Zeroizing::new("synthetic-openai-key".into()),
+        chrono::Utc::now(),
+    )
+    .unwrap();
+    transport.fail(Failure::Unreachable);
+    assert_eq!(
+        ai.check_key(chrono::Utc::now()).unwrap().check,
+        KeyCheck::Unreachable
+    );
+    let preview = ai
+        .prepare_journal_analysis(analysis::MODEL.into(), sample())
+        .unwrap();
+    transport.answer(200, &json!({"data":[{"id":analysis::MODEL}]}).to_string());
+    transport.answer(200, std::str::from_utf8(&response(output()).body).unwrap());
+    ai.request_journal_analysis(&preview.id, chrono::Utc::now())
+        .unwrap();
+    assert_eq!(
+        transport
+            .sent()
+            .iter()
+            .map(|sent| sent.path.as_str())
+            .collect::<Vec<_>>(),
+        ["/v1/models", "/v1/models", "/v1/models", "/v1/responses"]
+    );
+}
+
+#[test]
+fn an_analysis_repeat_is_distinct_and_key_replacement_resets_the_session_guard() {
+    let data = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    let ai = Ai::with_provider(
+        data.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![cbt::MODEL.into()],
+        "openai",
+    );
+    let connect = || {
+        transport.answer(200, &json!({"data":[{"id":analysis::MODEL}]}).to_string());
+        ai.save_key(
+            zeroize::Zeroizing::new("synthetic-openai-key".into()),
+            chrono::Utc::now(),
+        )
+        .unwrap();
+    };
+    connect();
+    let manifest = sample();
+    let preview = ai
+        .prepare_journal_analysis(analysis::MODEL.into(), manifest.clone())
+        .unwrap();
+    transport.answer(200, std::str::from_utf8(&response(output()).body).unwrap());
+    ai.request_journal_analysis(&preview.id, chrono::Utc::now())
+        .unwrap();
+    ai.cancel();
+    let sent = transport.sent().len();
+    assert_eq!(
+        ai.prepare_journal_analysis(analysis::MODEL.into(), manifest.clone())
+            .err()
+            .unwrap()
+            .code,
+        "aiRepeated"
+    );
+    assert_eq!(transport.sent().len(), sent);
+    connect();
+    let next = ai
+        .prepare_journal_analysis(analysis::MODEL.into(), manifest)
+        .unwrap();
+    transport.answer(200, std::str::from_utf8(&response(output()).body).unwrap());
+    ai.request_journal_analysis(&next.id, chrono::Utc::now())
+        .unwrap();
+}

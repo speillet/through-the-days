@@ -110,7 +110,7 @@ it('requires fresh exact consent and keeps AI prompts separate until explicitly 
   await user.click(screen.getByRole('button', { name: 'Send this answer' }));
   await screen.findByText('What detail would help?');
   // Multilingual fixture: synthetic text is preserved in its original language.
-  expect(request).toHaveBeenCalledExactlyOnceWith({ model: 'synthetic-small-model', step: 0, text: 'A fictional situation. 日本語' });
+  expect(request).toHaveBeenCalledExactlyOnceWith({ model: 'synthetic-small-model', reflectionId: (await api.cbtSessions())[0].id, step: 0, text: 'A fictional situation. 日本語' });
   expect((await api.cbtSessions())[0].retainedPrompts).toEqual([]);
   await user.click(screen.getByRole('button', { name: 'Save this AI prompt' }));
   await user.click(screen.getByRole('button', { name: 'Pause' }));

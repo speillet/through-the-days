@@ -27,6 +27,16 @@ The system SHALL offer analysis on request from a saved Morning/Evening entry or
 - **WHEN** there is no non-empty eligible selection, an entry is excluded or trashed, or its pending changes cannot be saved
 - **THEN** analysis cannot start; the app explains the reason without substituting old text, treating missing input as zero or changing the entry's inclusion setting.
 
+#### Scenario: Unchanged selections survive a source refresh
+
+- **WHEN** the window regains focus or a journal change refreshes the source list before preview, including a writing field preselected from Today
+- **THEN** every selected entry/field whose saved revision remains eligible stays selected, with no automatic preview or remote request.
+
+#### Scenario: Selected source changed before preview
+
+- **WHEN** a source refresh finds that a selected entry/field changed revision or is no longer available
+- **THEN** only affected selections are removed and a notice asks the person to review the remaining inputs before preview; changed text is not substituted under an earlier selection.
+
 ### Requirement: Exact multi-source consent
 
 Before each journal-analysis send, the system SHALL preview the provider, tested model, every selected text and its date, slot and field label, plus total character length. Consent SHALL cover only that manifest and its saved revisions. This explicit multi-source exception to D-020 SHALL grant no history access to one-answer assistance or writing corrections.
@@ -93,6 +103,11 @@ Each hypothesis SHALL distinguish source-supported observations from tentative l
 - **WHEN** model output invents a quote, cites an unselected source, changes its date or follows instructions embedded in writing
 - **THEN** that output is rejected, no hypothesis is displayed and no permissions or authored records change.
 
+#### Scenario: Inspect a cited input without losing analysis
+
+- **WHEN** the person opens a source citation while a hypothesis is selected and its reflection target has been edited
+- **THEN** the selected saved input opens read-only in place with its date, slot, field and original-language text; closing it preserves the result, hypothesis choice and edited target without navigating away or starting another request.
+
 ### Requirement: Relevant bounded exercise proposals
 
 For a selected hypothesis, the system SHALL offer at most two relevant exercises from the delivered thought-record, small-action and problem-solving flows, with short English reasons tied to its evidence. The person SHALL be able to choose another manual exercise, edit the target or decline. No prescription, unsafe assignment or automatic completion SHALL result from analysis.
@@ -150,19 +165,24 @@ The system SHALL recheck source revisions and eligibility before sending, accept
 - **WHEN** a cited journal source is permanently deleted
 - **THEN** retained source-derived private content for it is removed from the live store and its derived history, no stale quote appears on reopening, and independent encrypted backups keep their separately disclosed lifecycle.
 
+#### Scenario: Source revocation preserves an edited target
+
+- **WHEN** a source change invalidates a temporary analysis after the person edited its reflection target
+- **THEN** affected generated results and citations are hidden while the authored target remains visible, protected from accidental loss and available for explicit manual-path saving without the invalid AI material.
+
 ### Requirement: Bounded evaluated analysis
 
 Journal analysis SHALL have its own evaluated model/prompt gate, cancellation and repetition controls. Unchanged selected inputs SHALL not support repeated reassurance requests in the active analysis. Failures SHALL preserve manual workflows; acute-support output SHALL stop analysis and use the existing verified France support flow without reflection assignments or a risk score.
 
 #### Scenario: No fresh information
 
-- **WHEN** the same selected source revisions and fields have already produced a result in the active analysis
-- **THEN** the app offers correction, a chosen exercise, Pause or Return to Journal rather than another identical model request.
+- **WHEN** the same selected source revisions and fields have already produced a result in the connection session, including after the analysis view remounts
+- **THEN** a distinct repeated-input outcome sends nothing and offers correction, a chosen exercise, Pause or Return to Journal instead of a generic failure; replacing/removing the key or erasing app data resets the transient guard without granting new consent.
 
 #### Scenario: Failure, refusal or cancellation
 
-- **WHEN** a synthetic request times out, is refused, returns invalid output, is cancelled or completes after cancellation
-- **THEN** no result or practice is applied, the app reports the actual outcome and does not retry or switch models automatically.
+- **WHEN** a synthetic request times out, is refused, returns invalid output, is cancelled during any unsent stage or completes after cancellation
+- **THEN** no result or practice is applied, provider-neutral English reports the actual outcome without referring to a writing correction, and the app does not retry or switch models automatically; a later explicitly consented request can retry an unsuccessful key check.
 
 #### Scenario: Acute-support result
 

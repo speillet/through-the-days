@@ -9,7 +9,7 @@ import { newId } from '../../domain/entry';
 import { useNavigation } from '../../state/navigation';
 import { CbtSupport } from './Support';
 
-export function ThoughtAi({ step, text, retained, retain }: { step: number; text: string; retained: RetainedCbtPrompt[]; retain(prompt: RetainedCbtPrompt): void }) {
+export function ThoughtAi({ reflectionId, step, text, retained, retain }: { reflectionId: string; step: number; text: string; retained: RetainedCbtPrompt[]; retain(prompt: RetainedCbtPrompt): void }) {
   const api = useApi();
   const { navigate } = useNavigation();
   const [status, setStatus] = useState<AiStatus | null>(null);
@@ -38,14 +38,14 @@ export function ThoughtAi({ step, text, retained, retain }: { step: number; text
       const answer = await api.requestCbtSuggestions(request);
       if (run !== serial.current) return;
       seen.current.add(inputKey); setResult(answer);
-    } catch (caught) { if (run === serial.current) setError(toCommandError(caught).message); }
+    } catch (caught) { if (run === serial.current) { const error = toCommandError(caught); if (error.code === 'aiRepeated') seen.current.add(inputKey); else setError(error.message); } }
     finally { if (run === serial.current) { activeRequest.current = false; setBusy(false); } }
   }
   function cancel() { serial.current++; activeRequest.current = false; setBusy(false); void api.cancelOpenaiRequest().catch((caught) => setError(toCommandError(caught).message)); }
   return <aside className="cbt-ai" aria-label="Optional AI reflection">
     <h3>Another way to look at this</h3>
     <p className="reading-meta">Optional AI-selected reflection prompts. Your answer stays yours; no change is made automatically.</p>
-    {status?.ready && status.selectedModel ? <Button disabled={busy || !text.trim() || repeated || tooLong} onClick={() => { setResult(null); setPreview({ model: status.selectedModel!, step, text }); }}>Preview AI reflection</Button> : <Button variant="quiet" onClick={() => navigate('settings', { section: 'ai' })}>Connect OpenAI in Settings</Button>}
+    {status?.ready && status.selectedModel ? <Button disabled={busy || !text.trim() || repeated || tooLong} onClick={() => { setResult(null); setPreview({ model: status.selectedModel!, reflectionId, step, text }); }}>Preview AI reflection</Button> : <Button variant="quiet" onClick={() => navigate('settings', { section: 'ai' })}>Connect OpenAI in Settings</Button>}
     {tooLong ? <p className="reading-meta">This answer is too long for this version’s AI reflection. You can continue manually; your complete answer stays saved.</p> : null}
     {busy ? <p role="status">Asking OpenAI… <Button variant="quiet" onClick={cancel}>Cancel AI request</Button></p> : null}
     {error ? <p role="alert">{error} Your answer is unchanged. You can continue manually.</p> : null}

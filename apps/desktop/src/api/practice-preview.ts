@@ -322,7 +322,7 @@ export function createPracticePreview(
               ...newActionPlan(
                 date,
                 exercise === 'smallAction' ? 'activation' : 'problemSolving',
-                'UTC',
+                data.preferences?.timeZone ?? 'Europe/Paris',
               ),
               sourceEntryId: source,
             }),
@@ -474,7 +474,8 @@ export function createPracticePreview(
           updatedAt: Math.max(now(), previous.updatedAt),
           revision: input.revision + 1,
           finishedAt: previous.finishedAt ?? (input.status === 'finished' ? now() : null),
-          reviewAt: writers.instant(input.reviewLocalTime, input.reviewTimeZone),
+          reviewAt: input.reviewLocalTime === previous.reviewLocalTime && input.reviewTimeZone === previous.reviewTimeZone
+            ? previous.reviewAt : writers.instant(input.reviewLocalTime, input.reviewTimeZone),
         };
         record(data, path);
         row.record = path;

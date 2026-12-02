@@ -436,7 +436,7 @@ impl Ai {
             .as_ref()
             == Some(&manifest.fingerprint)
         {
-            return Err(CommandError::ai_request_failed());
+            return Err(CommandError::ai_repeated());
         }
         self.cancel();
         let preview = AnalysisPreview {
@@ -480,6 +480,7 @@ impl Ai {
         id: &str,
         now: DateTime<Utc>,
     ) -> Result<AnalysisResult, CommandError> {
+        let token = self.requests.token();
         let operation = self.operation(id)?;
         if operation.output.is_some() || !self.journal_analysis_status().ready {
             return Err(CommandError::ai_not_ready());
@@ -488,26 +489,40 @@ impl Ai {
         if generation != operation.generation {
             return Err(CommandError::ai_cancelled());
         }
-        if !self.session().checked {
-            self.check_with(&key, generation, now);
+        self.ensure_current(generation, token)?;
+        let needs_check = {
+            let session = self.session();
+            !session.checked || session.settings.check != KeyCheck::Accepted
+        };
+        if needs_check {
+            self.check_with(&key, generation, token, now)?;
         }
-        if self.session().settings.check != KeyCheck::Accepted {
-            return Err(CommandError::ai_unavailable());
+        self.ensure_current(generation, token)?;
+        match self.session().settings.check {
+            KeyCheck::Accepted => {}
+            KeyCheck::Rejected => return Err(CommandError::ai_key_rejected()),
+            KeyCheck::Unreachable | KeyCheck::NotChecked => {
+                return Err(CommandError::ai_unavailable());
+            }
         }
         self.operation(id)?;
         if !self.journal_analysis_status().ready {
             return Err(CommandError::ai_not_ready());
         }
         let body = body(&operation.preview.model, &operation.preview.manifest)?;
-        let result = match self
-            .requests
-            .run(Arc::clone(&self.transport), cbt::request(&key, body))
-        {
+        let mut result = match self.requests.run_with(
+            token,
+            Arc::clone(&self.transport),
+            cbt::request(&key, body),
+        ) {
             Outcome::Answered(response) => read(&response, &operation.preview.manifest),
             Outcome::Unreachable => Err(CommandError::ai_unavailable()),
             Outcome::TimedOut => Err(CommandError::ai_timed_out()),
             Outcome::Cancelled => Err(CommandError::ai_cancelled()),
         };
+        if self.ensure_current(generation, token).is_err() {
+            result = Err(CommandError::ai_cancelled());
+        }
         let outcome = match &result {
             Ok(_) => super::records::Outcome::Completed,
             Err(error) => match error.code {
@@ -540,6 +555,7 @@ impl Ai {
                 self.persist(&session.settings);
             }
         }
+        self.ensure_current(generation, token)?;
         self.operation(id)?;
         let output = result?;
         let mut current = self.analysis.lock().unwrap_or_else(PoisonError::into_inner);

@@ -35,7 +35,7 @@ mod settings;
 mod tests;
 
 use crate::{diagnostics, error::CommandError, keychain::SecretStore, paths};
-use boundary::{Outcome, Requests};
+use boundary::{Outcome, Requests, Token};
 use chrono::{DateTime, Utc};
 use claude::{DEFAULT_MODEL, MAX_MODEL_PAGES, ModelsPage};
 pub use corrections::Correction;
@@ -45,6 +45,7 @@ use serde::{Deserialize, Serialize};
 pub use settings::KeyCheck;
 use settings::{AvailableModel, Settings};
 use std::{
+    collections::{HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
     sync::{
@@ -128,6 +129,9 @@ struct Session {
     checked: bool,
 }
 
+/// Only local worksheet identities and input hashes; no answer text is retained.
+type CompletedCbtInputs = HashMap<Option<String>, HashSet<(u8, u64)>>;
+
 pub struct Ai {
     provider: &'static str,
     files: Files,
@@ -141,7 +145,7 @@ pub struct Ai {
     requests: Requests,
     /// Makes request IDs unique within the session.
     request_count: AtomicU64,
-    last_cbt: Mutex<Option<(u8, u64)>>,
+    completed_cbt: Mutex<CompletedCbtInputs>,
     analysis: Mutex<Option<journal_analysis::Operation>>,
     last_analysis: Mutex<Option<String>>,
     analysis_tested: bool,
@@ -206,7 +210,7 @@ impl Ai {
             }),
             requests: Requests::default(),
             request_count: AtomicU64::new(0),
-            last_cbt: Mutex::new(None),
+            completed_cbt: Mutex::new(HashMap::new()),
             analysis: Mutex::new(None),
             last_analysis: Mutex::new(None),
             analysis_tested: journal_analysis::evaluated(),
@@ -264,6 +268,8 @@ impl Ai {
         now: DateTime<Utc>,
     ) -> Result<AiStatus, CommandError> {
         let key = claude::normalise_key(&key).ok_or_else(CommandError::ai_key_format)?;
+        self.cancel();
+        let token = self.requests.token();
         let generation = {
             let _changing = self.changes();
             if self.keychain.store(&key).is_err() {
@@ -272,6 +278,7 @@ impl Ai {
             }
             let mut session = self.session();
             session.generation = session.generation.wrapping_add(1);
+            self.reset_repetition();
             session.checked = false;
             session.key = Some(key.clone());
             session.settings.key_saved = true;
@@ -280,14 +287,15 @@ impl Ai {
             self.persist(&session.settings);
             session.generation
         };
-        self.check_with(&key, generation, now);
+        self.check_with(&key, generation, token, now)?;
         Ok(self.status())
     }
 
     /// Checks the saved key again, for example after the provider could not be reached.
     pub fn check_key(&self, now: DateTime<Utc>) -> Result<AiStatus, CommandError> {
+        let token = self.requests.token();
         let (key, generation) = self.saved_key()?;
-        self.check_with(&key, generation, now);
+        self.check_with(&key, generation, token, now)?;
         Ok(self.status())
     }
 
@@ -302,6 +310,7 @@ impl Ai {
         }
         let mut session = self.session();
         session.generation = session.generation.wrapping_add(1);
+        self.reset_repetition();
         session.checked = false;
         session.key = None;
         session.settings = Settings::default();
@@ -344,7 +353,9 @@ impl Ai {
                 corrections: Vec::new(),
             });
         }
+        let token = self.requests.token();
         let (key, generation) = self.saved_key()?;
+        self.ensure_current(generation, token)?;
         let needs_check = {
             let session = self.session();
             let current = self.current_status(&session.settings);
@@ -357,7 +368,7 @@ impl Ai {
             !session.checked || session.settings.check != KeyCheck::Accepted
         };
         if needs_check {
-            self.check_with(&key, generation, now);
+            self.check_with(&key, generation, token, now)?;
             let session = self.session();
             match session.settings.check {
                 KeyCheck::Accepted => {}
@@ -370,6 +381,7 @@ impl Ai {
                 return Err(CommandError::ai_model_unavailable());
             }
         }
+        self.ensure_current(generation, token)?;
         let context = self
             .session()
             .settings
@@ -387,11 +399,12 @@ impl Ai {
             now.timestamp_micros(),
             self.request_count.fetch_add(1, Ordering::Relaxed)
         );
-        let outcome = self.requests.run(
+        let outcome = self.requests.run_with(
+            token,
             Arc::clone(&self.transport),
             corrections::request(&key, body),
         );
-        let result = match outcome {
+        let mut result = match outcome {
             Outcome::Answered(response) => {
                 corrections::read(&response, &request.segments).map_err(|failure| match failure {
                     corrections::Failure::KeyRejected => records::Outcome::KeyRejected,
@@ -405,6 +418,9 @@ impl Ai {
             Outcome::TimedOut => Err(records::Outcome::TimedOut),
             Outcome::Cancelled => Err(records::Outcome::Cancelled),
         };
+        if self.ensure_current(generation, token).is_err() {
+            result = Err(records::Outcome::Cancelled);
+        }
         let (outcome, offered) = match &result {
             Ok(corrections) => (
                 records::Outcome::Completed,
@@ -432,6 +448,7 @@ impl Ai {
                 self.persist(&session.settings);
             }
         }
+        self.ensure_current(generation, token)?;
         match result {
             Ok(corrections) => Ok(CorrectionsResult {
                 request_id: id,
@@ -458,6 +475,7 @@ impl Ai {
         now: DateTime<Utc>,
     ) -> Result<CbtResult, CommandError> {
         use std::hash::{Hash, Hasher};
+        let token = self.requests.token();
         if self.provider != "openai" || request.model != cbt::MODEL {
             return Err(CommandError::ai_model());
         }
@@ -465,10 +483,17 @@ impl Ai {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         request.text.hash(&mut hasher);
         let fingerprint = (request.step, hasher.finish());
-        if *self.last_cbt.lock().unwrap_or_else(PoisonError::into_inner) == Some(fingerprint) {
-            return Err(CommandError::ai_request_failed());
+        if self
+            .completed_cbt
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(&request.reflection_id)
+            .is_some_and(|seen| seen.contains(&fingerprint))
+        {
+            return Err(CommandError::ai_repeated());
         }
         let (key, generation) = self.saved_key()?;
+        self.ensure_current(generation, token)?;
         {
             let session = self.session();
             let status = self.current_status(&session.settings);
@@ -476,9 +501,14 @@ impl Ai {
                 return Err(CommandError::ai_not_ready());
             }
         }
-        if !self.session().checked {
-            self.check_with(&key, generation, now);
+        let needs_check = {
+            let session = self.session();
+            !session.checked || session.settings.check != KeyCheck::Accepted
+        };
+        if needs_check {
+            self.check_with(&key, generation, token, now)?;
         }
+        self.ensure_current(generation, token)?;
         {
             let session = self.session();
             if session.generation != generation {
@@ -495,15 +525,19 @@ impl Ai {
                 return Err(CommandError::ai_not_ready());
             }
         }
-        let result = match self
-            .requests
-            .run(Arc::clone(&self.transport), cbt::request(&key, body))
-        {
+        let mut result = match self.requests.run_with(
+            token,
+            Arc::clone(&self.transport),
+            cbt::request(&key, body),
+        ) {
             Outcome::Answered(response) => cbt::read(&response, &request.text),
             Outcome::Unreachable => Err(CommandError::ai_unavailable()),
             Outcome::TimedOut => Err(CommandError::ai_timed_out()),
             Outcome::Cancelled => Err(CommandError::ai_cancelled()),
         };
+        if self.ensure_current(generation, token).is_err() {
+            result = Err(CommandError::ai_cancelled());
+        }
         let outcome = match &result {
             Ok(_) => records::Outcome::Completed,
             Err(error) => match error.code {
@@ -529,16 +563,19 @@ impl Ai {
             corrections_offered: None,
             corrections_accepted: None,
         });
+        self.ensure_current(generation, token)?;
         let mut session = self.session();
-        if session.generation != generation {
-            return Err(CommandError::ai_cancelled());
-        }
         if outcome == records::Outcome::KeyRejected {
             session.settings.check = KeyCheck::Rejected;
             self.persist(&session.settings);
         }
         if result.is_ok() {
-            *self.last_cbt.lock().unwrap_or_else(PoisonError::into_inner) = Some(fingerprint);
+            self.completed_cbt
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(request.reflection_id)
+                .or_default()
+                .insert(fingerprint);
         }
         result
     }
@@ -568,7 +605,9 @@ impl Ai {
         let keychain = self.keychain.delete();
         let mut session = self.session();
         session.generation = session.generation.wrapping_add(1);
+        self.reset_repetition();
         session.key = None;
+        session.checked = false;
         session.settings = Settings::default();
         let settings = remove_if_present(&self.files.settings);
         let records = remove_if_present(&self.files.records);
@@ -616,9 +655,38 @@ impl Ai {
         }
     }
 
-    /// Checks `key` and applies the result, unless the key changed meanwhile.
-    fn check_with(&self, key: &Zeroizing<String>, generation: u64, now: DateTime<Utc>) {
-        let checked = self.list_models(key);
+    fn reset_repetition(&self) {
+        self.completed_cbt
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        *self
+            .last_analysis
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    fn ensure_current(&self, generation: u64, token: Token) -> Result<(), CommandError> {
+        if self.session().generation != generation || !self.requests.is_current(token) {
+            Err(CommandError::ai_cancelled())
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Checks `key` and applies the result, unless the key changed or the operation was cancelled.
+    fn check_with(
+        &self,
+        key: &Zeroizing<String>,
+        generation: u64,
+        token: Token,
+        now: DateTime<Utc>,
+    ) -> Result<(), CommandError> {
+        self.ensure_current(generation, token)?;
+        let mut checked = self.list_models(key, token);
+        if self.ensure_current(generation, token).is_err() {
+            checked = Checked::Cancelled;
+        }
         self.record(Record {
             id: None,
             surface: Surface::KeyCheck,
@@ -638,9 +706,10 @@ impl Ai {
             corrections_accepted: None,
         });
         let mut session = self.session();
-        if session.generation != generation {
-            return;
+        if session.generation != generation || !self.requests.is_current(token) {
+            return Err(CommandError::ai_cancelled());
         }
+        session.checked = matches!(checked, Checked::Accepted(_));
         match checked {
             Checked::Accepted(available) => {
                 session.checked = true;
@@ -659,13 +728,14 @@ impl Ai {
             }
             Checked::Rejected => session.settings.check = KeyCheck::Rejected,
             Checked::Unreachable => session.settings.check = KeyCheck::Unreachable,
-            Checked::Cancelled => return,
+            Checked::Cancelled => return Err(CommandError::ai_cancelled()),
         }
         self.persist(&session.settings);
+        Ok(())
     }
 
     /// Lists the models available to `key`, following the listing's pages.
-    fn list_models(&self, key: &Zeroizing<String>) -> Checked {
+    fn list_models(&self, key: &Zeroizing<String>, token: Token) -> Checked {
         let mut models = Vec::new();
         let mut after: Option<String> = None;
         for _ in 0..MAX_MODEL_PAGES {
@@ -674,7 +744,10 @@ impl Ai {
             } else {
                 claude::models_request(key, after.as_deref())
             };
-            let response = match self.requests.run(Arc::clone(&self.transport), request) {
+            let response = match self
+                .requests
+                .run_with(token, Arc::clone(&self.transport), request)
+            {
                 Outcome::Answered(response) => response,
                 Outcome::Unreachable | Outcome::TimedOut => return Checked::Unreachable,
                 Outcome::Cancelled => return Checked::Cancelled,

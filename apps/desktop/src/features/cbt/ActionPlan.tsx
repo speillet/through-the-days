@@ -20,6 +20,8 @@ export function ActionPlan({ initial, onClose, onJournal }: { initial: CbtAction
   const [busy, setBusy] = useState(false);
   useLeaveGuard(draft.flush);
   const update = (change: Partial<CbtActionPlan>) => draft.update((plan) => ({ ...plan, ...change }));
+  const plannedZone = value.plannedLocalTime ? value.plannedTimeZone : preferences.timeZone;
+  const reviewZone = value.reviewLocalTime ? value.reviewTimeZone : preferences.timeZone;
   async function close(journal = false) {
     if (busy) return;
     setBusy(true); setError(null);
@@ -52,15 +54,15 @@ export function ActionPlan({ initial, onClose, onJournal }: { initial: CbtAction
           <option value="">Not recorded</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
         </select></label> : null}
         <TextField type="datetime-local" label="When might you try it? Optional" value={value.plannedLocalTime} tabIndex={TAB_STOP}
-          hint={`In ${value.plannedTimeZone}. You can also leave it unscheduled.`}
-          onChange={(event) => update({ plannedLocalTime: event.target.value })} />
+          hint={`In ${plannedZone}. You can also leave it unscheduled.`}
+          onChange={(event) => update({ plannedLocalTime: event.target.value, plannedTimeZone: plannedZone })} />
         <TextArea label="What might get in the way?" value={value.obstacles} tabIndex={TAB_STOP} onChange={(event) => update({ obstacles: event.target.value })} />
         <TextArea label="How could you make it smaller or adapt it?" value={value.adaptation} tabIndex={TAB_STOP} onChange={(event) => update({ adaptation: event.target.value })} />
       </fieldset>
       <fieldset className="cbt-fieldset"><legend>When you return to it</legend>
         <TextField type="datetime-local" label="Optional review time" value={value.reviewLocalTime} tabIndex={TAB_STOP}
-          hint={`In ${value.reviewTimeZone}. A clock-change time that is ambiguous or does not exist needs a different choice.`}
-          onChange={(event) => update({ reviewLocalTime: event.target.value, reminderEnabled: event.target.value ? value.reminderEnabled : false })} />
+          hint={`In ${reviewZone}. A clock-change time that is ambiguous or does not exist needs a different choice.`}
+          onChange={(event) => update({ reviewLocalTime: event.target.value, reviewTimeZone: reviewZone, reminderEnabled: event.target.value ? value.reminderEnabled : false })} />
         <Toggle label="Offer one reminder at a check-in" checked={value.reminderEnabled}
           disabled={!value.reviewLocalTime || value.reminderConsumedAt !== null}
           hint={value.reminderConsumedAt !== null ? 'This plan’s one reminder has already been offered.' : 'Off by default. Inside the app only; Skip dismisses it without an outcome.'}

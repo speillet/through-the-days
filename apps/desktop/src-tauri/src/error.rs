@@ -114,35 +114,42 @@ impl CommandError {
     pub fn ai_unavailable() -> Self {
         Self::shell(
             "aiUnavailable",
-            "Claude could not be reached. Check your connection and try again; your text is unchanged.",
+            "The AI provider could not be reached. Check your connection and try again; your text is unchanged.",
         )
     }
 
     pub fn ai_key_rejected() -> Self {
         Self::shell(
             "aiKeyRejected",
-            "Claude did not accept the saved API key. Replace it in Settings; your text is unchanged.",
+            "The AI provider did not accept the saved API key. Replace it in Settings; your text is unchanged.",
         )
     }
 
     pub fn ai_request_failed() -> Self {
         Self::shell(
             "aiRequestFailed",
-            "Claude could not process this request. Your text is unchanged.",
+            "The AI provider could not process this request. Your text is unchanged.",
+        )
+    }
+
+    pub fn ai_repeated() -> Self {
+        Self::shell(
+            "aiRepeated",
+            "There is no new information in these inputs. You can continue manually, choose an exercise, pause or return to your journal.",
         )
     }
 
     pub fn ai_refused() -> Self {
         Self::shell(
             "aiRefused",
-            "Claude declined this request. Your text is unchanged.",
+            "The AI provider declined this request. Your text is unchanged.",
         )
     }
 
     pub fn ai_invalid_output() -> Self {
         Self::shell(
             "aiInvalidOutput",
-            "Claude's answer could not be checked, so no correction is shown. Your text is unchanged.",
+            "The AI response could not be checked, so no result is shown. Your text is unchanged.",
         )
     }
 
@@ -156,7 +163,7 @@ impl CommandError {
     pub fn ai_timed_out() -> Self {
         Self::shell(
             "aiTimedOut",
-            "Claude took too long to answer. Your text is unchanged; you can try again.",
+            "The AI provider took too long to answer. Your text is unchanged; you can try again.",
         )
     }
 
@@ -213,6 +220,7 @@ mod tests {
             CommandError::ai_unavailable(),
             CommandError::ai_key_rejected(),
             CommandError::ai_request_failed(),
+            CommandError::ai_repeated(),
             CommandError::ai_refused(),
             CommandError::ai_invalid_output(),
             CommandError::ai_cancelled(),

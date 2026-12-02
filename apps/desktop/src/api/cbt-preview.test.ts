@@ -37,3 +37,15 @@ it('uses eligible CBT records in weekly evidence and invalidates generated text 
   await api.saveCbtSession({ ...worksheet, includeInInsights: false });
   expect(await api.weeklyReview('2026-11-25')).toMatchObject({ cbt: { started: 0, completed: 0, worksheets: [], plans: [] } });
 });
+
+it('uses the preference time zone for first and later practice-created plans', async () => {
+  const api = createMemoryApi({ storage: createMemoryStorage(), now: () => new Date('2026-12-02T10:00:00Z') });
+  await api.setPreferences({ ...await api.getPreferences(), timeZone: 'America/New_York' });
+  const first = await api.createCbtPractice({ operationId: crypto.randomUUID(), target: 'Synthetic locally scheduled action.', date: '2026-12-03', exercise: 'smallAction' });
+  const later = await api.createCbtPracticeAttempt(first.practice.id, first.practice.revision, '2026-12-03', 'problemSolving', crypto.randomUUID());
+  for (const attempt of [first.attempt, later]) {
+    expect(attempt.plan).toMatchObject({ plannedTimeZone: 'America/New_York', reviewTimeZone: 'America/New_York' });
+    const saved = await api.saveCbtActionPlan({ ...attempt.plan!, reviewLocalTime: '2026-12-03T09:00' });
+    expect(saved.reviewAt).toBe(Date.parse('2026-12-03T14:00:00Z') / 1000);
+  }
+});

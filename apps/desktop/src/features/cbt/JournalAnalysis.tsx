@@ -10,6 +10,7 @@ import type {
   CbtSourceSelection,
 } from '../../api/practice-types';
 import { Button } from '../../components/Button';
+import { Dialog } from '../../components/Dialog';
 import { Notice } from '../../components/Notice';
 import { TextArea, TextField } from '../../components/TextField';
 import { addDays } from '../../domain/dates';
@@ -19,7 +20,7 @@ import {
   EXERCISE_REASONS,
   SOURCE_FIELDS,
 } from '../../domain/practice';
-import { useNavigation } from '../../state/navigation';
+import { useCreationGuard } from './creationGuard';
 import { usePreferences } from '../../state/preferences';
 import { HypothesisEvidence } from './HypothesisEvidence';
 import { CbtSupport } from './Support';
@@ -37,7 +38,6 @@ export function JournalAnalysis({
   onManual(): void;
 }) {
   const api = useApi(),
-    { navigate } = useNavigation(),
     { visibility } = usePreferences();
   const [from, setFrom] = useState(() =>
       addDays(date, -6) < '0001-01-01' ? '0001-01-01' : addDays(date, -6),
@@ -52,6 +52,13 @@ export function JournalAnalysis({
   const [target, setTarget] = useState(''),
     [exercise, setExercise] = useState<CbtExercise>('thoughtRecord');
   const [attemptDate, setAttemptDate] = useState(date);
+  const [targetEdited, setTargetEdited] = useState(false),
+    [citation, setCitation] = useState<number | null>(null),
+    [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  const latestSelected = useRef(selected);
+  latestSelected.current = selected;
+  const range = useRef({ from, to });
+  range.current = { from, to };
   const [checking, setChecking] = useState(false);
   const activePreview = useRef<CbtAnalysisPreview | null>(null),
     sourceCheck = useRef(0);
@@ -65,6 +72,11 @@ export function JournalAnalysis({
     accepting = useRef(false),
     operation = useRef(crypto.randomUUID()),
     completed = useRef('');
+  const creation = useCreationGuard(targetEdited, () =>
+    setError(
+      'Save this practice path or discard the analysis before leaving. Your edited target is still here.',
+    ),
+  );
   const heading = useRef<HTMLHeadingElement>(null),
     previewButton = useRef<HTMLButtonElement>(null);
   const selectedKey = JSON.stringify(
@@ -80,6 +92,7 @@ export function JournalAnalysis({
     setChosen(null);
     setSelected([]);
     setError(null);
+    setCitation(null);
     void Promise.all([api.cbtJournalSources(from, to), api.cbtAnalysisStatus()])
       .then(([records, current]) => {
         if (token !== serial.current) return;
@@ -118,6 +131,7 @@ export function JournalAnalysis({
       setPreview(null);
       setResult(null);
       setChosen(null);
+      setCitation(null);
       setSources([]);
       setSelected([]);
       setBusy(false);
@@ -128,7 +142,35 @@ export function JournalAnalysis({
       if (accepting.current) return;
       const current = activePreview.current;
       if (!current) {
-        invalidate();
+        const token = ++sourceCheck.current,
+          epoch = serial.current;
+        void Promise.all([
+          api.cbtJournalSources(range.current.from, range.current.to),
+          api.cbtAnalysisStatus(),
+        ])
+          .then(([records, currentStatus]) => {
+            if (token !== sourceCheck.current || epoch !== serial.current) return;
+            setSources(records);
+            setStatus(currentStatus);
+            const previous = latestSelected.current;
+            const valid = previous.filter((selection) =>
+              records.some(
+                (source) =>
+                  key(source) === key(selection) && source.revision === selection.revision,
+              ),
+            );
+            setSelected(valid);
+            if (valid.length !== previous.length)
+              setSelectionNotice(
+                'Some selected inputs changed or are no longer available. Review the remaining selection before previewing.',
+              );
+          })
+          .catch((caught) => {
+            if (token === sourceCheck.current && epoch === serial.current) {
+              setSelected([]);
+              setError(toCommandError(caught).message);
+            }
+          });
         return;
       }
       const token = ++sourceCheck.current,
@@ -201,7 +243,11 @@ export function JournalAnalysis({
       if (token === serial.current) setPreview(next);
       else void api.cancelCbtJournalAnalysis().catch(() => {});
     } catch (caught) {
-      if (token === serial.current) setError(toCommandError(caught).message);
+      if (token === serial.current) {
+        const error = toCommandError(caught);
+        if (error.code === 'aiRepeated') completed.current = selectedKey;
+        else setError(error.message);
+      }
     } finally {
       if (token === serial.current) setBusy(false);
     }
@@ -219,7 +265,9 @@ export function JournalAnalysis({
       }
     } catch (caught) {
       if (token === serial.current) {
-        setError(toCommandError(caught).message);
+        const error = toCommandError(caught);
+        if (error.code === 'aiRepeated') completed.current = selectedKey;
+        else setError(error.message);
         setPreview(null);
       }
     } finally {
@@ -241,7 +289,11 @@ export function JournalAnalysis({
         exercise,
         operationId: operation.current,
       });
-      if (token === serial.current) onCreated(created);
+      if (token === serial.current) {
+        creation.release();
+        setTargetEdited(false);
+        onCreated(created);
+      }
     } catch (caught) {
       if (token === serial.current) setError(toCommandError(caught).message);
     } finally {
@@ -249,8 +301,31 @@ export function JournalAnalysis({
       if (token === serial.current) setBusy(false);
     }
   }
+  async function saveManualTarget() {
+    if (busy || !target.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const created = await api.createCbtPractice({
+        operationId: operation.current,
+        target,
+        date: attemptDate,
+        exercise,
+      });
+      creation.release();
+      setTargetEdited(false);
+      onCreated(created);
+    } catch (caught) {
+      setError(toCommandError(caught).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   function discard() {
     serial.current++;
+    creation.release();
+    setTargetEdited(false);
+    setCitation(null);
     setChecking(false);
     setPreview(null);
     setResult(null);
@@ -267,7 +342,7 @@ export function JournalAnalysis({
   const same = completed.current === selectedKey;
   const openSource = (index: number) => {
     const source = preview?.manifest.sources[index];
-    if (source) navigate('today', { date: source.date, slot: source.slot });
+    if (source) setCitation(index);
   };
   return (
     <section className="cbt-analysis" aria-label="Journal-led CBT analysis">
@@ -286,6 +361,29 @@ export function JournalAnalysis({
         Start a manual thought record
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
+      {selectionNotice ? <Notice>{selectionNotice}</Notice> : null}
+      {targetEdited && !result ? (
+        <section aria-label="Edited reflection target">
+          <p>
+            The previous analysis is unavailable. Your own edited target remains here; saving it as
+            a manual path retains no AI material.
+          </p>
+          <TextArea
+            label="My reflection target"
+            value={target}
+            onChange={(event) => {
+              setTarget(event.target.value);
+              operation.current = crypto.randomUUID();
+            }}
+          />
+          <Button busy={busy} disabled={!target.trim()} onClick={() => void saveManualTarget()}>
+            Save as a manual practice path
+          </Button>
+          <Button disabled={busy} variant="quiet" onClick={discard}>
+            Discard edited target
+          </Button>
+        </section>
+      ) : null}
       {checking ? <p role="status">Checking selected sources…</p> : null}
       <div hidden={checking}>
         {!preview && !result ? (
@@ -438,6 +536,12 @@ export function JournalAnalysis({
                       aria-pressed={chosen === index}
                       disabled={busy}
                       onClick={() => {
+                        if (targetEdited) {
+                          setError(
+                            'Save this practice path or discard the analysis before choosing another target. Your edited target is still here.',
+                          );
+                          return;
+                        }
                         setChosen(index);
                         setTarget(
                           hypothesis.cycle.thought?.quote ?? hypothesis.evidence[0]?.quote ?? '',
@@ -458,6 +562,7 @@ export function JournalAnalysis({
                       value={target}
                       onChange={(event) => {
                         setTarget(event.target.value);
+                        setTargetEdited(true);
                         operation.current = crypto.randomUUID();
                       }}
                     />
@@ -528,6 +633,23 @@ export function JournalAnalysis({
           </>
         ) : null}
       </div>
+      <Dialog
+        open={citation !== null && !checking && preview !== null}
+        title="Selected journal input"
+        onClose={() => setCitation(null)}
+        footer={<Button onClick={() => setCitation(null)}>Back to analysis</Button>}
+      >
+        {citation !== null && preview?.manifest.sources[citation] ? (
+          <>
+            <p>
+              {preview.manifest.sources[citation].date} ·{' '}
+              {preview.manifest.sources[citation].slot === 'morning' ? 'Morning' : 'Evening'} ·{' '}
+              {SOURCE_FIELDS[preview.manifest.sources[citation].field]}
+            </p>
+            <p className="cbt-preserve">{preview.manifest.sources[citation].text}</p>
+          </>
+        ) : null}
+      </Dialog>
     </section>
   );
 }

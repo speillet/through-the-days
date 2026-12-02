@@ -176,6 +176,7 @@ const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   'aiUnavailable',
   'aiKeyRejected',
   'aiRequestFailed',
+  'aiRepeated',
   'aiRefused',
   'aiInvalidOutput',
   'aiCancelled',

@@ -155,15 +155,50 @@ impl CbtActionPlan {
                 .reminder_consumed_at
                 .is_some_and(|at| at < self.created_at || at > self.updated_at)
             || (self.outcome.is_some() && self.outcome_at.is_none())
-            || self.review_at
-                != Self::local_instant(&self.review_local_time, &self.review_time_zone)?
-            || self.planned_at
-                != Self::local_instant(&self.planned_local_time, &self.planned_time_zone)?
+            || !Self::valid_recorded_time(
+                &self.review_local_time,
+                &self.review_time_zone,
+                self.review_at,
+            )
+            || !Self::valid_recorded_time(
+                &self.planned_local_time,
+                &self.planned_time_zone,
+                self.planned_at,
+            )
             || (self.reminder_enabled && self.review_at.is_none())
         {
             return Err(Error::Cbt);
         }
         Ok(())
+    }
+
+    /// Validate saved intent without resolving it against a different version of time-zone rules.
+    pub(crate) fn valid_recorded_time(local: &str, zone: &str, at: Option<i64>) -> bool {
+        if zone.parse::<chrono_tz::Tz>().is_err() || local.is_empty() != at.is_none() {
+            return false;
+        }
+        if local.is_empty() {
+            return true;
+        }
+        local.len() == 16
+            && local.get(..10).is_some_and(|date| parse_date(date).is_ok())
+            && NaiveDateTime::parse_from_str(local, "%Y-%m-%dT%H:%M").is_ok()
+            && at.is_some_and(|instant| chrono::DateTime::from_timestamp(instant, 0).is_some())
+    }
+
+    /// Only an explicit time/zone change recalculates a previously acknowledged schedule.
+    pub(crate) fn schedule_instant(
+        local: &str,
+        zone: &str,
+        previous: Option<(&str, &str, Option<i64>)>,
+    ) -> Result<Option<i64>, Error> {
+        if let Some((old_local, old_zone, at)) = previous
+            && local == old_local
+            && zone == old_zone
+        {
+            return Ok(at);
+        }
+        Self::local_instant(local, zone)
     }
 }
 
@@ -377,10 +412,28 @@ impl Journal {
         if plan.outcome.is_some() && plan.outcome_at.is_none() {
             plan.outcome_at = Some(plan.updated_at);
         }
-        plan.review_at =
-            CbtActionPlan::local_instant(&plan.review_local_time, &plan.review_time_zone)?;
-        plan.planned_at =
-            CbtActionPlan::local_instant(&plan.planned_local_time, &plan.planned_time_zone)?;
+        plan.review_at = CbtActionPlan::schedule_instant(
+            &plan.review_local_time,
+            &plan.review_time_zone,
+            previous.as_ref().map(|old| {
+                (
+                    old.review_local_time.as_str(),
+                    old.review_time_zone.as_str(),
+                    old.review_at,
+                )
+            }),
+        )?;
+        plan.planned_at = CbtActionPlan::schedule_instant(
+            &plan.planned_local_time,
+            &plan.planned_time_zone,
+            previous.as_ref().map(|old| {
+                (
+                    old.planned_local_time.as_str(),
+                    old.planned_time_zone.as_str(),
+                    old.planned_at,
+                )
+            }),
+        )?;
         if consume_reminder {
             if !plan.reminder_enabled
                 || plan.reminder_consumed_at.is_some()

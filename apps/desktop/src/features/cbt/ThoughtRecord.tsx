@@ -87,7 +87,7 @@ export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
           <Button variant="quiet" disabled={busy} onClick={() => void finish(value.status === 'completed' ? 'completed' : 'paused', onJournal)}>Return to Journal</Button>
           <Button variant="quiet" disabled={busy} onClick={() => void finish(value.status, onPlan)}>Plan a small action</Button>
         </div>
-        <ThoughtAi step={value.step} text={current.text} retained={value.retainedPrompts} retain={(prompt) => draft.update((record) => ({ ...record, retainedPrompts: [...record.retainedPrompts, prompt] }))} />
+        <ThoughtAi reflectionId={value.id} step={value.step} text={current.text} retained={value.retainedPrompts} retain={(prompt) => draft.update((record) => ({ ...record, retainedPrompts: [...record.retainedPrompts, prompt] }))} />
         {value.retainedPrompts.filter((prompt) => prompt.step === value.step).map((prompt) => <div className="cbt-suggestion" key={prompt.id}>
           <p className="reading-meta">Saved AI prompt · {prompt.model} · {prompt.promptVersion} · editable by you</p>
           <blockquote className="cbt-preserve">{prompt.sourceQuote}</blockquote>
