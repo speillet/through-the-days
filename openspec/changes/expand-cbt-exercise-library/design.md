@@ -10,7 +10,9 @@ Add bounded, inspectable English templates without changing journal completion, 
 
 ## Decisions
 
-Reuse existing cbt_sessions/cbt_answers and approved cbt_action_plans. Identify templates by stable versioned identifiers; keep earlier answers linked to the version they used rather than silently rewriting them after content edits. Behavioural Experiment invokes the existing manual plan flow.
+Reuse the established acknowledged-exercise and approved action-plan authorities. The current thought record keeps seven answers in its cbt_sessions aggregate; any new template needing different fields uses a reviewed versioned guided-record boundary. Keep earlier answers linked to the version they used rather than silently rewriting them after content edits. Behavioural Experiment invokes the existing manual plan flow.
+
+The current implemented thought record is a fixed seven-answer aggregate, so this earlier reuse sketch is not evidence that arbitrary templates already plug into it. The proposed ACT change introduces bounded versioned guided records alongside those legacy sessions. Values-to-Action references its canonical `act.values-action.v1` definition and existing action-plan authority; review the ACT content once under O-012, then expose that same delivered definition here rather than implementing a second version. The other P2 templates remain independent planned work.
 
 Review the wording/steps under O-012 before shipping each template. No diagnostic or clinical-effectiveness claim is implied. Optional AI suggestions reuse llm-assistance's shared boundary and at-most-two choice rule; delivered manual templates work without any model.
 

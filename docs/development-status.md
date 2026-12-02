@@ -1,5 +1,17 @@
 # Development status
 
+## ACT planning on December 2, 2026
+
+The person confirmed ACT from selected journal analysis plus manual offline exercises (D-030). [add-act-practices](../openspec/changes/add-act-practices/proposal.md) defines four proposed original templates, independent authored values/answers, flexible dated attempts and an ACT-specific evaluation gate for the existing consent-bound journal route. The exact English questions remain reviewable draft content under O-012.
+
+Current seven-answer thought records and three exercise-kind variants are not a generic ACT engine. The plan retains their meaning, proposes separate bounded versioned guided records, reuses the existing action-plan authority and extends typed source/evidence/recovery boundaries. The provisional ACT schema step follows the emotion compatibility barrier and must be checked before implementation. This is specification work only: no ACT runtime support, migration, live model evaluation, main-spec sync or milestone closure is claimed. All new implementation tasks remain unchecked.
+
+## Expanded emotion catalogue planning on December 2, 2026
+
+The person confirmed 72 emotions with search and quadrant zoom (D-029). [expand-emotion-vocabulary](../openspec/changes/expand-emotion-vocabulary/proposal.md) plans the additive vocabulary, compact overview/family exploration, local search and compatibility/recovery checks. New labels, descriptions, geometry and migration details are proposed implementation inputs, not delivered behaviour.
+
+The current app still has vocabulary v1, 36 words and journal schema 5. A same-schema older reader rejects new IDs when saving or restoring, so the plan proposes an explicit minimum-reader barrier even if the emotion addition needs no SQL column. Older-compatible rollback requires a pre-upgrade backup and a compatible older build; restoring through a newer build upgrades to its current schema. No application code, live journal, backup or verified main specification changes in this planning step. All new implementation tasks remain unchecked; the software evidence below describes the delivered app.
+
 ## Writing first and smaller emotion cloud on December 2, 2026
 
 D-028 places the writing area above the optional check-in in both layout and document/keyboard order. The workspace now stacks writing then reflection for every writing depth and Gentle view; the former sidebar/sticky and feeling-only positioning rules are removed. Compact scores and all 36 original geometric emotion choices remain available below writing. The cloud maximum is 35rem (560px at normal text size), reduced from 44rem (704px), with the original 13px normal word text and natural quadrant reflow when circular placement would be cramped. No journal identity, autosave, independent-answer, schema or AI behavior changes.

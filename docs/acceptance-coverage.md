@@ -181,3 +181,28 @@ The follow-up in [refine-feeling-controls tasks 5–6](../openspec/changes/refin
 The 610 interface and 158 compiled WebKit/Chromium cases pass; the final focused writing/small-window rerun passes 24/24 after the geometry correction. The public Today keyboard regression is red before moving the writing element and green afterward. Browser cases assert both document order and vertical writing-before-check-in position at normal/narrow widths, Quick/Daily/Deep depths, Gentle view and 150% text.
 
 Fresh measurements verify a 560px cloud, compared with about 702px in the baseline capture, and unchanged 13px normal word text. Centre-point selection of all 36 choices passes without selected label wrapping; the smallest wide target is 78×42px, and pairwise input rectangles have no overlaps at a 0.5px tolerance. At 720×560, dark appearance and 150% text, every choice remains reachable, writing ends above check-in, no horizontal overflow occurs and the smallest target measures 132×78px. Forced-colour/reduced-motion inspection keeps selected Discouraged on one readable line. Latest debug/release builds, strict codesign verification and all ten native smoke launches pass with disposable journals. Main specs and their Purpose now describe the verified writing-first behavior. D-027's larger-cloud measurements remain historical. Original physical-key, VoiceOver and hardware-offline acceptance remains open; no change is archived.
+
+## Planned expanded-emotion coverage (D-029)
+
+[expand-emotion-vocabulary](../openspec/changes/expand-emotion-vocabulary/tasks.md) is a verification plan, not evidence that the app already offers 72 words. Its implementation tasks remain unchecked.
+
+| Planned slice | Observable acceptance | Future evidence boundary |
+|---|---|---|
+| Additive vocabulary | All 36 v1 IDs/labels/descriptions/families survive; all 72 unique IDs have valid original English definitions and geometry. Unknown IDs still fail without changing saved answers. | Shared vocabulary fixtures and public JournalApi validation. |
+| Compact discovery | Overview preserves familiar choices, family focus reaches all eighteen words, and local picker search finds the complete catalogue. Exploring/searching saves no answer; selected summary, Clear, scores and custom text persist when the word is filtered out. | Public Check-in acknowledgement and compiled pointer/keyboard journeys, including narrow/enlarged layouts and long new labels. |
+| Recovery and old readers | Old entries/backups still open in the new build; active/trashed new-ID entries restore exactly. An unsupported older reader refuses the upgraded live journal before writes; rollback preserves the newer journal and uses a compatible older build with the pre-upgrade backup. | Real temporary SQLite, encrypted recovery fixtures and isolated native smoke. |
+
+These future checks are separate from D-028's delivered 36-word measurements and do not close original native acceptance. Picker search does not expand My Journal's free-text search contract.
+
+## Planned ACT coverage (D-030)
+
+[add-act-practices](../openspec/changes/add-act-practices/tasks.md) is a plan for journal-led ACT and offline practice. The exact original questions in its templates.md remain subject to O-012 review; all implementation tasks are unchecked. Existing CBT test totals do not establish ACT support.
+
+| Planned slice | Observable acceptance | Future evidence boundary |
+|---|---|---|
+| Bounded manual practice | Four reviewed templates preserve optional steps, authored language, pause/resume and the original question version, with no model or required improvement. Legacy seven-answer records keep their meaning. | Public journal/native commands with real temporary SQLite, component acknowledgements and offline browser/native journeys. |
+| Journal-led ACT | Visible ACT/Both selection uses exact selected inputs and fresh consent, inspectable/corrigible evidence and at most two exercise choices per selected hypothesis across methods. Values and records are never assigned automatically; a proportionate concern need not be called a thinking error. | Native request/acceptance contracts and versioned synthetic method/source/stance evaluation before model enablement. |
+| Follow-up and projections | Separate dated guided attempts, independent existing action plans and explicit outcomes survive review, permissions and source changes. Weekly/timeline excerpts identify the template rather than calling every first answer a situation. | Shared permission-aware evidence API, public practice journeys and delayed-response/source-revocation cases. |
+| Recovery and retention | Guided-only/trash-only/path-only data triggers safety protection; old and new records, history and typed links recover exactly. Invalid versions/links do not replace the live journal; older readers are explicitly refused. | Protected migration, encrypted recovery and isolated native smoke using synthetic records. |
+
+Implementation evidence must be recorded before main-spec sync or delivery claims. Original physical-key, VoiceOver, Keychain-prompt and hardware-offline acceptance remains open. Values-to-Action has one canonical ACT definition referenced by the later P2 library.

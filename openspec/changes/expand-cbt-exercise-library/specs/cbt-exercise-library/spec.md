@@ -26,3 +26,8 @@ The system SHALL keep the existing manual exercises and progressively add Behavi
 
 - **WHEN** optional assistance suggests exercises
 - **THEN** it offers at most two options with a short rationale and leaves the choice to the person.
+
+#### Scenario: One Values-to-Action definition
+
+- **WHEN** this catalogue offers Values-to-Action after the ACT template has been reviewed and delivered
+- **THEN** it opens the same canonical versioned ACT definition and uses the existing action-plan authority, without a second template or duplicate plan/outcome record.
