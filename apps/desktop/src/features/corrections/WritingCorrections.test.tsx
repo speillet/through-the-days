@@ -124,6 +124,57 @@ describe('Spelling and grammar corrections of Today’s writing', () => {
     expect(textOf(await onlyEntry(api))).toBe('It was a calm day.\nI recieved teh parcel today');
   });
 
+  it('keeps the editor caret when a result arrives while writing continues', async () => {
+    const user = userEvent.setup();
+    let answer!: (corrections: Correction[]) => void;
+    const api = await journalWith(WRITING, {
+      ai: { respond: () => new Promise<Correction[]>((resolve) => { answer = resolve; }) },
+    });
+    await renderToday(api);
+    await user.click(within(await openPreview(user)).getByRole('button', { name: 'Send' }));
+    await typeInEditor(user, ' It rained');
+    await act(async () => answer([{ segment: 0, start: 11, end: 14, original: 'teh', replacement: 'the' }]));
+    await screen.findByRole('region', { name: 'Suggested corrections' });
+    expect(journalEditor()).toHaveFocus();
+    await user.keyboard(' all day.');
+    await waitForSaved();
+    expect(textOf(await onlyEntry(api))).toBe(`${WRITING.join('\n')} It rained all day.`);
+  });
+
+  it('keeps review actions in keyboard reach after accepting and rejecting', async () => {
+    const user = userEvent.setup();
+    await renderToday(await journalWith(WRITING));
+    const review = await sendAndReview(user);
+    await user.click(within(review).getByRole('button', { name: 'Accept “teh” to “the”' }));
+    expect(within(review).getByRole('button', { name: 'Accept “recieved” to “received”' })).toHaveFocus();
+    await user.click(within(review).getByRole('button', { name: 'Reject “recieved” to “received”' }));
+    expect(within(review).getByRole('button', { name: 'Close review' })).toHaveFocus();
+  });
+
+  it('offers undone corrections again and records only corrections still accepted when closed', async () => {
+    const user = userEvent.setup();
+    const api = await journalWith(WRITING);
+    const finish = vi.spyOn(api, 'finishCorrections');
+    await renderToday(api);
+    const review = await sendAndReview(user);
+    await user.click(within(review).getByRole('button', { name: 'Accept “teh” to “the”' }));
+    act(() => { editorOf().commands.undo(); });
+    expect(within(review).queryByText('Accepted')).not.toBeInTheDocument();
+    expect(within(review).getByRole('button', { name: 'Accept “teh” to “the”' })).toBeInTheDocument();
+    expect(within(review).getByRole('button', { name: 'Accept “recieved” to “received”' })).toBeInTheDocument();
+    await user.click(within(review).getByRole('button', { name: 'Accept all' }));
+    expect(within(review).getAllByText('Accepted')).toHaveLength(2);
+    act(() => { editorOf().commands.undo(); });
+    expect(within(review).queryByText('Accepted')).not.toBeInTheDocument();
+    act(() => { editorOf().commands.redo(); });
+    expect(within(review).getAllByText('Accepted')).toHaveLength(2);
+    act(() => { editorOf().commands.undo(); });
+    await user.click(within(review).getByRole('button', { name: 'Close review' }));
+    expect(finish).toHaveBeenCalledWith('preview-request-1', 0);
+    await waitForSaved();
+    expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
+  });
+
   it('says when there is nothing to correct', async () => {
     const user = userEvent.setup();
     await renderToday(await journalWith(['It was a calm day.']));
@@ -138,7 +189,7 @@ describe('Spelling and grammar corrections of Today’s writing', () => {
     });
     await renderToday(api);
     await user.click(within(await openPreview(user)).getByRole('button', { name: 'Send' }));
-    expect(await screen.findByText('Claude declined this request. Your text is unchanged.')).toBeInTheDocument();
+    expect(await screen.findByText('The AI provider declined this request. Your text is unchanged.')).toBeInTheDocument();
     expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
   });
 

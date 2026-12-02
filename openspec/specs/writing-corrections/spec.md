@@ -65,6 +65,11 @@ The system SHALL instruct the model to correct spelling, grammar and punctuation
 - **WHEN** an accepted correction replaces a formatted word in a paragraph, list or quote
 - **THEN** the document keeps that formatting and gains no AI mark.
 
+#### Scenario: Partial grapheme span
+
+- **WHEN** a proposed correction starts or ends inside a combining-accent or emoji grapheme cluster
+- **THEN** native validation refuses that span before display or acceptance, while an exact whole-cluster correction can still be reviewed without normalising or duplicating the person's original text.
+
 ### Requirement: Each correction reviewed by the person
 
 The system SHALL show each correction with its original and corrected text, let the person accept or reject each one or accept all, and SHALL change the text only for accepted corrections through its normal save.
@@ -98,6 +103,21 @@ The system SHALL show each correction with its original and corrected text, let 
 
 - **WHEN** the chosen model refuses the request
 - **THEN** the refusal is reported in English, the text is unchanged and no fallback to another model is requested or attempted (D-021).
+
+#### Scenario: Touching corrections accepted together
+
+- **WHEN** one correction adds characters exactly where the next correction begins and the person chooses Accept all
+- **THEN** both intended replacements are applied once without corrupting their shared boundary, and ordinary autosave and undo retain the authored document.
+
+#### Scenario: Results arrive while typing
+
+- **WHEN** requested corrections arrive while the editor has the active caret
+- **THEN** the review becomes available without taking focus, so subsequent typing continues in the same editor; explicit review actions keep an accessible next-action or Close focus target.
+
+#### Scenario: Undo and redo while review remains open
+
+- **WHEN** the person accepts a correction and then undoes or redoes that editor change
+- **THEN** accepted/pending/out-of-date states and the count recorded on close follow the actual document; undone corrections and unchanged neighbours become actionable again, and Accept all is absent when no current pending correction is applicable.
 
 ### Requirement: Corrected text stays the person's own
 

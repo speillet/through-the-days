@@ -100,7 +100,9 @@ export function correctionsTransaction(
   const changes = corrections.map((correction) => changeFor(state.doc, correction));
   const ordered = changes
     .filter((change): change is Change => change !== null)
-    .sort((a, b) => b.from - a.from);
+    // At a shared boundary replace/delete the following passage before inserting
+    // at its start, so the insertion cannot become the next change's old text.
+    .sort((a, b) => b.from - a.from || b.to - a.to);
   if (ordered.length === 0) return null;
   const { tr } = state;
   // From the end of the document, so earlier positions stay valid.

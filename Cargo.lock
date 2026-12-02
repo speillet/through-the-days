@@ -4979,6 +4979,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-single-instance",
  "tempfile",
+ "unicode-segmentation",
  "ureq",
  "zeroize",
 ]

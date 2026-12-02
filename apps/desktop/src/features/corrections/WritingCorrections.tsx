@@ -8,7 +8,7 @@
 // the request is out of date and can no longer be applied. A failure leaves the text as it was.
 
 import { SpellCheck } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { toCommandError, useApi } from '../../api/client';
 import type { AiModel, CorrectionSurface } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -35,7 +35,7 @@ type State =
   | { phase: 'idle'; notice?: { tone: NoticeTone; text: string } }
   | { phase: 'preview'; segments: string[]; model: AiModel }
   | { phase: 'sending'; model: AiModel }
-  | { phase: 'review'; requestId: string; items: Item[] };
+  | { phase: 'review'; requestId: string; versions: Item[][]; rejected: number[] };
 
 /** The exact text the preview shows: the segments as sent, one blank line between them. */
 export function previewOf(segments: readonly string[]): string {
@@ -64,8 +64,13 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   const [state, setState] = useState<State>({ phase: 'idle' });
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const reviewRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const finish = useRef<(() => void) | null>(null);
+  const acceptedCount = useRef(0);
+  const actionFocus = useRef<'next' | 'heading' | null>(null);
 
   const status = ai.status;
   const model = status?.models.find((candidate) => candidate.id === status.selectedModel) ?? null;
@@ -75,8 +80,38 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   useEffect(() => () => finish.current?.(), []);
 
   useEffect(() => {
-    if (state.phase === 'review') headingRef.current?.focus();
+    if (state.phase !== 'review') return;
+    const active = window.document.activeElement;
+    if (active === window.document.body || (active && panelRef.current?.contains(active))) headingRef.current?.focus();
   }, [state.phase]);
+
+  useLayoutEffect(() => {
+    if (!actionFocus.current) return;
+    const target =
+      actionFocus.current === 'heading'
+        ? headingRef.current
+        : reviewRef.current?.querySelector<HTMLButtonElement>('[data-correction-accept]') ?? closeRef.current;
+    actionFocus.current = null;
+    target?.focus();
+  });
+
+  // Keep the original and each accepted segment version. Undo/redo chooses the
+  // version actually in the editor, rather than permanently rewriting expectations.
+  const matches = (item: Item) =>
+    editor.current?.isCurrent(
+      item.status === 'accepted'
+        ? { ...item, original: item.replacement, end: item.start + item.replacement.length }
+        : item,
+    ) ?? false;
+  const items =
+    state.phase === 'review'
+      ? state.versions[0].map((original, index) => {
+          const variant = [...state.versions].reverse().find((version) => matches(version[index]))?.[index];
+          const item = variant ?? { ...original, status: 'pending' as const };
+          return state.rejected.includes(item.id) ? { ...item, status: 'rejected' as const } : item;
+        })
+      : [];
+  acceptedCount.current = items.filter((item) => item.status === 'accepted' && matches(item)).length;
 
   if (!available && state.phase === 'idle' && !state.notice) return null;
 
@@ -103,9 +138,9 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
       const requestId = result.requestId;
       finish.current = () => {
         finish.current = null;
-        void api.finishCorrections(requestId, 0).catch(() => {});
+        void api.finishCorrections(requestId, acceptedCount.current).catch(() => {});
       };
-      setState({ phase: 'review', requestId, items });
+      setState({ phase: 'review', requestId, versions: [items], rejected: [] });
     } catch (caught) {
       const error = toCommandError(caught);
       if (['aiKeyRejected', 'aiModelUnavailable', 'aiNotReady', 'aiNoKey'].includes(error.code)) void ai.refresh();
@@ -116,15 +151,14 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
     }
   }
 
-  function updateItems(items: Item[]) {
+  function updateItems(items: Item[], focus: 'next' | 'heading' = 'next') {
     if (state.phase !== 'review') return;
-    const accepted = items.filter((item) => item.status === 'accepted').length;
-    const { requestId } = state;
-    finish.current = () => {
-      finish.current = null;
-      void api.finishCorrections(requestId, accepted).catch(() => {});
-    };
-    setState({ ...state, items });
+    actionFocus.current = focus;
+    setState({
+      ...state,
+      versions: [...state.versions, items],
+      rejected: items.filter((item) => item.status === 'rejected').map((item) => item.id),
+    });
   }
 
   /**
@@ -153,7 +187,7 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   const isCurrent = (item: Item) => editor.current?.isCurrent(item) ?? false;
 
   return (
-    <div className="writing-corrections">
+    <div className="writing-corrections" ref={panelRef}>
       {available ? (
         <div className="writing-corrections__actions">
           <Button
@@ -192,11 +226,12 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
       ) : null}
 
       {state.phase === 'review' ? (
-        <section className="writing-corrections__review" aria-labelledby={titleId}>
+        <section className="writing-corrections__review" aria-labelledby={titleId} ref={reviewRef}>
           <h3 id={titleId} ref={headingRef} tabIndex={-1} className="writing-corrections__title">
             Suggested corrections
           </h3>
-          {state.items.length === 0 ? (
+          <p role="status" className="visually-hidden">Corrections are ready to review.</p>
+          {items.length === 0 ? (
             <p role="status">Claude found nothing to correct.</p>
           ) : (
             <>
@@ -205,15 +240,15 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
                 undone.
               </p>
               <ul className="writing-corrections__list">
-                {state.items.map((item) => (
+                {items.map((item) => (
                   <CorrectionItem
                     key={item.id}
                     item={item}
-                    current={item.status !== 'pending' || isCurrent(item)}
-                    onAccept={() => updateItems(accept(state.items, [item]))}
+                    current={isCurrent(item)}
+                    onAccept={() => updateItems(accept(items, [item]))}
                     onReject={() =>
                       updateItems(
-                        state.items.map((other) => (other.id === item.id ? { ...other, status: 'rejected' } : other)),
+                        items.map((other) => (other.id === item.id ? { ...other, status: 'rejected' } : other)),
                       )
                     }
                   />
@@ -222,22 +257,23 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
             </>
           )}
           <div className="settings-actions">
-            {state.items.some((item) => item.status === 'pending') ? (
+            {items.some((item) => item.status === 'pending' && isCurrent(item)) ? (
               <Button
                 variant="secondary"
                 onClick={() =>
                   updateItems(
                     accept(
-                      state.items,
-                      state.items.filter((item) => item.status === 'pending' && isCurrent(item)),
+                      items,
+                      items.filter((item) => item.status === 'pending' && isCurrent(item)),
                     ),
+                    'heading',
                   )
                 }
               >
                 Accept all
               </Button>
             ) : null}
-            <Button variant="quiet" onClick={closeReview}>
+            <Button variant="quiet" onClick={closeReview} ref={closeRef}>
               Close review
             </Button>
           </div>
@@ -321,7 +357,7 @@ function CorrectionItem({
         <p className="correction__status">Out of date: this passage changed since the request.</p>
       ) : (
         <div className="settings-actions">
-          <Button size="small" variant="primary" aria-label={`Accept ${label}`} onClick={onAccept}>
+          <Button size="small" variant="primary" aria-label={`Accept ${label}`} onClick={onAccept} data-correction-accept>
             Accept
           </Button>
           <Button size="small" variant="quiet" aria-label={`Reject ${label}`} onClick={onReject}>
