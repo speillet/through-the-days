@@ -73,6 +73,18 @@ Alternatives considered:
 
 This trade-off is recorded in [ADR 0007](../../../docs/adr/0007-add-a-terminal-front-end-that-owns-the-data-folder-exclusively.md).
 
+**Delivered in the first slice (tasks 1.1–1.2).**
+- `crates/journal-host` has three modules:
+  - `paths`: moved whole, plus `APP_IDENTIFIER` and `platform_data_dir()`, resolved with `dirs` 7 as Tauri resolves it;
+  - `ownership`;
+  - `keychain`: the store and `BACKUP_PASSPHRASE`.
+- The desktop crate root imports `journal_host::paths`.
+- `single_instance` re-exports the lock; its file-name constant is re-exported for tests only.
+- The desktop `keychain` module re-exports the shared store and keeps the AI provider items.
+- The restore interruption hooks and `FakeKeychain` are behind the `test-support` feature, which only the desktop's dev-dependency enables. Release and debug builds therefore keep the no-op interruption point.
+- A desktop test checks that Tauri's mock-app data folder for `APP_IDENTIFIER` equals `platform_data_dir()`.
+- The macOS CI job now lints and tests `journal-host` with the desktop crate.
+
 ### journal-core additions, without changing behavior
 
 - **`BackupPlan::is_due(date)` and `BackupPlan::record_success(date, info)`** are used by `Journal::backup_if_due`, the desktop's daily backup and the terminal. Both programs therefore share one due rule and one success record.

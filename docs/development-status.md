@@ -26,6 +26,29 @@ The final interface suite passes 689 cases; the workspace Rust suite passes 346 
 
 Final PR review adds seven red-before/green-after creation regressions: manual ACT startup reuses its unacknowledged draft identity; an action preview retains pending text/operation, protects it during a reflection save and retries the original confirmed request after later authored edits. The full 689-case interface run and fourteen native launches pass after these fixes. This follow-up changes no schema, model or approved template wording.
 
+## Shared host crate for the terminal journal on December 3, 2026
+
+Tasks 1.1 and 1.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered without changing desktop behavior.
+
+`crates/journal-host` now holds, moved from the desktop shell:
+- data-folder resolution with the development rules, the restore marker and journal replacement (`paths`, moved whole);
+- the ownership lock (`ownership`);
+- the Keychain store with the backup passphrase item (`keychain`).
+
+The desktop re-exports them and keeps its AI provider items. The restore interruption hooks and the fake Keychain are reachable only through the `test-support` feature of the desktop's dev-dependency. `APP_IDENTIFIER` and `platform_data_dir()` prepare the terminal. journal-core adds:
+- `BackupPlan::is_due` and `BackupPlan::record_success`, used by `Journal::backup_if_due` and by the desktop's explicit and daily backups;
+- `Entry::draft_in`, for drafts in the preference time zone.
+
+Verification:
+- **Rust suites (local):**
+  - journal-core: 151 tests, including the new Pacific/Auckland midnight due-rule and `draft_in` cases;
+  - journal-host: 21 tests, the 15 moved data-folder tests plus a two-process ownership test, lock-file safety tests, the development backup item and the platform folder;
+  - desktop: 183 passed, with the 4 live-only cases ignored, including a new check that Tauri's data folder for the shared identifier equals `platform_data_dir()`.
+- **Test inventory:** every desktop test function on main still exists after the move (201 on the rebased main), in the desktop or in journal-host. `state/tests.rs` and the AI tests are unchanged.
+- **Formatting and lint:** `cargo fmt --all --check` and strict Clippy pass for journal-core, journal-host and the desktop.
+- **CI:** the macOS job now lints and tests journal-host. No TypeScript changed; the interface and end-to-end suites run in CI on the PR.
+- **Lockfile:** `Cargo.lock` only adds the new crate; no dependency version changes.
+
 ## Terminal journal planning on December 3, 2026
 
 The person asked whether the journal could be used from a terminal, and confirmed these decisions (D-032–D-037):

@@ -2536,6 +2536,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "journal-host"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "journal-core",
+ "libc",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4969,9 +4983,9 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "journal-core",
+ "journal-host",
  "libc",
  "rusqlite",
- "security-framework",
  "serde",
  "serde_json",
  "tauri",

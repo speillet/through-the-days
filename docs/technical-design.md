@@ -56,7 +56,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
                          Optional Hugo blog
 ```
 
-**Planned terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, would link journal-core directly. It would claim the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item would move into a shared Tauri-free crate. journal-core would gain a Markdown export, editing form and parser kept in parity with the desktop export, so writing saves only through an exact document round trip. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md); none of this is delivered.
+**Planned terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, would link journal-core directly. It would claim the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item have already moved into the shared Tauri-free `journal-host` crate. journal-core would gain a Markdown export, editing form and parser kept in parity with the desktop export, so writing saves only through an exact document round trip. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md); none of this is delivered.
 
 ### 10.3. Data location and security
 
@@ -177,6 +177,7 @@ Milestone 1 layout:
 ```text
 through-the-days/
 ├── crates/journal-core/      # journal authority: entry aggregate, validation, SQLite, trash, backups
+├── crates/journal-host/      # data folder, ownership lock, backup Keychain item; no Tauri
 ├── apps/desktop/
 │   ├── src/                  # React interface: api, domain, state, components, features, styles, guards
 │   ├── e2e/                  # Playwright tests with synthetic data
@@ -186,7 +187,7 @@ through-the-days/
 └── openspec/                 # delivered specs and proposed changes
 ```
 
-The planned terminal journal would add `crates/journal-host/` (Tauri-free data-folder resolution, ownership lock and backup Keychain item, moved from the desktop shell) and `apps/terminal/` (the `diary` binary). See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
+`crates/journal-host/` holds the Tauri-free code that any program opening the journal needs, moved from the desktop shell without behavior change: data-folder resolution with the development rules, the restore marker and journal replacement, the ownership lock and the backup passphrase's Keychain item. The planned terminal journal would add `apps/terminal/` (the `diary` binary) on top of it. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
 
 The planned layout for later milestones:
 

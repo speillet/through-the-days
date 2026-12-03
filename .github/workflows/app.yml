@@ -73,10 +73,10 @@ jobs:
         run: npm run build
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - name: Lint native commands
-        run: cargo clippy -p through-the-days --all-targets --locked -- -D warnings
-      - name: Test native commands
-        run: cargo test -p through-the-days --locked
+      - name: Lint native commands and shared host code
+        run: cargo clippy -p through-the-days -p journal-host --all-targets --locked -- -D warnings
+      - name: Test native commands and shared host code
+        run: cargo test -p through-the-days -p journal-host --locked
 
   interface:
     name: Unit tests

@@ -14,6 +14,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 journal-core = { path = "../../../crates/journal-core" }
+# The data folder, its ownership lock and the backup Keychain item, shared with the terminal journal.
+journal-host = { path = "../../../crates/journal-host" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
@@ -30,10 +32,10 @@ ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
-[target.'cfg(target_os = "macos")'.dependencies]
-security-framework = "3"
 
 [dev-dependencies]
+# The fake Keychain and the restore interruption hooks for the shell's flow tests.
+journal-host = { path = "../../../crates/journal-host", features = ["test-support"] }
 # The mock runtime runs an open copy of the app in a test to check the single-instance guard.
 tauri = { version = "2", features = ["test"] }
 # Real temporary journals and crafted older or foreign databases for the shell's flow tests.

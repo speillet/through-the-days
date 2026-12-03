@@ -131,6 +131,17 @@ impl Entry {
         }
     }
 
+    /// A new draft that records `time_zone` as its creation time zone and opens at `depth`, as
+    /// the interface creates one from the stored preferences. [`Self::draft`] uses the default
+    /// time zone and depth.
+    pub fn draft_in(date: &str, slot: Slot, time_zone: &str, depth: Depth) -> Self {
+        Self {
+            created_time_zone: time_zone.to_owned(),
+            depth,
+            ..Self::draft(date, slot)
+        }
+    }
+
     pub(crate) fn validate(&self) -> Result<(), Error> {
         let mut momentary = [self.mood, self.energy].into_iter().flatten();
         let mut optional = [self.pride, self.progress].into_iter().flatten();
