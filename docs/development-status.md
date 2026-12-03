@@ -26,6 +26,19 @@ The final interface suite passes 689 cases; the workspace Rust suite passes 346 
 
 Final PR review adds seven red-before/green-after creation regressions: manual ACT startup reuses its unacknowledged draft identity; an action preview retains pending text/operation, protects it during a reflection save and retries the original confirmed request after later authored edits. The full 689-case interface run and fourteen native launches pass after these fixes. This follow-up changes no schema, model or approved template wording.
 
+## Terminal journal planning on December 3, 2026
+
+The person asked whether the journal could be used from a terminal, and confirmed these decisions (D-032–D-037):
+- a full-screen interface launched with `diary`, without AI;
+- one program at a time;
+- Morning and Evening writing, the complete check-in, reading and the encrypted backup at quit;
+- light-Markdown editing that becomes the same document, or read-only writing when the round trip is not exact;
+- no title editing.
+
+[add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) specifies the new `terminal-journal` capability, along with deltas to `desktop-shell` (the refusal names both programs) and `journal-editor` (an exact round trip for an editing surface). ADRs 0007 and 0008 record the proposed ownership and Markdown trade-offs. O-013 defers whether the terminal may ever remember a typed passphrase.
+
+This is specification work only. No application code, crate, Make target, CI job, journal or backup changes, and every implementation task remains unchecked. The proposed shared host crate and journal-core additions are engineering proposals to verify during implementation.
+
 ## Expanded-emotion PR test follow-up on December 3, 2026
 
 The first PR #138 interface job passed 641 cases and hit its 15-second deadline in the existing small-win CRUD/insights-choice case. That case simulated every character of four long synthetic texts through the full Today workspace. It now uses real clipboard paste for those texts and retains Enter submission, all three additions, blank-edit feedback, individual insights choice, removal and the final exact persisted answers. Incremental typing/autosave scenarios remain unchanged. No production code, timeout or retry changes.

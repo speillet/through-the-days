@@ -236,3 +236,16 @@ The next CI run passes all unit, core and native checks and 181 of 182 browser c
 [Journal reliability evidence](journal-reliability.md) maps issues #145–#151 to public UI, native-state/command and real SQLite regressions. Coverage adds focus/caret/citation stability with prompt source revocation, exact authored fallback choices, quiet background creation guards, remembered credentials after owner retry, full privacy/recovery inventories, complete schema refusal and bounded correction lifecycles including post-erasure metadata races.
 
 Integrated checks pass 707 interface cases, 218 compiled WebKit/Chromium cases, 150 journal-core cases and 207 native cases (four live-only evaluations ignored), plus TypeScript, 21 push-guard cases, formatting and strict workspace Clippy. The signed debug app and all 14 isolated native smoke launches verify the current native build. No paid provider request or real journal/Keychain item is used. These fixes synchronize only verified behavior and archive their own completed change; the original milestones and physical native acceptance remain open.
+
+## Planned terminal journal coverage (D-032–D-037)
+
+[add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is a plan for `diary`, a full-screen terminal interface for the same journal. Every implementation task is unchecked, and no terminal behavior is delivered. Checks use development builds and synthetic journals only.
+
+| Planned slice | Observable acceptance | Future evidence boundary |
+|---|---|---|
+| Ownership and refusals | Each program refuses while the other holds the data folder, and the refusal names both. A missing, older, newer, damaged or mid-restore journal is refused, and every file stays byte-identical. Nothing is created. | Integration tests on the built binary with temporary data folders and a held lock, plus a desktop-shell refusal test. |
+| Writing and Markdown | Drafts appear on first input in the preference time zone. Autosave acknowledges revisions and keeps unsaved text after failures. Light Markdown round-trips to the same document. Writing that cannot round-trip exactly stays read-only and is never rewritten, while the check-in stays editable. | Shared Rust/TypeScript Markdown parity fixtures, property tests and public journal API reopen checks. |
+| Check-in and reading | Unanswered scores are never saved as 0. Emotion search over the shared catalogue saves nothing by itself. Stage order, Gentle view and completion match the desktop. Search covers the D-017 fields, the calendar keeps its month, and weekly notes are saved as revisions. | Unit and terminal view tests at 80×24 and 120×40, with fixtures checked against the desktop's TypeScript rules. |
+| Backup and privacy | A due backup at quit is verified, registered and recorded once in the shared plan. A typed passphrase lasts for the session only. No journal text reaches scrollback, standard output, arguments, files, the clipboard or crash messages. | Fake-Keychain integration tests and terminal output checks, then manual Terminal.app/iTerm2, input-method, Keychain-dialog and SSH acceptance. |
+
+These checks do not close any earlier milestone's native acceptance. VoiceOver support in a terminal is expected to be limited, and the desktop app remains the accessible path.
