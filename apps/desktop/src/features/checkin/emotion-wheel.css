@@ -111,7 +111,10 @@
   cursor: pointer;
 }
 
-.emotion-bubble__label { overflow-wrap: anywhere; pointer-events: none; }
+/* Reserve bold label width before selection so a chosen word cannot move its neighbours. */
+.emotion-bubble__label { display: grid; overflow-wrap: anywhere; pointer-events: none; }
+.emotion-bubble__label > span, .emotion-bubble__label::after { grid-area: 1 / 1; }
+.emotion-bubble__label::after { content: attr(data-label); font-weight: 700; visibility: hidden; }
 .emotion-bubble__check { position: absolute; top: 4px; right: 12%; pointer-events: none; }
 
 .emotion-bubble:hover,
@@ -134,10 +137,41 @@
 .emotion-bubble--selected .emotion-bubble__shape { stroke-width: 3; }
 .emotion-bubble:has(:disabled), .emotion-bubble:has(:disabled) input { cursor: default; }
 
+
+.emotion-picker__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 35rem;
+}
+
+.emotion-picker__search .field { flex: 1 1 12rem; min-width: 0; }
+.emotion-picker__search .field__control { width: 100%; }
+.emotion-picker__navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 35rem;
+}
+.emotion-picker__navigation p { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); }
+.emotion-picker__result-count { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+.emotion-family__label .button { display: flex; justify-content: center; gap: var(--space-1); padding: 4px; font-size: inherit; text-wrap: balance; }
+.emotion-wheel__family-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); margin-bottom: var(--space-2); }
+.emotion-wheel__family-links .button { display: flex; gap: var(--space-1); font-size: var(--text-xs); text-align: left; }
+.emotion-wheel__family-links .family-marker { flex-shrink: 0; }
+.emotion-wheel--explore .emotion-wheel__cloud { display: block; padding: var(--space-2); }
+.emotion-wheel__results { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 10px; max-height: 26rem; overflow-y: auto; padding: 6px; }
+.emotion-wheel--explore .emotion-bubble { flex: 0 1 auto; min-width: min(100%, 6.8rem); min-height: 3.75rem; width: max-content; padding: 0.8rem 1.15rem; margin: 0; }
+.emotion-wheel--explore .emotion-bubble__label { overflow-wrap: normal; }
+.emotion-wheel--explore .emotion-bubble__check { top: 5px; }
+
 /* At a readable size, the same words settle into a circular, hand-spaced cloud. */
 @container emotions (min-width: 35rem) {
-  .emotion-wheel { padding-block: 2.25rem; }
-  .emotion-wheel__cloud {
+  .emotion-wheel--overview { padding-block: 2.25rem; }
+  .emotion-wheel--overview .emotion-wheel__cloud {
     display: block; aspect-ratio: 1; padding: 0; border-radius: 50%;
     background: conic-gradient(from 0deg,
       var(--family-pleasant-high-soft) 0deg 90deg,
@@ -145,21 +179,21 @@
       var(--family-unpleasant-low-soft) 180deg 270deg,
       var(--family-unpleasant-high-soft) 270deg 360deg);
   }
-  .emotion-wheel__cloud::before,
-  .emotion-wheel__cloud::after { content: ''; position: absolute; pointer-events: none; }
-  .emotion-wheel__cloud::before { left: 50%; inset-block: 3%; border-left: 1px dashed var(--color-divider); }
-  .emotion-wheel__cloud::after { top: 50%; inset-inline: 3%; border-top: 1px dashed var(--color-divider); }
-  .emotion-wheel__centre { position: absolute; inset: 44% 42%; display: grid; place-items: center; font-size: var(--text-sm); }
-  .emotion-family { position: absolute; width: 50%; height: 50%; padding: 0; border: 0; background: transparent; }
-  .emotion-family[data-family='unpleasant-high'] { left: 0; top: 0; }
-  .emotion-family[data-family='pleasant-high'] { right: 0; top: 0; }
-  .emotion-family[data-family='unpleasant-low'] { left: 0; bottom: 0; }
-  .emotion-family[data-family='pleasant-low'] { right: 0; bottom: 0; }
-  .emotion-family__label { position: absolute; width: 100%; margin: 0; }
-  .emotion-family[data-family$='-high'] .emotion-family__label { bottom: calc(100% + 0.5rem); }
-  .emotion-family[data-family$='-low'] .emotion-family__label { top: calc(100% + 0.5rem); }
-  .emotion-family__options { display: contents; }
-  .emotion-bubble {
+  .emotion-wheel--overview .emotion-wheel__cloud::before,
+  .emotion-wheel--overview .emotion-wheel__cloud::after { content: ''; position: absolute; pointer-events: none; }
+  .emotion-wheel--overview .emotion-wheel__cloud::before { left: 50%; inset-block: 3%; border-left: 1px dashed var(--color-divider); }
+  .emotion-wheel--overview .emotion-wheel__cloud::after { top: 50%; inset-inline: 3%; border-top: 1px dashed var(--color-divider); }
+  .emotion-wheel--overview .emotion-wheel__centre { position: absolute; inset: 44% 42%; display: grid; place-items: center; font-size: var(--text-sm); }
+  .emotion-wheel--overview .emotion-family { position: absolute; width: 50%; height: 50%; padding: 0; border: 0; background: transparent; }
+  .emotion-wheel--overview .emotion-family[data-family='unpleasant-high'] { left: 0; top: 0; }
+  .emotion-wheel--overview .emotion-family[data-family='pleasant-high'] { right: 0; top: 0; }
+  .emotion-wheel--overview .emotion-family[data-family='unpleasant-low'] { left: 0; bottom: 0; }
+  .emotion-wheel--overview .emotion-family[data-family='pleasant-low'] { right: 0; bottom: 0; }
+  .emotion-wheel--overview .emotion-family__label { position: absolute; width: 100%; margin: 0; }
+  .emotion-wheel--overview .emotion-family[data-family$='-high'] .emotion-family__label { bottom: calc(100% + 0.5rem); }
+  .emotion-wheel--overview .emotion-family[data-family$='-low'] .emotion-family__label { top: calc(100% + 0.5rem); }
+  .emotion-wheel--overview .emotion-family__options { display: contents; }
+  .emotion-wheel--overview .emotion-bubble {
     position: absolute;
     left: var(--bubble-x);
     top: var(--bubble-y);
@@ -172,7 +206,7 @@
     padding: 0.25rem;
     transform: translate(-50%, -50%);
   }
-  .emotion-bubble:nth-child(even) { margin: 0; }
+  .emotion-wheel--overview .emotion-bubble:nth-child(even) { margin: 0; }
 }
 
 @media (forced-colors: active) {

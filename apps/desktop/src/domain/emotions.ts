@@ -38,6 +38,14 @@ export const EMOTIONS: readonly Emotion[] = vocabulary.emotions.map((emotion) =>
   description: emotion.description,
 }));
 
+/** Stable version-1 representatives; discovery must not depend on asset ordering. */
+export const OVERVIEW_EMOTION_IDS: Readonly<Record<EmotionFamilyId, readonly string[]>> = {
+  'unpleasant-high': ['anxious', 'worried', 'frustrated', 'tense', 'irritated', 'annoyed', 'stressed', 'panicked', 'angry'],
+  'pleasant-high': ['joyful', 'excited', 'curious', 'motivated', 'proud', 'energised', 'inspired', 'confident', 'hopeful'],
+  'unpleasant-low': ['sad', 'melancholy', 'down', 'tired', 'exhausted', 'discouraged', 'lonely', 'gloomy', 'unmotivated'],
+  'pleasant-low': ['calm', 'relaxed', 'serene', 'peaceful', 'grateful', 'content', 'comforted', 'tranquil', 'at-ease'],
+};
+
 const BY_ID = new Map(EMOTIONS.map((emotion) => [emotion.id, emotion]));
 
 export function emotionById(id: string): Emotion | undefined {

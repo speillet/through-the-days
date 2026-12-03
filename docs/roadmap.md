@@ -65,11 +65,9 @@ The 30 November clarification (D-023–D-025) makes this the verified software; 
 
 **Acceptance:** A fictional journal selection leads to a corrigible hypothesis and accepted exercise; another dated attempt preserves the first outcome and reopens offline. No background scan, fabricated recurrence, prescribed duration or automatically inferred success occurs. See [the proposal and acceptance tasks](../openspec/changes/add-journal-led-cbt-practice/proposal.md). This scope is independent of P2 statistical patterns and does not discharge earlier native acceptance.
 
-### Check-in follow-up — Expanded emotions (planned)
+### Check-in follow-up — Expanded emotions (software delivered)
 
-D-029 requests 72 emotion words with local search and quadrant zoom while preserving the compact writing-first interface. [expand-emotion-vocabulary](../openspec/changes/expand-emotion-vocabulary/proposal.md) specifies an additive catalogue, stable shapes, selectable results and recovery of old/new choices. It is a milestone-1 presentation/data-compatibility follow-up, not a delivered expansion or closure of original native acceptance.
-
-Implementation starts with the compatibility guard and frozen historical fixtures, then the expanded catalogue and picker. The proposed schema-6 reader barrier must be rechecked against the current schema before implementation; a larger vocabulary alone does not make an older reader safe. See [the proposed reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md).
+D-029 is implemented in [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md): 72 words, the original compact overview, local search and 18-word family focus with stable shapes. The shared vocabulary v2 is protected by schema 6 and verified encrypted pre-upgrade backups from schemas 1–5. The actual prior reader/recovery probe verifies refusal and backup-based rollback; normal new-build recovery retains schema 6. See [software evidence and usage](emotion-vocabulary.md) and [the accepted reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md). Original physical native acceptance remains open.
 
 ### Phase 3c — Journal-led ACT and offline practice (planned)
 
@@ -124,7 +122,7 @@ Implement after the emotion catalogue's reader barrier, checking the actual sche
 | 3 | [add-cbt-companion](../openspec/changes/add-cbt-companion/proposal.md) | Phase 3: manual worksheets and experiments, then CBT suggestions through 3a's providers; extended templates are P2 |
 | 3a | [add-ai-providers-and-corrections](../openspec/changes/add-ai-providers-and-corrections/proposal.md) | Phase 3: providers with the person's own key, the shared llm-assistance policy and writing corrections; can ship before CBT suggestions |
 | 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (software delivered; native acceptance open) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; verified software; manual native checks remain open |
-| 3b.1 | [expand-emotion-vocabulary](../openspec/changes/expand-emotion-vocabulary/proposal.md) (planned) | Additive 72-word catalogue, compact overview, local search and family focus, with explicit reader compatibility before ACT |
+| 3b.1 | [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md) (software delivered) | Additive 72-word catalogue, compact overview, local search and family focus, with explicit reader compatibility before ACT |
 | 3c | [add-act-practices](../openspec/changes/add-act-practices/proposal.md) (planned) | Journal-led ACT and offline versioned reflections, flexible attempts, existing plan authority and an evaluated assistance gate |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |

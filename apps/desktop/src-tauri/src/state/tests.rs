@@ -3228,3 +3228,105 @@ fn the_journal_closes_at_exit_only_when_no_operation_holds_it() {
         CommandError::not_ready()
     );
 }
+
+/// The vocabulary reader barrier is a protected startup upgrade even though it adds no SQL
+/// columns: schema-5 records are never exposed for editing until their backup is published.
+#[test]
+fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
+    let fixture = Fixture::with_keychain(FakeKeychain::holding(PASSPHRASE));
+    fs::create_dir_all(&fixture.paths().data_dir).unwrap();
+    execute(
+        &fixture.paths().journal,
+        include_str!("../../../../../crates/journal-core/tests/common/schema-v5.sql"),
+    );
+    let before = fixture.journal_bytes();
+    let app = fixture.launch();
+    assert_eq!(app.startup_status().state, StartupState::NeedsMigration);
+    assert_eq!(app.startup_status().from_version, Some(5));
+    let mut entry = draft("2026-11-23", Slot::Morning, "A fictional new emotion.");
+    entry["emotion"] = json!("overwhelmed");
+    assert!(app.lock().save_entry(entry.clone()).is_err());
+    assert_eq!(fixture.journal_bytes(), before);
+    drop(app);
+
+    fixture.store_plan(&BackupPlan {
+        folder: Some(fixture.folder()),
+        remember: true,
+        ..BackupPlan::default()
+    });
+    let app = fixture.launch();
+    assert_eq!(app.startup_status().state, StartupState::Ready);
+    assert_eq!(
+        journal_core::schema_version(&fixture.paths().journal).unwrap(),
+        Some(6)
+    );
+    assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
+    assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
+    assert_eq!(app.lock().list_trash().unwrap()[0].entry.emotion, "anxious");
+    let saved = app.lock().save_entry(entry).unwrap();
+    drop(app);
+    let reopened = fixture.launch();
+    assert_eq!(
+        reopened.lock().journal().unwrap().get(&saved.id).unwrap(),
+        saved
+    );
+}
+
+/// Renderer/native save, trash, encrypted restore and restart preserve original/new IDs and
+/// authored multilingual custom words without deriving scores or discarding hidden choices.
+#[test]
+fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    for (date, slot, emotion, trashed) in [
+        ("2026-11-20", Slot::Morning, "calm", false),
+        ("2026-11-20", Slot::Evening, "anxious", true),
+        ("2026-11-21", Slot::Morning, "overwhelmed", false),
+        ("2026-11-21", Slot::Evening, "grounded", true),
+    ] {
+        let mut entry = draft(
+            date,
+            slot,
+            "Fictional preserved writing, avec une phrase française 🌱.",
+        );
+        entry["emotion"] = json!(emotion);
+        entry["anotherEmotion"] = json!("Fixture: ému, 安心 🌱");
+        entry["mood"] = json!(0);
+        entry["energy"] = json!(10);
+        let saved = app.lock().save_entry(entry).unwrap();
+        if trashed {
+            app.lock()
+                .trash_entry(&saved.id, saved.revision, noon())
+                .unwrap();
+        }
+    }
+    let active = app.lock().list_entries().unwrap();
+    let trash = app.lock().list_trash().unwrap();
+    app.backup_now(noon).unwrap();
+    let backup = app.list_backups().unwrap().remove(0);
+    app.lock()
+        .save_entry(draft(
+            "2026-11-22",
+            Slot::Morning,
+            "Later fictional writing.",
+        ))
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: backup.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert_eq!(app.lock().list_entries().unwrap(), active);
+    assert_eq!(app.lock().list_trash().unwrap(), trash);
+    assert_eq!(
+        journal_core::schema_version(&fixture.paths().journal).unwrap(),
+        Some(6)
+    );
+    drop(app);
+    let reopened = fixture.launch();
+    assert_eq!(reopened.lock().list_entries().unwrap(), active);
+    assert_eq!(reopened.lock().list_trash().unwrap(), trash);
+}
