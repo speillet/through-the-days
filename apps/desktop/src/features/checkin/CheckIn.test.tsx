@@ -347,15 +347,18 @@ describe('Small wins', () => {
     await renderToday(api);
     await goToStage(user, 'Small wins and pride');
     const add = screen.getByRole('textbox', { name: 'Add a small win' });
-    await user.type(add, 'Synthetic: called a fictional friend{Enter}');
-    await user.type(add, 'Synthetic: watered the plants{Enter}');
-    await user.type(add, 'Synthetic: a win to remove{Enter}');
+    // Exercise whole-item editing here; incremental typing and autosave have their own cases below.
+    for (const text of ['Synthetic: called a fictional friend', 'Synthetic: watered the plants', 'Synthetic: a win to remove']) {
+      await user.click(add);
+      await user.paste(text);
+      await user.keyboard('{Enter}');
+    }
     expect(winItems()).toHaveLength(3);
 
     const first = within(winItems()[0]).getByRole('textbox', { name: 'Small win 1' });
     await user.clear(first);
     expect(within(winItems()[0]).getByText('A small win needs some words. Remove it if you prefer.')).toBeInTheDocument();
-    await user.type(first, 'Synthetic: called a friend back');
+    await user.paste('Synthetic: called a friend back');
     await user.click(within(winItems()[1]).getByRole('checkbox', { name: 'Include in insights' }));
     await user.click(within(winItems()[2]).getByRole('button', { name: 'Remove small win 3' }));
     await waitForSaved();

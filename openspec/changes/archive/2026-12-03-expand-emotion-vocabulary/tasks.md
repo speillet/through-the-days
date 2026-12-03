@@ -33,3 +33,7 @@ Implementation started on December 2, 2026 after the explicit request. Checked t
 
 - Keep this change active while its own implementation or acceptance work remains unfinished. Archive only after delivered scope and actual evidence agree; a GitHub merge alone does not archive a product change.
 - Start `add-act-practices` under its separate apply workflow after this reader-safe vocabulary foundation is delivered, rechecking the proposed next schema step before its protected migration.
+
+## PR CI follow-up — December 3, 2026
+
+The initial PR interface run passed 641 cases and timed out in the older small-win CRUD/insights case. Its four long text fixtures now use real paste with Enter submission; all original ownership/error/removal assertions and incremental typing tests remain. Ten independent CI-option runs, 34 related UI cases and the full 642-case suite pass locally. No product behavior, main-spec, timeout or retry changes.

@@ -224,3 +224,7 @@ This software evidence does not complete physical-key, VoiceOver, real Keychain,
 ## Reminder CI follow-up on December 2, 2026
 
 The post-merge main run timed out looking for the reminder during full-App startup, after the same regression had passed on the PR. The test now explicitly settles React startup commits before asserting visibility and consumption. No reminder implementation, query timeout or application requirement changes. The same off-screen/Gentle/visible/Skip assertions pass in thirteen practice cases, ten independent targeted executions and all 634 interface cases using CI's worker/timeout flags. Original physical acceptance remains open.
+
+## Expanded-emotion PR CI follow-up on December 3, 2026
+
+The first PR #138 interface job hit 15 seconds in the existing small-win CRUD/insights case (641 other cases passed). Its long fixture texts now use actual clipboard paste and Enter, preserving additions, blank-edit feedback, independent insights, removal and exact saved answers. Per-character typing/autosave cases remain unchanged. Ten independent CI-option runs, 34 related checks and all 642 interface cases pass locally. This is a test-only speed repair without a timeout/retry or product/spec change.

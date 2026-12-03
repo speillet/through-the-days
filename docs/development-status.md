@@ -1,5 +1,11 @@
 # Development status
 
+## Expanded-emotion PR test follow-up on December 3, 2026
+
+The first PR #138 interface job passed 641 cases and hit its 15-second deadline in the existing small-win CRUD/insights-choice case. That case simulated every character of four long synthetic texts through the full Today workspace. It now uses real clipboard paste for those texts and retains Enter submission, all three additions, blank-edit feedback, individual insights choice, removal and the final exact persisted answers. Incremental typing/autosave scenarios remain unchanged. No production code, timeout or retry changes.
+
+Ten independent executions using CI's worker/timeout options pass (225–287 ms each locally), as do all 34 related Check-in/discovery/Gentle cases and the full 642-case interface suite. This follow-up has no product behavior or main-spec change; original physical acceptance remains open.
+
 ## Reminder test synchronisation on December 2, 2026
 
 The post-merge Application run on main `3e2c7c7` failed only the off-screen/Gentle reminder regression: its first default findBy query timed out while mounting the full App. The same tree had passed the PR checks; Rust, native and specification jobs on main passed. Inspection and independent review found no initial reminder eligibility or consumption race.
