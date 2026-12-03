@@ -35,6 +35,8 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
+A [terminal journal](openspec/changes/add-terminal-journal/proposal.md) is also planned. A full-screen `diary` command would let you write, check in, reread and back up the same journal from a terminal window, with no AI, while the desktop app is closed. It does not exist yet.
+
 ## Privacy and AI
 
 The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 7 requires a protected upgrade from earlier journals, retaining the expanded-emotion compatibility barrier and adding ACT records. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).

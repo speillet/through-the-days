@@ -56,6 +56,8 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
                          Optional Hugo blog
 ```
 
+**Planned terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, would link journal-core directly. It would claim the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item would move into a shared Tauri-free crate. journal-core would gain a Markdown export, editing form and parser kept in parity with the desktop export, so writing saves only through an exact document round trip. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md); none of this is delivered.
+
 ### 10.3. Data location and security
 
 Use a dedicated macOS app data directory, resolved with Tauri's runtime path APIs, typically beneath `~/Library/Application Support/<application identifier>/`.
@@ -183,6 +185,8 @@ through-the-days/
 ├── docs/                     # product, design, backup format, ADRs
 └── openspec/                 # delivered specs and proposed changes
 ```
+
+The planned terminal journal would add `crates/journal-host/` (Tauri-free data-folder resolution, ownership lock and backup Keychain item, moved from the desktop shell) and `apps/terminal/` (the `diary` binary). See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
 
 The planned layout for later milestones:
 

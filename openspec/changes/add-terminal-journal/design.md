@@ -1,0 +1,229 @@
+# Terminal journal design
+
+## Context
+
+See proposal.md for the requested scope. The facts below come from main 7367505.
+
+**journal-core:**
+- `crates/journal-core` has no Tauri dependency. `Journal::open` opens plain SQLite (D-004): WAL, `secure_delete`, a busy timeout, revision checks and `BEGIN IMMEDIATE` for read-then-write operations.
+- A missing file becomes a new, empty journal. Older schemas return `MigrationRequired`, and newer reader versions are refused (ADR 0005).
+- `Entry::draft` hard-codes Europe/Paris. The desktop interface uses the preference time zone instead.
+
+**Desktop shell:**
+- `apps/desktop/src-tauri/src/single_instance.rs` holds every build's exclusive `journal-owner.lock` for the process's lifetime.
+- `paths.rs` resolves the data folder. Release builds use `~/Library/Application Support/com.throughthedays.app`; debug builds use `TTD_DATA_DIR` or the `.dev` folder.
+- `paths.rs` also settles interrupted restores and removes stale temporary files.
+- `keychain.rs` reads the backup passphrase from its own Keychain item.
+- These modules do not import Tauri, but they are private to the desktop crate.
+
+**Daily backup:**
+- journal-core already has `Journal::backup_if_due` and `BackupPlan`.
+- The desktop applies the same due rule in `state/backup.rs`, with its own retry pause.
+
+**Markdown:**
+- Markdown exists only as the desktop's export, in `apps/desktop/src/features/editor/markdown.ts`.
+- Documents use 11 node types and 5 marks (`model.rs`). Links are excluded, and the nesting depth is at most 32.
+
+**Confirmed constraints:** D-032 to D-037.
+
+Everything under Decisions is an engineering proposal, to verify during implementation.
+
+## Requirement ownership references
+
+- **`terminal-journal`** owns the terminal behavior. Sources are D-032 to D-037, applied over the journal-entries, daily-check-in, reading and backup rules.
+- **`desktop-shell`** keeps the single ownership requirement (D-034).
+- **`journal-editor`** keeps document fidelity, and the terminal surface is constrained by D-036. The Markdown export contract of issue #19 and of later fixes is unchanged.
+
+Existing requirements that this change does not modify remain in force. Update the main specs' Source sections during verified delivery.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One journal authority and one ownership rule for both front ends.
+- No desktop behavior change from the extraction.
+- No journal text outside the terminal's full-screen view.
+- Exact document preservation, or a visible read-only state.
+- Every refusal leaves the data folder unchanged.
+
+**Non-Goals:**
+- Inter-process communication with a running app, or live sharing.
+- A terminal settings, restore or migration path.
+- A second Markdown dialect for the desktop.
+- Terminal support outside macOS.
+- VoiceOver parity with the desktop app.
+
+## Decisions
+
+### A Tauri-free host crate moved out of the desktop shell
+
+Create `crates/journal-host`. It receives the following code by pure moves:
+- **`paths`**: data-folder resolution and the restore marker. It adds `APP_IDENTIFIER` and a platform data folder computed without Tauri.
+- **`ownership`**: `lock_data_folder` and the lock file name.
+- **`keychain`**: the secret store and the backup passphrase item with its development variant. The AI items stay in the desktop.
+
+Test doubles sit behind a `test-support` feature. The desktop keeps one-line re-exports, so its call sites and tests stay unchanged.
+
+New tests:
+- `APP_IDENTIFIER` equals the `tauri.conf.json` identifier;
+- the lock holds across two processes.
+
+Alternatives considered:
+- **Reuse `AppState` wholesale.** Rejected. It is shaped for the web interface (JSON inputs, command errors, several locks and generations). It carries migration, restore and erasure, which the terminal must not offer. Depending on the Tauri crate would also link WebKit and the built frontend.
+- **Duplicate the folder rules in the terminal.** Rejected, because two copies would drift.
+
+This trade-off is recorded in [ADR 0007](../../../docs/adr/0007-add-a-terminal-front-end-that-owns-the-data-folder-exclusively.md).
+
+### journal-core additions, without changing behavior
+
+- **`BackupPlan::is_due(date)` and `BackupPlan::record_success(date, info)`** are used by `Journal::backup_if_due`, the desktop's daily backup and the terminal. Both programs therefore share one due rule and one success record.
+- **`Entry::draft_in(date, slot, time_zone, depth)`** creates terminal drafts with the preference time zone. `Entry::draft` keeps its current behavior for existing tests.
+- **`markdown` module:** described below.
+
+### Terminal crate and libraries
+
+`apps/terminal` is the `through-the-days-terminal` package, with binary `diary`.
+
+**Libraries:**
+- ratatui with the crossterm backend.
+- A text-area widget with Unicode soft wrapping and undo, starting with `tui-textarea-2`. The original `tui-textarea` has no soft wrap; `ratatui-textarea` is the fallback.
+- The first writing slice begins with a spike on CJK and emoji widths, a 50,000-word entry and remapped keys.
+
+**Structure:**
+- `App::update(event, now) -> Vec<Effect>` is a pure state machine, so views and tests stay independent of the real terminal.
+- The session declares the journal before the ownership handle, so the journal closes first.
+- `main` returns normally instead of calling `process::exit`.
+
+**Launch order** (refusals come before the terminal switches to raw mode):
+1. Resolve the folder. If it is missing, refuse.
+2. Claim ownership. If it would block, refuse.
+3. If the restore marker exists, refuse.
+4. If no journal file exists, refuse; `diary` never creates one.
+5. `Journal::open`. Refuse when an upgrade is needed, the journal is newer or it is damaged.
+6. Purge expired trash, as the desktop does.
+7. Unreadable preferences: use the defaults and never write them (D-016).
+8. Unreadable backup plan: no backups this session, and the plan is never written.
+9. Without an interactive terminal, refuse.
+
+Alternative considered: run the desktop's settle-and-clean step in the terminal. Rejected for this scope. It turns a read-mostly front end into a recovery tool; the desktop remains the recovery path.
+
+**Autosave:**
+- Saves start after about 700 ms of quiet, or on slot, date or view changes, and on quit.
+- Saved is shown only after acknowledgement. A failure keeps the input.
+- A conflict, an occupied slot or a missing entry offers a reload without discarding the typed text.
+- Drafts are created on first input only.
+- Writing comes first, then the check-in (D-028).
+- Ports of the desktop's check-in stage order and Gentle-view visibility rules live in one terminal module. Fixture tests check them against the TypeScript rules.
+
+### Markdown conversion in journal-core
+
+**`export_markdown(doc)`** reproduces markdown.ts byte for byte:
+- inline and line-start escapes;
+- heading levels clamped to 1–6;
+- `\` or `<br>` line breaks;
+- code fences longer than any backtick run inside;
+- underline as `<u>…</u>`;
+- ordered lists keeping their start, 0 included;
+- blank-line handling.
+
+**`terminal_markdown(doc)`** is the editing form. It differs from the export only by lossless adjustments:
+- a line break between two lines of text is a plain newline;
+- whitespace that CommonMark would drop is written as character references.
+
+**`parse_markdown(text)`** uses pulldown-cmark with only strikethrough enabled:
+- It recognises `<u>`, `</u>` and `<br>`.
+- Other HTML, links, images and autolinks stay literal text.
+- It produces only the allowed nodes and marks, in the editor's normal form: default attributes, merged text and a fixed mark order.
+- It refuses nesting deeper than 32 with an English message.
+
+**`terminal_editable(doc)`** returns the editing text only when `parse_markdown(terminal_markdown(doc)) == doc`. Otherwise the writing is read-only (D-036).
+
+**Parity fixtures:**
+- `crates/journal-core/tests/fixtures/markdown-parity.json` lists document, desktop export, terminal text and editability. Cargo tests and a Vitest test (`markdown-parity.test.ts`) both check it.
+- Property tests check round trips and that arbitrary text never panics or yields an invalid document.
+
+Alternatives considered:
+- **Write all text as plain paragraphs.** Rejected by D-036.
+- **Parse in TypeScript through a sidecar.** Rejected: it needs a JavaScript runtime and complicates privacy.
+- **Make the whole entry read-only when the writing cannot round-trip.** Instead, keep the check-in editable and save the stored document unchanged, since that document is never edited.
+
+[ADR 0008](../../../docs/adr/0008-edit-terminal-writing-as-markdown-only-through-an-exact-round-trip.md) records this trade-off.
+
+### Backup at quit
+
+- On quit, if `is_due` holds for today's journal date in the preference time zone, a folder is chosen and the plan was readable, `diary` makes the backup. Back up now is available at any time.
+- **Passphrase sources, in order:**
+  1. the passphrase already typed in this session;
+  2. the Keychain item, read on a worker thread, when `plan.remember` is set;
+  3. hidden input typed twice and checked by the existing passphrase rule.
+- A typed passphrase is kept zeroized for the session only. Nothing is written to Keychain (O-013).
+- **Running the backup:**
+  1. Take the snapshot on the main thread.
+  2. Publish it on a worker, so the person keeps seeing progress.
+  3. On success, call `record_success` and store the plan. A failure leaves the plan unchanged.
+- On SIGHUP or SIGTERM, save pending input, then exit without a backup.
+
+### Privacy and display
+
+- Journal content appears only on the alternate screen. Nothing is written to stdout or stderr during the session; diagnostics are kept as operation and code pairs and printed after exit.
+- A panic hook restores the terminal and prints no payload. Rust's string-slicing panic messages can quote text.
+- Clippy denies `print_stdout`, `print_stderr` and `dbg_macro` outside one reporting module.
+- Arguments are limited to `--help` and `--version`.
+- No temporary files, external editor, clipboard writes (no OSC 52), or mouse capture. The window title is fixed.
+- Control characters are rendered as placeholders.
+- Display:
+  - only the terminal's 16 ANSI colours and its default;
+  - `NO_COLOR` falls back to bold, underline and reverse;
+  - no spinners;
+  - a minimum of 80×24;
+  - no Option shortcuts.
+
+## Testing interfaces
+
+- **Unit:**
+  - domain ports, checked against TypeScript fixtures;
+  - the autosave state machine;
+  - emotion search over `journal_core::emotions::emotion_vocabulary`;
+  - `draft_in` with Pacific/Auckland;
+  - the control-character sanitiser.
+- **Views:** ratatui `TestBackend` at 80×24 and 120×40, covering:
+  - writing above the check-in;
+  - Gentle view;
+  - the read-only note;
+  - each refusal;
+  - `NO_COLOR`.
+- **Integration** (`CARGO_BIN_EXE_diary` with temporary `TTD_DATA_DIR` folders and synthetic content):
+  - a missing journal creates nothing;
+  - a held lock gives a refusal and leaves the folder unchanged;
+  - a restore marker gives a refusal;
+  - old, newer and damaged journals are refused and stay byte-identical;
+  - write, autosave and reopen;
+  - weekly notes are saved;
+  - a backup with a fake Keychain passes verification and updates the plan;
+  - a missing folder or an unreadable plan leaves the plan bytes unchanged;
+  - the desktop refuses while the terminal holds the lock.
+- **Manual acceptance** uses only development builds and synthetic journals, never a real journal. It is recorded in tasks.md.
+
+## Risks / Trade-offs
+
+- **Entries written in the desktop with formatting the terminal cannot reproduce become read-only in the terminal.** → Measure the share on a synthetic corpus, and widen the exact dialect where it is lossless.
+- **A Tiptap upgrade changes the desktop export.** → The shared parity fixtures fail in both suites.
+- **Terminal emulators measure some emoji differently.** → Redraw on resize and on Ctrl-L, and test Terminal.app and iTerm2.
+- **The text-area library is a young fork.** → Keep the widget behind one module, with a named fallback.
+- **macOS asks to allow each new ad-hoc-signed `diary` binary to read the backup Keychain item.** → Document it, and sign the installed binary with a stable identifier. Over SSH the read fails and the passphrase is asked for.
+- **Version skew between the installed app and `diary`.** → Build both from one commit with the Make targets. `diary` refuses unreadable journals and shows its version in Help.
+- **Terminal-side recording** (scrollback logs, instant replay, tmux history or session restoration) is outside the app's control. → The alternate screen limits it; document what remains and recommend Secure Keyboard Entry for the passphrase.
+- **VoiceOver support in full-screen terminal interfaces is limited.** → The desktop app remains the accessible path. Keep the real cursor at the caret so input methods and VoiceOver follow it.
+
+## Migration Plan
+
+There is no journal schema or data migration. The extraction is behavior-preserving and verified by the unchanged desktop suites.
+
+Rollback:
+- remove `diary` and its Make and CI targets;
+- the desktop app and journals are unaffected.
+
+A future schema change needs no terminal step beyond building `diary` from the same commit, because older or newer journals are refused rather than altered.
+
+## Open Questions
+
+- O-013: whether a later version may offer to remember a passphrase typed in the terminal. The first scope never writes to Keychain.

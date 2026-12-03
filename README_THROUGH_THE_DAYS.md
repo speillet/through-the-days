@@ -149,6 +149,14 @@ A genuine distributable `.app` / `.dmg` with a collapsible **sidebar** and full 
 
 Sidebar collapse, a reasonable minimum window width, standard macOS full-screen behaviour, system-matched light/dark mode and manual theme override are required. Weekly Review and The Path So Far may begin as Trends subviews; Looking Back, Ask My Journal, and Personal Patterns are later exploration views. Preserve source/filter context when navigating to Calendar or Book View. Unimplemented later views must be identified accurately.
 
+**Terminal journal requested 3 December 2026 (D-032–D-037, planning):** a full-screen terminal interface, launched with `diary`, can be used instead of the desktop window for the same journal. Its first scope covers:
+- Morning and Evening writing, in light Markdown that becomes the same document;
+- the complete check-in;
+- reading by date, recent entries, the month calendar, search and the weekly review with its notes;
+- the encrypted daily backup when quitting.
+
+It uses no AI. It refuses while the desktop app has the journal open, and the desktop app refuses while it is open. Writing that cannot round-trip exactly stays read-only in the terminal. Trash, restore, settings, backup configuration, journal creation and migration stay in the desktop app, which remains the complete and accessible interface. This is specified in [add-terminal-journal](openspec/changes/add-terminal-journal/proposal.md); it is not delivered app behavior.
+
 ---
 
 ## 4. Daily writing: one or two entries
