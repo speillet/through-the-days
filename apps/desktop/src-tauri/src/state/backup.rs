@@ -485,7 +485,7 @@ impl Core {
         match published {
             Ok(saved) => {
                 if current {
-                    self.record_success(pending.date, saved.created_at, saved.retention_warning);
+                    self.record_success(pending.date, &saved);
                 }
                 Ok(self.uncounted_status(now))
             }
@@ -535,7 +535,7 @@ impl Core {
                 return Ok(None);
             }
         };
-        if self.plan.last_success_date.as_ref() == Some(&date) {
+        if !self.plan.is_due(&date) {
             return Ok(None);
         }
         let (Some(folder), Some(passphrase)) = (self.plan.folder.clone(), self.passphrase.clone())
@@ -568,7 +568,7 @@ impl Core {
         let current = pending.is_current(self);
         match published {
             Ok(saved) if current => {
-                self.record_success(pending.date, saved.created_at, saved.retention_warning);
+                self.record_success(pending.date, &saved);
             }
             Ok(_) => {}
             Err(error) if current => self.daily_backup_failed(error, now),
@@ -663,10 +663,8 @@ impl Core {
             })
     }
 
-    fn record_success(&mut self, date: String, created_at: i64, retention_warning: bool) {
-        self.plan.last_success_date = Some(date);
-        self.plan.last_success_at = Some(created_at);
-        self.plan.retention_warning = retention_warning;
+    fn record_success(&mut self, date: String, saved: &BackupInfo) {
+        self.plan.record_success(date, saved);
         self.succeeded();
     }
 

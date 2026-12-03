@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/journal-core", "apps/desktop/src-tauri"]
+members = ["crates/journal-core", "crates/journal-host", "apps/desktop/src-tauri"]
 resolver = "2"
 
 [workspace.package]

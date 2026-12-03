@@ -8,7 +8,8 @@
 //!
 //! An exclusive file lock therefore guards each data folder, synchronously before journal
 //! opening, cleanup or recovery, until the native state is dropped. It applies to every build
-//! and is independent of the activation plugin's global socket or another macOS account.
+//! and is independent of the activation plugin's global socket or another macOS account. The
+//! lock itself is `journal_host::ownership`, which any program on the same folder must claim.
 //!
 //! Release builds additionally use `tauri-plugin-single-instance` to bring an open window
 //! forward and exit the later launch. This is activation convenience, not the integrity guard:
@@ -16,35 +17,12 @@
 //! activation plugin because their isolated data folders must coexist with the installed app.
 
 use crate::{appearance::MAIN_WINDOW, diagnostics};
-use std::{
-    fs::{File, OpenOptions},
-    io,
-    path::Path,
-};
 use tauri::{AppHandle, Builder, Manager, Runtime};
 
-/// Kept outside cleanup prefixes and never removed by erasure. Removing a held
-/// lock file would let a second process lock a different inode at the same path.
-pub(crate) const DATA_LOCK_FILE: &str = "journal-owner.lock";
-
-/// Claims one data folder until the returned handle is dropped. Unlike the
-/// activation plugin's global socket, this works per macOS account/data folder
-/// and acquires synchronously before any journal or recovery work starts.
-pub(crate) fn lock_data_folder(folder: &Path) -> io::Result<File> {
-    let mut options = OpenOptions::new();
-    options.read(true).write(true).create(true).truncate(false);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-    }
-    let file = options.open(folder.join(DATA_LOCK_FILE))?;
-    if !file.metadata()?.is_file() {
-        return Err(io::Error::from(io::ErrorKind::InvalidInput));
-    }
-    file.try_lock()?;
-    Ok(file)
-}
+#[cfg(test)]
+pub(crate) use journal_host::ownership::DATA_LOCK_FILE;
+/// The data-folder ownership lock, shared with every program that opens the journal.
+pub(crate) use journal_host::ownership::lock_data_folder;
 
 /// Registers the guard in release builds. Call it before anything else is registered.
 pub fn guard<R: Runtime>(builder: Builder<R>) -> Builder<R> {

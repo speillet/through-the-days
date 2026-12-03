@@ -10,6 +10,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// The application identifier, which names the platform data folder. It must equal the
+/// desktop app's Tauri identifier, so every program opens the same journal.
+pub const APP_IDENTIFIER: &str = "com.throughthedays.app";
+
 /// Environment variable that debug builds accept as the application data folder, for example a
 /// scratch folder for an end-to-end check. Release builds ignore it.
 pub const DATA_DIR_OVERRIDE: &str = "TTD_DATA_DIR";
@@ -33,7 +37,7 @@ const SET_ASIDE_MARKER: &str = ".unreadable-";
 /// How many later seconds a set-aside name may use when earlier names are taken.
 const SET_ASIDE_ATTEMPTS: i64 = 60;
 
-/// The application data folder and the files the shell keeps in it.
+/// The application data folder and the files kept in it.
 #[derive(Debug, Clone)]
 pub struct DataPaths {
     pub data_dir: PathBuf,
@@ -55,6 +59,13 @@ impl DataPaths {
             data_dir,
         }
     }
+}
+
+/// The platform data folder of the installed app, as Tauri resolves it:
+/// `~/Library/Application Support/com.throughthedays.app` on macOS. Callers pass it to
+/// [`resolve_data_dir`], which applies the development rules.
+pub fn platform_data_dir() -> Option<PathBuf> {
+    dirs::data_dir().map(|folder| folder.join(APP_IDENTIFIER))
 }
 
 /// Chooses the data folder.
@@ -123,12 +134,13 @@ pub fn remove_stale_temporaries(folder: &Path) {
 /// quit, a crash or a power cut could stop the app. Tests copy the data folder at each one to
 /// check what the next launch opens; otherwise this does nothing.
 pub fn interruption_point() {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     interruption::reached();
 }
 
-/// Lets a test observe each [`interruption_point`] that an operation reaches.
-#[cfg(test)]
+/// Lets a test observe each [`interruption_point`] that an operation reaches. Dependent crates
+/// reach it through the `test-support` feature.
+#[cfg(any(test, feature = "test-support"))]
 pub mod interruption {
     use std::cell::RefCell;
 
@@ -501,6 +513,14 @@ mod tests {
         );
         assert_eq!(resolve_for_build(false, None, platform), platform());
         assert_eq!(resolve_for_build(false, None, || None), None);
+    }
+
+    #[test]
+    fn the_platform_folder_is_named_after_the_app() {
+        if let Some(folder) = platform_data_dir() {
+            assert!(folder.ends_with(APP_IDENTIFIER));
+            assert!(folder.is_absolute());
+        }
     }
 
     #[test]

@@ -1,15 +1,15 @@
 # Tasks for the terminal journal
 
-Status: planning only. D-032 to D-037 confirm the scope on 3 December 2026, and every implementation task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1 and 1.2, the shared host boundary without desktop behavior change, are delivered with the evidence in docs/development-status.md; every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
-- [ ] 1.1 Move data-folder resolution, the restore marker, ownership locking and the backup Keychain item into `crates/journal-host`, with re-exports in the desktop shell.
+- [x] 1.1 Move data-folder resolution, the restore marker, ownership locking and the backup Keychain item into `crates/journal-host`, with re-exports in the desktop shell.
   - Verify that every existing Rust, Vitest and end-to-end suite passes without test edits.
   - Verify that the moved tests pass in the new crate.
   - Add a test that `APP_IDENTIFIER` equals the `tauri.conf.json` identifier.
   - Add a two-process lock test.
-- [ ] 1.2 Add `BackupPlan::is_due`, `BackupPlan::record_success` and `Entry::draft_in` to journal-core, and use them from `Journal::backup_if_due` and the desktop daily backup.
+- [x] 1.2 Add `BackupPlan::is_due`, `BackupPlan::record_success` and `Entry::draft_in` to journal-core, and use them from `Journal::backup_if_due` and the desktop daily backup.
   - Verify the unchanged desktop backup tests.
   - Add unit tests for the due rule across midnight in the preference time zone.
   - Add a test that `draft_in` records Pacific/Auckland.

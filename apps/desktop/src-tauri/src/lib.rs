@@ -1,11 +1,13 @@
 //! Native shell of Through the Days.
 //!
 //! The renderer reaches the journal only through the commands in `commands.rs`: it never sends
-//! filesystem paths or SQL. The journal itself is `journal-core`; this crate adds the
-//! application data folder, a single running copy of the installed app, startup and migration,
-//! the backup folder and passphrase (native dialogs and Keychain), restore, erasure, the native
-//! appearance, metadata-only diagnostics, a quit that waits for pending saves, and optional AI
-//! assistance through a provider the person connects with their own key.
+//! filesystem paths or SQL. The journal itself is `journal-core`. The application data folder,
+//! its ownership lock and the backup Keychain item come from `journal-host`, shared with the
+//! planned terminal journal. This crate adds a single running copy of the installed app,
+//! startup and migration, the backup folder and passphrase (native dialogs and Keychain),
+//! restore, erasure, the native appearance, metadata-only diagnostics, a quit that waits for
+//! pending saves, and optional AI assistance through a provider the person connects with their
+//! own key.
 
 mod ai;
 mod appearance;
@@ -16,7 +18,6 @@ mod exit;
 mod keychain;
 #[cfg(target_os = "macos")]
 mod menu;
-mod paths;
 mod practice_commands;
 mod single_instance;
 #[cfg(debug_assertions)]
@@ -25,6 +26,7 @@ mod state;
 #[cfg(test)]
 mod testing;
 
+use journal_host::paths;
 use std::{error::Error, sync::mpsc, thread};
 use tauri::{App, Manager};
 
@@ -242,5 +244,21 @@ mod tests {
         assert_eq!(capability["windows"], json!(["main"]));
         let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(config["app"]["security"]["capabilities"], json!(["main"]));
+    }
+    /// terminal-journal — Development isolation: every program resolves the installed app's data
+    /// folder from the identifier that `journal-host` shares with this app.
+    #[test]
+    fn the_shared_identifier_names_the_data_folder_tauri_resolves() {
+        use journal_host::paths::{APP_IDENTIFIER, platform_data_dir};
+        use tauri::{
+            Manager,
+            test::{mock_builder, mock_context, noop_assets},
+        };
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["identifier"], json!(APP_IDENTIFIER));
+        let mut context = mock_context(noop_assets());
+        context.config_mut().identifier = APP_IDENTIFIER.into();
+        let app = mock_builder().build(context).unwrap();
+        assert_eq!(app.path().app_data_dir().ok(), platform_data_dir());
     }
 }

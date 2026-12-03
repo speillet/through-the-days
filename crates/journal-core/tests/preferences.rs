@@ -184,3 +184,32 @@ fn text_size_is_one_of_the_offered_sizes() {
         );
     }
 }
+
+/// terminal-journal — Writing first in the terminal / First input creates the draft.
+#[test]
+fn a_draft_in_the_preference_time_zone_keeps_that_zone_and_depth() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("journal.sqlite");
+    let journal = Journal::open(&path).unwrap();
+    let draft = Entry::draft_in(
+        "2026-12-03",
+        Slot::Evening,
+        "Pacific/Auckland",
+        Depth::Quick,
+    );
+    assert_eq!(draft.created_time_zone, "Pacific/Auckland");
+    assert_eq!(draft.revision, 0);
+    let saved = journal.save(draft).unwrap();
+    drop(journal);
+    let reopened = Journal::open(&path).unwrap().get(&saved.id).unwrap();
+    assert_eq!(reopened.created_time_zone, "Pacific/Auckland");
+    assert_eq!(reopened.depth, Depth::Quick);
+    assert_eq!(
+        (reopened.date.as_str(), reopened.slot),
+        ("2026-12-03", Slot::Evening)
+    );
+    // The default draft keeps its existing time zone and depth.
+    let default = Entry::draft("2026-12-03", Slot::Morning);
+    assert_eq!(default.created_time_zone, "Europe/Paris");
+    assert_eq!(default.depth, Depth::Daily);
+}
