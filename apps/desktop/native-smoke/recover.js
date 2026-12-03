@@ -39,6 +39,7 @@
         editorText: text(page),
         mood: checkedScore('Mood'),
         energy: checkedScore('How is my energy?'),
+        expandedEmotion: text(document.querySelector('.emotion-picker__chosen')).includes('Overwhelmed'),
         heading,
         navigatorLanguage: navigator.language,
         documentLanguage: document.documentElement.lang,
@@ -48,6 +49,7 @@
         result.editorText === EXPECTED_TEXT &&
         result.mood === 2 &&
         result.energy === 3 &&
+        result.expandedEmotion &&
         EN_GB_LONG_DATE.test(heading) &&
         result.documentLanguage === 'en-GB' &&
         result.frenchInterfaceWord === null;

@@ -362,6 +362,10 @@ function ProtectedUpgrade({ status }: { status: StartupStatus }) {
         This version of Through the Days stores journals in a newer format. Before your journal is upgraded, the app
         makes an encrypted backup of it, so you can return to it if anything goes wrong. Nothing has been changed yet.
       </p>
+      <p>
+        Older versions cannot open the upgraded journal. To return to an older version, keep the newer journal aside
+        and use that older version to restore the pre-upgrade backup. Restoring with this version keeps the newer format.
+      </p>
       {status.message ? (
         <Notice tone="warning" title="The automatic upgrade could not run">
           {status.message}

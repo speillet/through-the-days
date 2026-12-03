@@ -138,6 +138,7 @@ describe('startup gate: protected upgrade', () => {
       await screen.findByRole('heading', { level: 1, name: 'Protect your journal before upgrading' }),
     ).toBeVisible();
     expect(screen.getByText(/Nothing has been changed yet\./)).toBeVisible();
+    expect(screen.getByText(/Older versions cannot open the upgraded journal\./)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Choose backup folder…' }));
     expect(await screen.findByText(/The backup will be saved in Synthetic backups/)).toBeVisible();

@@ -52,9 +52,15 @@ The image is a consistent copy of the live database:
 2. `VACUUM` rebuilds the in-memory copy without free pages. The copy's temporary storage is in memory too (`temp_store=MEMORY`), so the rebuild never spills to a temporary file.
 3. The copy is serialised, and bytes 18 and 19 of its header (the file-format versions) are set to 1. The live journal uses WAL mode (value 2); SQLite [documents this change](https://www.sqlite.org/c3ref/deserialize.html) so that an image can be deserialised. Restoring into the live journal sets WAL mode again.
 
-The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This CBT development build writes version 5 and can read versions 1, 2, 3, 4 and 5. The age envelope and backup format version remain unchanged.
+The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This build writes version 6 and can read supported versions 1 through 6. Schema 6 is the expanded-vocabulary reader barrier; it adds no SQL columns. The age envelope and backup format version remain unchanged.
 
 The plaintext exists only in memory. Every SQLite connection that holds decrypted content (the snapshot, the staged copy of a backup and its rebuilt copy) is an in-memory database whose temporary storage is also in memory (`temp_store=MEMORY`). `VACUUM`, integrity checks and upgrades therefore never spill decrypted pages to temporary files, whatever the journal's size. Snapshots, verification and restore never write decrypted data to disk; a restore writes only into the live journal.
+
+## Expanded-vocabulary reader compatibility
+
+Vocabulary v2 has 72 words and preserves the 36 original records exactly. Schema 6 prevents older readers from opening an editable journal they cannot validate. Schemas 1–5 use the same protected, verified pre-upgrade backup before the compatibility marker changes. Active/trash IDs and multilingual custom words survive recovery together with the other journal records; an unknown ID rejects the restore without replacing the live journal.
+
+Rollback requires a compatible older build and its verified pre-upgrade backup, keeping the newer journal and companions aside. A restore performed by this build rebuilds to schema 6; it does not make the live journal readable by the schema-5 app or convert later words. The actual old-reader/recovery probe and SQLite coordination-file limits are described in [expanded emotion vocabulary](emotion-vocabulary.md). Existing registry ownership and 30-backup retention rules below remain applicable; keep a separately protected copy of a pre-upgrade backup if it must remain available beyond managed retention.
 
 ## File names and permissions
 

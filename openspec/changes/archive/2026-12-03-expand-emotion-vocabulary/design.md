@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for the request and scope. The 72-word/search/zoom choice is confirmed in D-029, while D-010/D-011/D-027/D-028 preserve answer ownership, coloured shapes, the compact cloud and writing-first order. New definitions are proposed copy in vocabulary.md. This document contains implementation proposals, not delivery evidence.
+See proposal.md for the request and scope. The 72-word/search/zoom choice is confirmed in D-029, while D-010/D-011/D-027/D-028 preserve answer ownership, coloured shapes, the compact cloud and writing-first order. Reviewed definitions are in vocabulary.md; docs/emotion-vocabulary.md records implementation evidence.
 
 Observed baseline at `e540459900618c9a588f952d027a5f25e86cebd5`:
 
@@ -59,15 +59,15 @@ Keep the approximate 35rem cloud footprint as an engineering starting point. Do 
 
 ### Vocabulary version and minimum reader version are separate
 
-Follow the proposed [reader-version ADR](../../../docs/adr/0005-gate-expanded-records-with-a-reader-version.md). Vocabulary version 2 identifies the catalogue; it is not itself a journal compatibility guard because entries contain only IDs. The proposed delivery sequence is:
+Follow the accepted [reader-version ADR](../../../../docs/adr/0005-gate-expanded-records-with-a-reader-version.md). Vocabulary version 2 identifies the catalogue; it is not itself a journal compatibility guard because entries contain only IDs. The delivery sequence is:
 
 | Delivery | Vocabulary | SQLite/minimum-reader barrier | Purpose |
 |---|---|---|---|
-| Current baseline | 1 | 5 | 36 original words and existing CBT/practice records. |
+| Previous baseline | 1 | 5 | 36 original words and existing CBT/practice records. |
 | This change first | 2 | 6 | Add 72-word support and refuse older schema-5 readers before writes, even without additional SQL columns. |
 | Separate ACT change afterwards | 2 | 7 | Add ACT persistence through its own protected migration while retaining all vocabulary-2 IDs. |
 
-These numbers are an engineering proposal, not a confirmed product promise. Check the actual baseline and free migration steps before coding; if another delivered change has consumed a number, revise both changes coherently before their dependent tasks. Do not ship new-ID writes on the old schema-5 compatibility marker. Merely incrementing the JSON version, adding frontend fallbacks, or storing an unknown ID in the custom field would leave old readers unsafe or change the person's answer.
+The implementation allocation was checked at `ee357c58a677e7f1075e4173630fa3d37b0126fc`: schema 5 and backup format 1; schema 6 was free and is allocated to this vocabulary barrier. ACT schema 7 remains proposed and must be rechecked before ACT implementation; if another delivered change has consumed a number, revise both changes coherently before their dependent tasks. Do not ship new-ID writes on the old schema-5 compatibility marker. Merely incrementing the JSON version, adding frontend fallbacks, or storing an unknown ID in the custom field would leave old readers unsafe or change the person's answer.
 
 The vocabulary step can advance only the compatibility marker; existing payload ownership and tables remain intact. Journal startup must complete the protected upgrade before exposing an editable journal. New empty journals start with the correct barrier before their first write. The later ACT step is separate and must not be used to postpone this protection until after expanded words have already shipped.
 
@@ -100,3 +100,9 @@ Use the shared catalogue contracts plus public Today/Check-in and JournalApi/nat
 - Protected upgrades from schemas 1–5, backup failures, previous-reader refusal, active/trashed original/new-ID encrypted recovery, invalid-ID rejection and explicit backup-based rollback without changing the prior live journal on failed validation.
 
 Run the relevant existing TypeScript, interface, compiled WebKit/Chromium, Rust migration/recovery and isolated native smoke checks plus the frontend/macOS build when implementation is explicitly requested. Record actual evidence before syncing verified main specs; syntax-valid plans and old 36-word acceptance totals prove none of the new behavior. Original physical native acceptance remains open and this planning change is not archived.
+
+## Implementation review — December 2, 2026
+
+The full catalogue was reviewed against D-029: 72 unique IDs, 18 per family, all 36 original records equal to the frozen version-1 asset. New definitions describe subjective felt experience without asserting circumstances or diagnoses; no proposed addition copy changed. The previous-reader probe uses the actual schema-5 core at `ee357c58a677e7f1075e4173630fa3d37b0126fc`, temporary synthetic journals and encrypted pre-upgrade recovery. The browser preview has a separate simulation-envelope version (1), not a SQLite schema marker; it retains that envelope and uses the same expanded catalogue validator.
+
+The actual old-reader WAL probe confirmed refusal with identical database bytes but creation of an empty WAL and transient SHM index during SQLite read-only inspection. Verification therefore distinguishes journal data from coordination metadata: database bytes/WAL content remain unchanged, and an additional checkpointed non-WAL probe requires every file byte-identical. Warming the files first would hide this observation and is not used. This clarifies the compatibility evidence without claiming immutable SQLite coordination files.

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { EMOTIONS } from '../domain/emotions';
 import { newDraft } from '../domain/entry';
 import { DEFAULT_PREFERENCES } from '../domain/preferences';
 import { APP_ROOT } from '../guards/sources';
@@ -168,12 +169,17 @@ describe('memory journal: entries', () => {
     expect(cleared).toMatchObject({ complete: false, mood: 6, energy: 4, revision: 2 });
   });
 
-  it('accepts vocabulary emotions and the person’s own word, and rejects unknown ids', async () => {
-    const { api } = setup();
-    // Deliberate multilingual synthetic fixture for "Another emotion…".
-    const saved = await api.saveEntry({ ...draft(), emotion: 'anxious', anotherEmotion: 'mélancolie douce', energy: 2 });
-    expect(saved).toMatchObject({ emotion: 'anxious', anotherEmotion: 'mélancolie douce', energy: 2 });
+  it('saves and reopens every expanded word without changing independent answers', async () => {
+    const { api, restart } = setup();
+    // Deliberate multilingual synthetic fixture.
+    let saved = await api.saveEntry({ ...withText(draft(), 'Synthetic catalogue entry.'), mood: 0, energy: 2, anotherEmotion: 'mélancolie douce 日本語' });
+    for (const emotion of EMOTIONS) {
+      saved = await api.saveEntry({ ...saved, emotion: emotion.id });
+      await expect(restart().listEntries()).resolves.toEqual([saved]);
+      expect(saved).toMatchObject({ emotion: emotion.id, mood: 0, energy: 2, anotherEmotion: 'mélancolie douce 日本語', date: '2026-11-22', slot: 'morning' });
+    }
     await expect(api.saveEntry({ ...saved, emotion: 'invented' })).rejects.toEqual(commandError('emotion'));
+    await expect(restart().listEntries()).resolves.toEqual([saved]);
   });
 
   it.each([

@@ -182,17 +182,21 @@ The 610 interface and 158 compiled WebKit/Chromium cases pass; the final focused
 
 Fresh measurements verify a 560px cloud, compared with about 702px in the baseline capture, and unchanged 13px normal word text. Centre-point selection of all 36 choices passes without selected label wrapping; the smallest wide target is 78×42px, and pairwise input rectangles have no overlaps at a 0.5px tolerance. At 720×560, dark appearance and 150% text, every choice remains reachable, writing ends above check-in, no horizontal overflow occurs and the smallest target measures 132×78px. Forced-colour/reduced-motion inspection keeps selected Discouraged on one readable line. Latest debug/release builds, strict codesign verification and all ten native smoke launches pass with disposable journals. Main specs and their Purpose now describe the verified writing-first behavior. D-027's larger-cloud measurements remain historical. Original physical-key, VoiceOver and hardware-offline acceptance remains open; no change is archived.
 
-## Planned expanded-emotion coverage (D-029)
+## Verified expanded-emotion software (D-029)
 
-[expand-emotion-vocabulary](../openspec/changes/expand-emotion-vocabulary/tasks.md) is a verification plan, not evidence that the app already offers 72 words. Its implementation tasks remain unchecked.
+[expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/tasks.md) delivers the additive 72-word catalogue. [Detailed software evidence and compatibility limits](emotion-vocabulary.md) distinguish this work from original physical native acceptance.
 
-| Planned slice | Observable acceptance | Future evidence boundary |
+| Delivered slice | Observable acceptance | Verification boundary |
 |---|---|---|
 | Additive vocabulary | All 36 v1 IDs/labels/descriptions/families survive; all 72 unique IDs have valid original English definitions and geometry. Unknown IDs still fail without changing saved answers. | Shared vocabulary fixtures and public JournalApi validation. |
 | Compact discovery | Overview preserves familiar choices, family focus reaches all eighteen words, and local picker search finds the complete catalogue. Exploring/searching saves no answer; selected summary, Clear, scores and custom text persist when the word is filtered out. | Public Check-in acknowledgement and compiled pointer/keyboard journeys, including narrow/enlarged layouts and long new labels. |
 | Recovery and old readers | Old entries/backups still open in the new build; active/trashed new-ID entries restore exactly. An unsupported older reader refuses the upgraded live journal before writes; rollback preserves the newer journal and uses a compatible older build with the pre-upgrade backup. | Real temporary SQLite, encrypted recovery fixtures and isolated native smoke. |
 
-These future checks are separate from D-028's delivered 36-word measurements and do not close original native acceptance. Picker search does not expand My Journal's free-text search contract.
+These checks have their own 72-word evidence, separate from D-028's earlier 36-word measurements, and do not close original native acceptance. Picker search does not expand My Journal's free-text search contract.
+
+Integrated verification passes 642 interface, 182 compiled WebKit/Chromium and 324 Rust cases (three live-only evaluations ignored), plus TypeScript, strict Clippy, frontend/debug macOS build, strict codesign verification and ten native smoke launches. The reproducible actual-old-reader probe verifies refusal and explicit old-build rollback; its native extension saves Overwhelmed, restores encrypted content through journal-core and verifies native restart without Keychain/personal data.
+
+All 72 family targets are independently clicked in each browser at desktop/light and 720×560,150%/dark; labels fit and neither targets nor page overflow horizontally. Minima are 108.8×60px/13px text and 163.19×90px/19.5px text. All 57 global `e` matches remain reachable. Forced colours/reduced motion/accessibility checks and actual screenshots pass. The Grounded focus regression is red in both engines before revealing the scrolled word and green afterward, retaining exact saved revision. SQLite read-only inspection may create empty WAL/SHM coordination metadata; database bytes/WAL content are unchanged, and the checkpointed-copy check preserves every file literally.
 
 ## Planned ACT coverage (D-030)
 
@@ -215,7 +219,7 @@ The integrated run passes **634 interface cases**, **158 compiled WebKit/Chromiu
 
 The changes preserve authored input and source privacy together: journal sources keep focus while CBT/generated material awaits checks; failed weekly reads retain the independent notes field. Backup ownership is registered before publication; only managed final files participate in retention. Earlier unmanaged files are not silently deleted. Schedules retain acknowledged instants across newer time-zone rules and recovery; explicit new choices still reject ambiguous/nonexistent times. The per-folder lock survives erasure/restore and fails closed before a denied process can mutate journal/settings/AI files.
 
-This software evidence does not complete physical-key, VoiceOver, real Keychain, exFAT/power-cut, OS-offline or release-window-activation checks. No model is newly enabled, and 72-emotion/ACT proposals remain unimplemented.
+This software evidence does not complete physical-key, VoiceOver, real Keychain, exFAT/power-cut, OS-offline or release-window-activation checks. No model was newly enabled by these repairs; the later 72-emotion delivery is recorded above and ACT remains planned.
 
 ## Reminder CI follow-up on December 2, 2026
 

@@ -1,0 +1,84 @@
+[
+  {
+    "id": "721fd8c7-1caa-4ba8-a117-88115bf6d501",
+    "date": "2026-12-01",
+    "slot": "morning",
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Fictional preserved writing.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "revision": 1,
+    "mood": 0,
+    "energy": 10,
+    "complete": false,
+    "title": "",
+    "pride": null,
+    "progress": null,
+    "emotion": "overwhelmed",
+    "anotherEmotion": "Fixture: ému, 安心 🌱",
+    "depth": "daily",
+    "reflection": {
+      "intention": "",
+      "proudOf": "",
+      "difficulty": "",
+      "nextStep": "",
+      "helped": "",
+      "learned": ""
+    },
+    "actions": [],
+    "wins": [],
+    "createdTimeZone": "Europe/Paris",
+    "includeInInsights": true
+  },
+  {
+    "id": "721fd8c7-1caa-4ba8-a117-88115bf6d502",
+    "date": "2026-12-01",
+    "slot": "evening",
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Fictional preserved writing.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "revision": 1,
+    "mood": 0,
+    "energy": 10,
+    "complete": false,
+    "title": "",
+    "pride": null,
+    "progress": null,
+    "emotion": "grounded",
+    "anotherEmotion": "Fixture: ému, 安心 🌱",
+    "depth": "daily",
+    "reflection": {
+      "intention": "",
+      "proudOf": "",
+      "difficulty": "",
+      "nextStep": "",
+      "helped": "",
+      "learned": ""
+    },
+    "actions": [],
+    "wins": [],
+    "createdTimeZone": "Europe/Paris",
+    "includeInInsights": true
+  }
+]

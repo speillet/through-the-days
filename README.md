@@ -9,7 +9,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 ## What you can do now
 
 - **Write your way.** Keep a Morning or Evening entry for any date. Writing comes first, with optional check-in answers below it. Choose a quick check-in or the daily journal; one entry is enough.
-- **Name how you feel.** Below your writing, use compact 0–10 mood and energy strips and a smaller four-quadrant cloud of 36 coloured geometric emotion bubbles. Pride and perceived progress from 1 to 10 remain optional.
+- **Name how you feel.** Below your writing, use compact 0–10 mood and energy strips and a compact four-quadrant cloud with 72 coloured geometric emotions: the familiar 36-word overview, 18-word family exploration and local search. Pride and perceived progress from 1 to 10 remain optional.
 - **Notice what you did.** Note activities, small wins, what helped, what you learned, a difficulty, and a next small step. Every question is optional.
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
@@ -21,7 +21,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 
 1. Open **Today**, then choose Morning or Evening. Use the date controls if you are writing about another day, for example just after midnight.
 2. Write freely in the area above the check-in. Autosave keeps your draft; press ⌘S to save straight away. Mood, energy, and some writing are needed only if you mark an entry complete.
-3. Use any check-in questions below your writing that you find useful, or skip them. **Write directly** returns focus to your writing.
+3. Use any check-in questions below your writing that you find useful, or skip them. **Search emotions** finds all 72 words; a family heading opens its 18 choices. Browsing saves no answer. **Write directly** returns focus to your writing.
 4. Before relying on the app, open **Settings → Backups**, choose a backup folder, and set a backup passphrase. Keep the passphrase somewhere safe: backups cannot be restored without it.
 5. Use **Calendar** or **My Journal** to find an entry, then open it in **Book View**. Long entries scroll within their page. **Weekly Review** keeps your notes separate from optional local summaries.
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
@@ -34,13 +34,11 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
-A [72-word emotion catalogue with search and quadrant zoom](openspec/changes/expand-emotion-vocabulary/proposal.md) is being specified for a later implementation. The current compact picker contains 36 words.
-
 [Journal-led ACT and offline exercises](openspec/changes/add-act-practices/proposal.md) are also planned: noticing thoughts, present-moment attention, making room for feelings and personally chosen values/actions. Their questions and follow-up are specified for review; the current delivered exercise flows remain CBT.
 
 ## Privacy and AI
 
-The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the answer you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. See the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
+The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the answer you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The expanded catalogue requires a protected journal upgrade; older apps need the pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
 
 Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Suggestions remain separate from your answers and are temporary unless you explicitly save one. Weekly Review separates worksheets and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT layer. ChatGPT imports remain pending. CBT features are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md) and [journal-led practice and its limits](docs/cbt-journal-practice.md).
 

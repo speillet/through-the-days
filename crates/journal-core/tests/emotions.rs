@@ -12,7 +12,7 @@ fn bundled_vocabulary_is_versioned_with_stable_unique_identifiers() {
         std::ptr::eq(vocabulary, emotion_vocabulary()),
         "parsed once"
     );
-    assert_eq!(vocabulary.version, 1);
+    assert_eq!(vocabulary.version, 2);
     let families: Vec<_> = vocabulary
         .families
         .iter()
@@ -27,7 +27,7 @@ fn bundled_vocabulary_is_versioned_with_stable_unique_identifiers() {
             "pleasant-low"
         ]
     );
-    assert_eq!(vocabulary.emotions.len(), 36);
+    assert_eq!(vocabulary.emotions.len(), 72);
 
     let mut ids = HashSet::new();
     for emotion in &vocabulary.emotions {
@@ -66,7 +66,7 @@ fn bundled_vocabulary_is_versioned_with_stable_unique_identifiers() {
             .iter()
             .filter(|emotion| emotion.family == *family)
             .count();
-        assert_eq!(members, 9, "{family}");
+        assert_eq!(members, 18, "{family}");
     }
 
     let anxious = vocabulary.emotion("anxious").unwrap();
@@ -77,4 +77,18 @@ fn bundled_vocabulary_is_versioned_with_stable_unique_identifiers() {
     assert_eq!(vocabulary.emotion("at-ease").unwrap().label, "At Ease");
     assert!(vocabulary.emotion("Anxious").is_none());
     assert!(vocabulary.emotion("").is_none());
+}
+
+/// Every original record is immutable, even when the runtime catalogue grows or is reordered.
+#[test]
+fn expanded_vocabulary_preserves_every_original_record_exactly() {
+    let original: journal_core::EmotionVocabulary =
+        serde_json::from_str(include_str!("fixtures/emotion-vocabulary-v1.json")).unwrap();
+    assert_eq!(original.version, 1);
+    assert_eq!(original.emotions.len(), 36);
+    let expanded = emotion_vocabulary();
+    assert_eq!(expanded.families, original.families);
+    for emotion in original.emotions {
+        assert_eq!(expanded.emotion(&emotion.id), Some(&emotion));
+    }
 }

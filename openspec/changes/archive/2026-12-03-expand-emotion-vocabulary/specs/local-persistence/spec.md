@@ -33,8 +33,13 @@ The system SHALL preserve journal content through versioned migrations, publish 
 
 #### Scenario: Older reader meets the expanded journal
 
-- **WHEN** a schema-5 reader that lacks the expanded vocabulary opens a journal declaring the proposed schema-6 minimum-reader barrier
-- **THEN** it refuses the newer journal before writes without altering its files, instead of opening an editable entry whose emotion it cannot validate.
+- **WHEN** a schema-5 reader that lacks the expanded vocabulary opens a journal declaring the schema-6 minimum-reader barrier
+- **THEN** it refuses the newer journal before an editable journal or data write opens, preserving database bytes and WAL content; read-only SQLite inspection may create an empty WAL and transient shared-memory coordination metadata.
+
+#### Scenario: Checkpointed newer journal remains untouched
+
+- **WHEN** the schema-5 reader opens a closed, checkpointed non-WAL copy of the schema-6 journal
+- **THEN** it refuses the newer journal with every file byte-identical.
 
 #### Scenario: New and original IDs survive encrypted recovery
 

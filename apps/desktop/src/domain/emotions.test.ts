@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import baseline from '../../../../crates/journal-core/tests/fixtures/emotion-vocabulary-v1.json';
 import vocabulary from '../../../../crates/journal-core/assets/emotion-vocabulary.json';
 import {
   EMOTION_FAMILIES,
   EMOTIONS,
+  OVERVIEW_EMOTION_IDS,
   emotionById,
   emotionsInFamily,
   familyById,
@@ -12,16 +14,27 @@ import {
 
 describe('emotion vocabulary', () => {
   it('loads the versioned English vocabulary shared with journal-core', () => {
-    expect(vocabulary.version).toBe(1);
+    expect(vocabulary.version).toBe(2);
     expect(EMOTION_FAMILIES.map((family) => family.id)).toEqual([
       'unpleasant-high',
       'pleasant-high',
       'unpleasant-low',
       'pleasant-low',
     ]);
-    expect(EMOTIONS).toHaveLength(36);
-    expect(EMOTION_FAMILIES.every((family) => emotionsInFamily(family.id).length === 9)).toBe(true);
+    expect(EMOTIONS).toHaveLength(72);
+    expect(EMOTION_FAMILIES.every((family) => emotionsInFamily(family.id).length === 18)).toBe(true);
     expect(new Set(EMOTIONS.map((emotion) => emotion.id)).size).toBe(EMOTIONS.length);
+  });
+
+  it('preserves every original record and explicit overview representative exactly', () => {
+    expect(baseline.version).toBe(1);
+    expect(baseline.emotions).toHaveLength(36);
+    for (const original of baseline.emotions) expect(emotionById(original.id)).toEqual(original);
+    for (const family of EMOTION_FAMILIES) {
+      expect(OVERVIEW_EMOTION_IDS[family.id]).toEqual(
+        baseline.emotions.filter((emotion) => emotion.family === family.id).map((emotion) => emotion.id),
+      );
+    }
   });
 
   it('gives every emotion an English label and description', () => {

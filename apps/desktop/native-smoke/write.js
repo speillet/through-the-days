@@ -39,6 +39,13 @@
       await waitFor(() => document.querySelector('nav[aria-label="Main"]'), 'the main navigation');
       (await waitFor(() => radio('Mood', '2,'), 'the mood scale')).click();
       (await waitFor(() => radio('How is my energy?', '3,'), 'the energy scale')).click();
+      const search = await waitFor(
+        () => [...document.querySelectorAll('input')].find((input) => [...(input.labels ?? [])].some((label) => text(label) === 'Search emotions')),
+        'emotion search',
+      );
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(search, 'Overwhelmed');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      (await waitFor(() => document.querySelector('input[type="radio"][value="overwhelmed"]'), 'the expanded emotion')).click();
       (await waitFor(() => button('Write directly'), 'Write directly')).click();
       const page = await waitFor(journalPage, 'the Morning journal page');
       page.focus();
@@ -52,6 +59,7 @@
         ok: true,
         editorText: text(journalPage()),
         saveStatus: saveStatus(),
+        expandedEmotion: document.querySelector('input[type="radio"][value="overwhelmed"]')?.checked === true,
         heading: text(document.querySelector('h1')),
         navigatorLanguage: navigator.language,
         documentLanguage: document.documentElement.lang,
