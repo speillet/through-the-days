@@ -207,7 +207,33 @@ test('reveals the focused saved word at the end of a narrow enlarged family with
   expect(await savedMorning(page)).toEqual(original);
 });
 
-test('reaches every global match with stable shapes and saves a keyboard choice independently', async ({ page }) => {
+// Every case keeps the complete global result list. Splitting real clicks by
+// family bounds each journey without truncating the query or raising timeouts.
+for (const family of EMOTION_FAMILIES) {
+  test(`reaches every ${family.id} global search match at its pointer centre`, async ({ page }) => {
+    const original = entry(TODAY, 'morning', 'Fictional global search with independent saved answers.', {
+      mood: 0,
+      energy: null,
+      anotherEmotion: CUSTOM_WORDS,
+    });
+    await seedJournal(page, { active: [original] });
+    await page.getByRole('button', { name: 'Explore Unpleasant, lower energy', exact: true }).click();
+    await search(page).fill('e');
+    const globalMatches = EMOTIONS.filter((word) => word.label.toLowerCase().includes('e'));
+    expect(globalMatches).toHaveLength(57);
+    await expect(cloud(page).getByRole('radio')).toHaveCount(57);
+    const familyMatches = globalMatches.filter((word) => word.family === family.id);
+    expect(familyMatches.length).toBeGreaterThan(0);
+    expect(familyMatches.length).toBeLessThanOrEqual(18);
+    for (const word of familyMatches) await chooseAtCentre(page, word);
+    await expect.poll(async () => (await savedMorning(page))?.emotion).toBe(familyMatches.at(-1)?.id);
+    const result = await savedMorning(page);
+    expect(result).toEqual({ ...original, revision: result?.revision, emotion: familyMatches.at(-1)?.id });
+    await expectNoHorizontalOverflow(page, `global search/${family.id}`);
+  });
+}
+
+test('keeps all 57 global matches and stable shapes while saving a keyboard choice independently', async ({ page }) => {
   const original = entry(TODAY, 'morning', 'Fictional search without a hidden result cap.', {
     mood: 0,
     energy: null,
@@ -218,11 +244,13 @@ test('reaches every global match with stable shapes and saves a keyboard choice 
   const focusedShape = await cloud(page).locator('[data-emotion="disappointed"] path').getAttribute('d');
   await search(page).fill('e');
   const matches = EMOTIONS.filter((word) => word.label.toLowerCase().includes('e'));
-  expect(matches.length).toBeGreaterThan(18);
-  await expect(cloud(page).getByRole('radio')).toHaveCount(matches.length);
+  expect(matches).toHaveLength(57);
+  const radios = cloud(page).getByRole('radio');
+  await expect(radios).toHaveCount(57);
+  expect(await radios.evaluateAll((elements) => elements.map((element) => (element as HTMLInputElement).value)))
+    .toEqual(matches.map((word) => word.id));
   await expectSeparateTargets(cloud(page));
   expect(await cloud(page).locator('[data-emotion="disappointed"] path').getAttribute('d')).toBe(focusedShape);
-  for (const word of matches) await chooseAtCentre(page, word);
   await search(page).fill('  OvErWhElMeD  ');
   const overwhelmed = cloud(page).getByRole('radio', { name: 'Overwhelmed', exact: true });
   await overwhelmed.focus();
