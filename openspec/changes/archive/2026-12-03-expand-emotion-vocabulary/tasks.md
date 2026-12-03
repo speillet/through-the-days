@@ -37,3 +37,5 @@ Implementation started on December 2, 2026 after the explicit request. Checked t
 ## PR CI follow-up — December 3, 2026
 
 The initial PR interface run passed 641 cases and timed out in the older small-win CRUD/insights case. Its four long text fixtures now use real paste with Enter submission; all original ownership/error/removal assertions and incremental typing tests remain. Ten independent CI-option runs, 34 related UI cases and the full 642-case suite pass locally. No product behavior, main-spec, timeout or retry changes.
+
+The second PR run validates specs, all unit/core/native cases and 181/182 browser cases. The remaining WebKit case reaches its 30-second total budget during 57 centre clicks. Those same clicks are partitioned by family into four bounded tests retaining all 57 global results; a separate case keeps full-ID/geometry/keyboard/restart assertions. The final browser suite has 190 cases. No product requirement, timeout, retry or coverage reduction.
