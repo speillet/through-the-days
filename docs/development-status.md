@@ -1,5 +1,11 @@
 # Development status
 
+## Journal reliability issue fixes on December 4, 2026
+
+All seven open issues (#145–#151) were reproduced and corrected in existing delivered flows. [Evidence and regression boundaries](journal-reliability.md) cover stable analysis focus/citations, preserved authored exercise choices, quiet background guards, remembered backup credentials on retry, complete privacy inventories, pre-write schema refusal and cancellation of abandoned corrections without post-erasure metadata recreation. No model, prompt, schema version or clinical-content change.
+
+Verification passes TypeScript, 21 push-guard cases, 707 interface cases, 218 compiled WebKit/Chromium cases, 150 journal-core cases and 207 native cases; four live-only evaluations remain ignored. Formatting, strict workspace Clippy, debug macOS build and strict codesign verification pass. All 14 native smoke launches pass using isolated synthetic journals and in-memory ACT credentials/transports. Verified deltas are synchronized to six main capabilities and only the completed fix change is archived; original physical native acceptance remains open.
+
 ## Interface CI reliability on December 4, 2026
 
 An audit of nineteen failed Application workflows from November 23–December 3 found fifteen failures under the old Interface (TypeScript) name: eight component-test failures and seven browser-test failures. Type-check passed in all fifteen. Existing fixes cover reminder/keyboard readiness, long fixture typing and oversized browser journeys. Five remaining Today focus-refresh tests now await their asynchronous effects without changing assertions, test deadlines, retries or application behavior. The full forty-case Today suite and ten independent executions of its historically failing midnight case pass.

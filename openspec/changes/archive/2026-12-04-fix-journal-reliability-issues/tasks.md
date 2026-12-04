@@ -21,7 +21,7 @@
 
 ## 5. Integration and PR reconciliation
 
-- [ ] 5.1 Run TypeScript, unit, browser, Rust and synthetic native smoke checks appropriate to the final diff; record exact evidence and complete the PR specification reconciliation checklist without closing unrelated manual acceptance.
+- [x] 5.1 Run TypeScript, unit, browser, Rust and synthetic native smoke checks appropriate to the final diff; record exact evidence and complete the PR specification reconciliation checklist without closing unrelated manual acceptance.
 
 ## Workflow follow-up
 
