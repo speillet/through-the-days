@@ -120,7 +120,8 @@ describe('Today: dates and slots', () => {
     await waitForSaved();
 
     clock.set(new Date('2026-11-22T23:10:00Z')); // 00:10 on Monday 23 November.
-    act(() => {
+    // Settle the fixture's immediate focus reads and effects before querying the refreshed date.
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
     expect(await screen.findByRole('button', { name: 'Go to today' })).toBeInTheDocument();
@@ -144,7 +145,7 @@ describe('Today: dates and slots', () => {
     expect(journalEditor()).toHaveFocus();
 
     clock.set(new Date('2026-11-22T23:10:00Z')); // 00:10 on Monday 23 November.
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
     expect(await screen.findByRole('heading', { level: 1, name: 'Monday 23 November 2026 Today' })).toBeInTheDocument();
@@ -167,7 +168,7 @@ describe('Today: dates and slots', () => {
     await waitForSaved();
 
     clock.set(new Date('2026-11-23T07:00:00Z')); // 08:00 on Monday 23 November.
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
     expect(await screen.findByRole('button', { name: 'Go to today' })).toBeInTheDocument();
@@ -192,7 +193,7 @@ describe('Today: dates and slots', () => {
     await waitForSaved();
 
     clock.set(new Date('2026-11-23T07:00:00Z'));
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
     await screen.findByRole('button', { name: 'Go to today' });
@@ -211,7 +212,7 @@ describe('Today: dates and slots', () => {
     await screen.findByRole('heading', { level: 1, name: 'Saturday 21 November 2026' });
 
     clock.set(new Date('2026-11-22T23:10:00Z'));
-    act(() => {
+    await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
     await screen.findByRole('textbox', { name: 'Morning journal, Saturday 21 November 2026' });
