@@ -1,11 +1,39 @@
 //! Durable practice containers; existing worksheets/plans remain the only answer authorities.
 use crate::{
-    CbtActionPlan, CbtExercise, CbtHypothesis, CbtPlanKind, CbtSession, CbtSourceManifest,
-    CbtSourceSelection, Error, Journal, Slot, model::parse_date, store::TRASH_RETENTION_SECONDS,
+    CbtActionPlan, CbtApproach, CbtExercise, CbtHypothesis, CbtPlanKind, CbtSession,
+    CbtSourceManifest, CbtSourceSelection, Error, GuidedExercise, Journal, Slot, model::parse_date,
+    store::TRASH_RETENTION_SECONDS,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+fn validate_operation_request(
+    connection: &Connection,
+    operation: &str,
+    practice: &str,
+    date: &str,
+    exercise: CbtExercise,
+) -> Result<(), Error> {
+    let original: Option<(String, String, String)> = connection
+        .query_row(
+            "SELECT practice_id,attempt_date,exercise FROM cbt_practice_operations WHERE operation_id=?1",
+            [operation],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .optional()?;
+    let expected_exercise = serde_json::to_value(exercise)?;
+    let Some((owner, original_date, original_exercise)) = original else {
+        return Err(Error::Conflict);
+    };
+    if owner != practice
+        || original_date != date
+        || Some(original_exercise.as_str()) != expected_exercise.as_str()
+    {
+        return Err(Error::Conflict);
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,6 +58,8 @@ pub struct CbtRetainedSource {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CbtRetainedAnalysis {
+    #[serde(default, skip_serializing_if = "CbtApproach::is_cbt")]
+    pub approach: CbtApproach,
     pub model: String,
     pub prompt_version: String,
     pub schema_version: String,
@@ -44,8 +74,27 @@ impl CbtRetainedAnalysis {
         hypothesis: CbtHypothesis,
         manifest: &CbtSourceManifest,
     ) -> Result<Self, Error> {
+        Self::from_manifest_with_approach(
+            model,
+            prompt,
+            schema,
+            hypothesis,
+            manifest,
+            CbtApproach::Cbt,
+        )
+    }
+    pub fn from_manifest_with_approach(
+        model: &str,
+        prompt: &str,
+        schema: &str,
+        hypothesis: CbtHypothesis,
+        manifest: &CbtSourceManifest,
+        approach: CbtApproach,
+    ) -> Result<Self, Error> {
         hypothesis.validate(manifest)?;
+        hypothesis.validate_approach(approach)?;
         Ok(Self {
+            approach,
             model: model.into(),
             prompt_version: prompt.into(),
             schema_version: schema.into(),
@@ -102,7 +151,7 @@ impl CbtPractice {
             return Err(Error::Cbt);
         }
         if let Some(analysis) = &self.analysis {
-            analysis.hypothesis.validate_shape()?;
+            analysis.hypothesis.validate_approach(analysis.approach)?;
             if analysis.model.is_empty()
                 || analysis.model.len() > 128
                 || analysis.prompt_version.is_empty()
@@ -154,6 +203,7 @@ pub struct CbtPracticeStart {
 pub struct CbtPracticeAttempt {
     pub session: Option<CbtSession>,
     pub plan: Option<CbtActionPlan>,
+    pub guided: Option<GuidedExercise>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -227,6 +277,7 @@ impl Journal {
             return Err(Error::Conflict);
         }
         analysis.hypothesis.validate(&manifest)?;
+        analysis.hypothesis.validate_approach(analysis.approach)?;
         Ok(manifest)
     }
     pub fn cbt_practice(&self, id: &str) -> Result<CbtPractice, Error> {
@@ -263,6 +314,25 @@ impl Journal {
             )
             .optional()?;
         if let Some(id) = found {
+            // A retry identifies the original creation, even after the person edits its
+            // target, notes or first exercise. Current mutable records cannot establish
+            // that identity; the first path revision and operation metadata can.
+            let original: String = tx
+                .query_row(
+                    "SELECT payload FROM cbt_practice_history WHERE practice_id=?1 AND revision=1",
+                    [&id],
+                    |row| row.get(0),
+                )
+                .optional()?
+                .ok_or(Error::Conflict)?;
+            let original: CbtPractice = serde_json::from_str(&original)?;
+            validate_operation_request(&tx, &start.operation_id, &id, &start.date, start.exercise)?;
+            if original.target != start.target
+                || original.exercise != start.exercise
+                || original.analysis != start.analysis
+            {
+                return Err(Error::Conflict);
+            }
             return Ok(CbtPracticeCreated {
                 practice: self.cbt_practice(&id)?,
                 attempt: self
@@ -270,12 +340,25 @@ impl Journal {
                     .ok_or(Error::NotFound)?,
             });
         }
+        // A removed path leaves only its opaque creation identity. A delayed or changed
+        // retry must never recreate that path or a fresh independently owned exercise.
+        let removed: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM cbt_practice_creation_ids WHERE operation_id=?1)",
+            [&start.operation_id],
+            |row| row.get(0),
+        )?;
+        if removed {
+            return Err(Error::NotFound);
+        }
         if Uuid::parse_str(&start.operation_id).is_err() || start.target.trim().is_empty() {
             return Err(Error::Cbt);
         }
         parse_date(&start.date)?;
         if let Some(analysis) = &start.analysis {
             self.analysis_manifest(analysis)?;
+            if !analysis.approach.permits(start.exercise) {
+                return Err(Error::Cbt);
+            }
         }
         let id = Uuid::new_v4().to_string();
         let primary = start
@@ -309,6 +392,10 @@ impl Journal {
             analysis: start.analysis.clone(),
         };
         path.validate()?;
+        tx.execute(
+            "INSERT INTO cbt_practice_creation_ids(operation_id) VALUES(?1)",
+            [&start.operation_id],
+        )?;
         tx.execute(
             "INSERT INTO cbt_practice_paths(id,operation_id,payload) VALUES(?1,?2,?3)",
             params![id, start.operation_id, serde_json::to_string(&path)?],
@@ -410,12 +497,12 @@ impl Journal {
         Ok(path)
     }
     fn practice_operation(&self, operation: &str) -> Result<Option<CbtPracticeAttempt>, Error> {
-        let link: Option<(Option<String>, Option<String>)> = self
+        let link: Option<(Option<String>, Option<String>, Option<String>)> = self
             .connection
             .query_row(
-                "SELECT session_id,plan_id FROM cbt_practice_links WHERE operation_id=?1",
+                "SELECT session_id,plan_id,guided_id FROM cbt_practice_links WHERE operation_id=?1",
                 [operation],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
         if link.is_none() {
@@ -428,7 +515,7 @@ impl Journal {
                 return Err(Error::NotFound);
             }
         }
-        link.map(|(session, plan)| {
+        link.map(|(session, plan, guided)| {
             Ok(CbtPracticeAttempt {
                 session: session
                     .as_deref()
@@ -437,6 +524,10 @@ impl Journal {
                 plan: plan
                     .as_deref()
                     .map(|id| self.cbt_action_plan(id))
+                    .transpose()?,
+                guided: guided
+                    .as_deref()
+                    .map(|id| self.guided_exercise(id))
                     .transpose()?,
             })
         })
@@ -456,9 +547,10 @@ impl Journal {
         source: Option<&str>,
         now: i64,
     ) -> Result<CbtPracticeAttempt, Error> {
-        let (session, plan) = match exercise {
+        let (session, plan, guided) = match exercise {
             CbtExercise::ThoughtRecord => (
                 Some(self.write_cbt_session(tx, CbtSession::thought_record(date, source), now)?),
+                None,
                 None,
             ),
             CbtExercise::SmallAction | CbtExercise::ProblemSolving => {
@@ -472,21 +564,34 @@ impl Journal {
                     None,
                 );
                 plan.source_entry_id = source.map(str::to_owned);
-                // Unreadable display settings use the existing read-only defaults (D-016).
                 let zone = self.preferences().unwrap_or_default().time_zone;
                 plan.planned_time_zone.clone_from(&zone);
                 plan.review_time_zone = zone;
-                (None, Some(self.write_cbt_plan(tx, plan, now, false)?))
+                (None, Some(self.write_cbt_plan(tx, plan, now, false)?), None)
             }
+            _ => (
+                None,
+                None,
+                Some(self.write_guided_exercise(
+                    tx,
+                    GuidedExercise::new(date, exercise.template_id().ok_or(Error::Cbt)?, source)?,
+                    now,
+                )?),
+            ),
         };
         let record = session
             .as_ref()
             .map(|s| s.id.as_str())
             .or_else(|| plan.as_ref().map(|p| p.id.as_str()))
+            .or_else(|| guided.as_ref().map(|g| g.id.as_str()))
             .ok_or(Error::Cbt)?;
         tx.execute("INSERT INTO cbt_practice_operations(operation_id,practice_id,record_id,exercise,attempt_date) VALUES(?1,?2,?3,?4,?5)",params![operation,path,record,serde_json::to_value(exercise)?.as_str(),date])?;
-        tx.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id) VALUES(?1,?2,?3,?4)",params![operation,path,session.as_ref().map(|s|&s.id),plan.as_ref().map(|p|&p.id)])?;
-        Ok(CbtPracticeAttempt { session, plan })
+        tx.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id,guided_id) VALUES(?1,?2,?3,?4,?5)",params![operation,path,session.as_ref().map(|s|&s.id),plan.as_ref().map(|p|&p.id),guided.as_ref().map(|g|&g.id)])?;
+        Ok(CbtPracticeAttempt {
+            session,
+            plan,
+            guided,
+        })
     }
     pub fn create_cbt_practice_attempt(
         &self,
@@ -499,15 +604,14 @@ impl Journal {
     ) -> Result<CbtPracticeAttempt, Error> {
         let tx = self.write_transaction()?;
         if let Some(attempt) = self.practice_operation(operation)? {
-            let owner: String = tx.query_row(
-                "SELECT practice_id FROM cbt_practice_links WHERE operation_id=?1",
-                [operation],
-                |row| row.get(0),
-            )?;
-            if owner != id {
+            validate_operation_request(&tx, operation, id, date, exercise)?;
+            let current = read(&tx, id, true)?;
+            // An acknowledged operation survives subsequent note edits. Its original
+            // expected path revision was not stored in older operation rows, so any
+            // genuinely prior revision remains retryable; impossible revisions do not.
+            if revision == 0 || revision > current.revision {
                 return Err(Error::Conflict);
             }
-            read(&tx, id, true)?;
             return Ok(attempt);
         }
         if Uuid::parse_str(operation).is_err() {
@@ -543,6 +647,7 @@ impl Journal {
                     .as_ref()
                     .map(|s| s.date.clone())
                     .or_else(|| a.plan.as_ref().map(|p| p.date.clone()))
+                    .or_else(|| a.guided.as_ref().map(|g| g.date.clone()))
                     .unwrap_or_default()
             };
             key(a).cmp(&key(b))
@@ -656,6 +761,17 @@ pub(crate) fn scrub_missing_analysis(connection: &Connection) -> Result<(), Erro
 }
 
 pub(crate) fn copy_records(staged: &Connection, canonical: &Connection) -> Result<(), Error> {
+    let mut identities = staged.prepare("SELECT operation_id FROM cbt_practice_creation_ids")?;
+    for id in identities.query_map([], |row| row.get::<_, String>(0))? {
+        let id = id?;
+        if Uuid::parse_str(&id).is_err() {
+            return Err(Error::Restore);
+        }
+        canonical.execute(
+            "INSERT INTO cbt_practice_creation_ids(operation_id) VALUES(?1)",
+            [&id],
+        )?;
+    }
     let mut query =
         staged.prepare("SELECT id,operation_id,payload,trashed_at FROM cbt_practice_paths")?;
     let mut total_history = 0_i64;
@@ -670,7 +786,12 @@ pub(crate) fn copy_records(staged: &Connection, canonical: &Connection) -> Resul
         let (id, operation, payload, trashed) = row?;
         let path: CbtPractice = serde_json::from_str(&payload)?;
         path.validate()?;
-        if path.id != id || Uuid::parse_str(&operation).is_err() {
+        let reserved: bool = canonical.query_row(
+            "SELECT EXISTS(SELECT 1 FROM cbt_practice_creation_ids WHERE operation_id=?1)",
+            [&operation],
+            |row| row.get(0),
+        )?;
+        if !reserved || path.id != id || Uuid::parse_str(&operation).is_err() {
             return Err(Error::Restore);
         }
         canonical.execute("INSERT INTO cbt_practice_paths(id,operation_id,payload,trashed_at) VALUES(?1,?2,?3,?4)",params![id,operation,payload,trashed])?;
@@ -741,10 +862,8 @@ pub(crate) fn copy_records(staged: &Connection, canonical: &Connection) -> Resul
         let (operation, practice, record, exercise, date) = row?;
         if Uuid::parse_str(&operation).is_err()
             || Uuid::parse_str(&record).is_err()
-            || !matches!(
-                exercise.as_str(),
-                "thoughtRecord" | "smallAction" | "problemSolving"
-            )
+            || serde_json::from_value::<CbtExercise>(serde_json::Value::String(exercise.clone()))
+                .is_err()
         {
             return Err(Error::Restore);
         }
@@ -759,45 +878,81 @@ pub(crate) fn copy_records(staged: &Connection, canonical: &Connection) -> Resul
         }
         canonical.execute("INSERT INTO cbt_practice_operations(operation_id,practice_id,record_id,exercise,attempt_date) VALUES(?1,?2,?3,?4,?5)",params![operation,practice,record,exercise,date])?;
     }
-    let mut links = staged
-        .prepare("SELECT operation_id,practice_id,session_id,plan_id FROM cbt_practice_links")?;
+    let mut links = staged.prepare(
+        "SELECT operation_id,practice_id,session_id,plan_id,guided_id FROM cbt_practice_links",
+    )?;
     for row in links.query_map([], |row| {
         Ok((
             row.get::<_, String>(0)?,
             row.get::<_, String>(1)?,
             row.get::<_, Option<String>>(2)?,
             row.get::<_, Option<String>>(3)?,
+            row.get::<_, Option<String>>(4)?,
         ))
     })? {
-        let (operation, practice, session, plan) = row?;
-        if Uuid::parse_str(&operation).is_err() || session.is_some() == plan.is_some() {
+        let (operation, practice, session, plan, guided) = row?;
+        if Uuid::parse_str(&operation).is_err()
+            || [session.is_some(), plan.is_some(), guided.is_some()]
+                .into_iter()
+                .filter(|v| *v)
+                .count()
+                != 1
+        {
             return Err(Error::Restore);
         }
-        let metadata:Option<(String,String,String)>=canonical.query_row("SELECT practice_id,record_id,exercise FROM cbt_practice_operations WHERE operation_id=?1",[&operation],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?))).optional()?;
-        if metadata.as_ref().is_none_or(|(parent, record, exercise)| {
-            parent != &practice
-                || Some(record.as_str()) != session.as_deref().or(plan.as_deref())
-                || (session.is_some() != (exercise == "thoughtRecord"))
-        }) {
+        let metadata: Option<(String,String,String,String)> = canonical.query_row("SELECT practice_id,record_id,exercise,attempt_date FROM cbt_practice_operations WHERE operation_id=?1",[&operation],|row|Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?))).optional()?;
+        let (owner, record_id, exercise_id, date) = metadata.ok_or(Error::Restore)?;
+        if owner != practice
+            || Some(record_id.as_str())
+                != session.as_deref().or(plan.as_deref()).or(guided.as_deref())
+        {
             return Err(Error::Restore);
         }
-        for (table, id) in [
-            ("cbt_practice_paths", Some(practice.as_str())),
-            ("cbt_sessions", session.as_deref()),
-            ("cbt_action_plans", plan.as_deref()),
-        ] {
-            if let Some(id) = id {
-                let exists: bool = canonical.query_row(
-                    &format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE id=?1)"),
-                    [id],
-                    |row| row.get(0),
-                )?;
-                if !exists {
-                    return Err(Error::Restore);
-                }
+        let exercise: CbtExercise = serde_json::from_value(serde_json::Value::String(exercise_id))?;
+        let record_date = if let Some(id) = &session {
+            let payload: String = canonical.query_row(
+                "SELECT payload FROM cbt_sessions WHERE id=?1",
+                [id],
+                |row| row.get(0),
+            )?;
+            let record: CbtSession = serde_json::from_str(&payload)?;
+            if exercise != CbtExercise::ThoughtRecord {
+                return Err(Error::Restore);
             }
+            record.date
+        } else if let Some(id) = &plan {
+            let payload: String = canonical.query_row(
+                "SELECT payload FROM cbt_action_plans WHERE id=?1",
+                [id],
+                |row| row.get(0),
+            )?;
+            let record: CbtActionPlan = serde_json::from_str(&payload)?;
+            if !matches!(
+                (exercise, record.kind),
+                (CbtExercise::SmallAction, CbtPlanKind::Activation)
+                    | (CbtExercise::ProblemSolving, CbtPlanKind::ProblemSolving)
+            ) {
+                return Err(Error::Restore);
+            }
+            record.date
+        } else if let Some(id) = &guided {
+            let payload: String = canonical.query_row(
+                "SELECT payload FROM guided_exercises WHERE id=?1",
+                [id],
+                |row| row.get(0),
+            )?;
+            let record: GuidedExercise = serde_json::from_str(&payload)?;
+            if exercise.template_id() != Some(record.template_id.as_str()) {
+                return Err(Error::Restore);
+            }
+            record.date
+        } else {
+            return Err(Error::Restore);
+        };
+        if record_date != date {
+            return Err(Error::Restore);
         }
-        canonical.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id) VALUES(?1,?2,?3,?4)",params![operation,practice,session,plan])?;
+        canonical.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id,guided_id) VALUES(?1,?2,?3,?4,?5)",params![operation,practice,session,plan,guided])?;
     }
     Ok(())
 }
