@@ -74,6 +74,9 @@ export function PrivacySection() {
           clinical effectiveness.
         </p>
         <p className="settings-text">
+          Accepted corrections are saved as your own writing, without an AI mark.
+        </p>
+        <p className="settings-text">
           AI replies stay temporary unless you explicitly save a worksheet prompt or accept selected journal analysis as
           a practice path. Only that selected material, including its quotes and AI authorship, is saved in the journal
           and included in encrypted backups.
