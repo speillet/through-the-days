@@ -241,9 +241,20 @@ impl Journal {
                 .filter(|plan| plan.outcome.is_none())
                 .count();
             if let Some(summary) = &mut stored.summary {
-                summary.push_str(&format!(
-                " CBT records on chosen dates: {} {} started, {} completed; {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). These are current recorded states, not a measure of improvement; plans do not add reported actions or wins.",
-                cbt.started,plural(cbt.started,"worksheet","worksheets"),cbt.completed,cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
+                if cbt.guided.is_empty()
+                    && cbt
+                        .plans
+                        .iter()
+                        .all(|plan| plan.guided_exercise_id.is_none())
+                {
+                    summary.push_str(&format!(
+                    " CBT records on chosen dates: {} {} started, {} completed; {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). These are current recorded states, not a measure of improvement; plans do not add reported actions or wins.",
+                    cbt.started,plural(cbt.started,"worksheet","worksheets"),cbt.completed,cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
+                } else {
+                    summary.push_str(&format!(
+                    " Exercise records on chosen dates: {} {} started, {} completed ({} ACT {}); {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). Reflection completion is not an action outcome, value achievement or measure of improvement; plans do not add reported actions or wins.",
+                    cbt.started,plural(cbt.started,"reflection","reflections"),cbt.completed,cbt.guided.len(),plural(cbt.guided.len(),"reflection","reflections"),cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
+                }
             }
         }
         stored.fingerprint = Some(fingerprint.clone());

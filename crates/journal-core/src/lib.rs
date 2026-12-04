@@ -13,6 +13,7 @@ mod cbt_sources;
 mod emotions;
 mod error;
 mod fsutil;
+mod guided;
 mod model;
 mod plan;
 mod preferences;
@@ -25,8 +26,11 @@ mod store;
 
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
 pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
-pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource};
-pub use cbt_hypotheses::{CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind, CbtQuote};
+pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource, GuidedSource};
+pub use cbt_hypotheses::{
+    CbtAnalysisApproach, CbtApproach, CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind,
+    CbtQuote,
+};
 pub use cbt_practice::{
     CbtPractice, CbtPracticeAttempt, CbtPracticeCreated, CbtPracticeStart, CbtPracticeStatus,
     CbtPracticeTrash, CbtRetainedAnalysis, CbtRetainedSource, CbtTargetOrigin,
@@ -37,6 +41,9 @@ pub use cbt_sources::{
 };
 pub use emotions::{Emotion, EmotionFamily, EmotionVocabulary, emotion_vocabulary};
 pub use error::Error;
+pub use guided::{
+    GuidedCatalog, GuidedExercise, GuidedStep, GuidedTemplate, GuidedTrashItem, guided_catalog,
+};
 pub use model::{Action, Depth, Entry, Reflection, Slot, Win, document_text};
 pub use plan::{BackupPlan, DailyBackup};
 pub use preferences::Preferences;

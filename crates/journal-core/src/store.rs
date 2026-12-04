@@ -292,11 +292,15 @@ impl Journal {
             "DELETE FROM cbt_practice_paths WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
             [now.saturating_sub(TRASH_RETENTION_SECONDS)],
         )?;
+        let guided = transaction.execute(
+            "DELETE FROM guided_exercises WHERE trashed_at IS NOT NULL AND trashed_at<=?1",
+            [now.saturating_sub(TRASH_RETENTION_SECONDS)],
+        )?;
         if purged > 0 {
             crate::cbt_practice::scrub_missing_analysis(&transaction)?;
         }
         transaction.commit()?;
-        if purged + exercises + plans + practices > 0 {
+        if purged + exercises + plans + practices + guided > 0 {
             self.checkpoint();
         }
         Ok(())

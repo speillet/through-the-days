@@ -51,8 +51,13 @@ fn rows(path: &Path) -> BTreeMap<String, Vec<Vec<Value>>> {
     tables
         .into_iter()
         .map(|table| {
+            let columns = if table == "cbt_practice_links" {
+                "operation_id,practice_id,session_id,plan_id"
+            } else {
+                "*"
+            };
             let mut query = connection
-                .prepare(&format!("SELECT * FROM {table} ORDER BY 1,2"))
+                .prepare(&format!("SELECT {columns} FROM {table} ORDER BY 1"))
                 .unwrap();
             let count = query.column_count();
             let rows = query
@@ -93,7 +98,7 @@ fn schemas_one_through_five_require_protection_before_accepting_expanded_ids() {
         assert_eq!(fs::read(&path).unwrap(), before);
         assert_eq!(schema_version(&path).unwrap(), Some(version));
         let journal = Journal::migrate_with_backup(&path, &folder, PASSPHRASE, NOW).unwrap();
-        assert_eq!(schema_version(&path).unwrap(), Some(6));
+        assert_eq!(schema_version(&path).unwrap(), Some(7));
         let backups = list_backups(&folder).unwrap();
         assert_eq!(backups.len(), 1);
         let plaintext = decrypt(&folder.join(&backups[0].name), PASSPHRASE);
@@ -232,7 +237,7 @@ fn expanded_ids_and_existing_records_survive_encrypted_recovery_together() {
     assert_eq!(restored.trash_items().unwrap(), trash);
     assert_eq!(rows(&restored_path), records);
     drop(restored);
-    assert_eq!(schema_version(&restored_path).unwrap(), Some(6));
+    assert_eq!(schema_version(&restored_path).unwrap(), Some(7));
     assert_eq!(
         Journal::open(&restored_path).unwrap().list().unwrap(),
         active

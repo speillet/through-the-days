@@ -36,6 +36,8 @@ pub struct CbtActionPlan {
     pub date: String,
     pub session_id: Option<String>,
     pub source_entry_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guided_exercise_id: Option<String>,
     pub revision: u32,
     pub kind: CbtPlanKind,
     pub step: String,
@@ -79,6 +81,7 @@ impl CbtActionPlan {
             date: date.into(),
             session_id: session_id.map(str::to_owned),
             source_entry_id: None,
+            guided_exercise_id: None,
             revision: 0,
             kind,
             step: String::new(),
@@ -129,10 +132,15 @@ impl CbtActionPlan {
     pub(crate) fn validate(&self) -> Result<(), Error> {
         parse_date(&self.date)?;
         if uuid::Uuid::parse_str(&self.id).is_err()
-            || [&self.session_id, &self.source_entry_id]
-                .into_iter()
-                .flatten()
-                .any(|id| uuid::Uuid::parse_str(id).is_err())
+            || (self.session_id.is_some() && self.guided_exercise_id.is_some())
+            || [
+                &self.session_id,
+                &self.source_entry_id,
+                &self.guided_exercise_id,
+            ]
+            .into_iter()
+            .flatten()
+            .any(|id| uuid::Uuid::parse_str(id).is_err())
             || [
                 &self.step,
                 &self.prediction,
@@ -206,7 +214,7 @@ impl Journal {
     /// Trashed authored records also deserve a safety backup before a restore replaces them.
     pub fn holds_cbt_records(&self) -> Result<bool, Error> {
         Ok(self.connection.query_row(
-            "SELECT EXISTS(SELECT 1 FROM cbt_sessions) OR EXISTS(SELECT 1 FROM cbt_action_plans) OR EXISTS(SELECT 1 FROM cbt_practice_paths)",
+            "SELECT EXISTS(SELECT 1 FROM cbt_sessions) OR EXISTS(SELECT 1 FROM cbt_action_plans) OR EXISTS(SELECT 1 FROM cbt_practice_paths) OR EXISTS(SELECT 1 FROM guided_exercises)",
             [],
             |row| row.get(0),
         )?)
@@ -394,6 +402,8 @@ impl Journal {
             plan.created_at = stored.created_at;
             plan.date.clone_from(&stored.date);
             plan.session_id.clone_from(&stored.session_id);
+            plan.guided_exercise_id
+                .clone_from(&stored.guided_exercise_id);
             plan.source_entry_id.clone_from(&stored.source_entry_id);
             plan.updated_at = now.max(stored.updated_at);
             plan.outcome_at = stored.outcome_at;
@@ -401,6 +411,8 @@ impl Journal {
         } else {
             if let Some(session) = &plan.session_id {
                 plan.source_entry_id = self.cbt_session(session)?.source_entry_id;
+            } else if let Some(guided) = &plan.guided_exercise_id {
+                plan.source_entry_id = self.guided_exercise(guided)?.source_entry_id;
             } else if let Some(entry) = &plan.source_entry_id {
                 self.get(entry)?;
             }
@@ -454,10 +466,14 @@ impl Journal {
             "INSERT INTO cbt_plan_history(plan_id,revision,payload) VALUES(?1,?2,?3)",
             params![plan.id, plan.revision, payload],
         )?;
-        if previous.is_none()
-            && let Some(session) = &plan.session_id
-        {
-            let path: Option<String> = transaction.query_row("SELECT link.practice_id FROM cbt_practice_links link JOIN cbt_practice_paths path ON path.id=link.practice_id WHERE link.session_id=?1 AND path.trashed_at IS NULL",[session],|row|row.get(0)).optional()?;
+        if previous.is_none() {
+            let path: Option<String> = if let Some(session) = &plan.session_id {
+                transaction.query_row("SELECT link.practice_id FROM cbt_practice_links link JOIN cbt_practice_paths path ON path.id=link.practice_id WHERE link.session_id=?1 AND path.trashed_at IS NULL",[session],|row|row.get(0)).optional()?
+            } else if let Some(guided) = &plan.guided_exercise_id {
+                transaction.query_row("SELECT link.practice_id FROM cbt_practice_links link JOIN cbt_practice_paths path ON path.id=link.practice_id WHERE link.guided_id=?1 AND path.trashed_at IS NULL",[guided],|row|row.get(0)).optional()?
+            } else {
+                None
+            };
             if let Some(path) = path {
                 transaction.execute("INSERT INTO cbt_practice_operations(operation_id,practice_id,record_id,exercise,attempt_date) VALUES(?1,?2,?1,?3,?4)",params![plan.id,path,if plan.kind==CbtPlanKind::Activation {"smallAction"} else {"problemSolving"},plan.date])?;
                 transaction.execute("INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id) VALUES(?1,?2,NULL,?3)",params![plan.id,path,plan.id])?;
@@ -486,6 +502,16 @@ pub(crate) fn copy_records(
         let (id, payload, trashed_at) = row?;
         let plan: CbtActionPlan = serde_json::from_str(&payload)?;
         plan.validate()?;
+        if let Some(guided) = &plan.guided_exercise_id {
+            let known: bool = canonical.query_row(
+                "SELECT EXISTS(SELECT 1 FROM guided_exercise_ids WHERE id=?1)",
+                [guided],
+                |row| row.get(0),
+            )?;
+            if !known {
+                return Err(Error::Restore);
+            }
+        }
         if plan.id != id || plan.revision == 0 {
             return Err(Error::Restore);
         }
@@ -507,6 +533,7 @@ pub(crate) fn copy_records(
                         .as_ref()
                         .map_or(1, |old| old.revision.saturating_add(1))
                 || historical.date != plan.date
+                || historical.guided_exercise_id != plan.guided_exercise_id
                 || historical.session_id != plan.session_id
                 || historical.source_entry_id != plan.source_entry_id
                 || historical.created_at != plan.created_at

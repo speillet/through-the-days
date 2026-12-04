@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::{fs, io, path::Path};
 
 /// Version this build writes to `PRAGMA user_version`.
-pub(crate) const SCHEMA_VERSION: u32 = 6;
+pub(crate) const SCHEMA_VERSION: u32 = 7;
 /// Oldest schema this build can upgrade, after an encrypted pre-migration backup.
 pub(crate) const OLDEST_SUPPORTED_VERSION: u32 = 1;
 
@@ -27,11 +27,17 @@ const CREATE_CURRENT_SCHEMA: &str = "
     CREATE TABLE cbt_action_plans (id TEXT PRIMARY KEY, payload TEXT NOT NULL CHECK(json_valid(payload)), trashed_at INTEGER NULL);
     CREATE TABLE cbt_plan_history (plan_id TEXT NOT NULL REFERENCES cbt_action_plans(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(plan_id,revision));
 
+    CREATE TABLE cbt_practice_creation_ids (operation_id TEXT PRIMARY KEY);
+    CREATE TABLE guided_exercise_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE guided_exercises (id TEXT PRIMARY KEY REFERENCES guided_exercise_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)), trashed_at INTEGER NULL);
+    CREATE TABLE guided_exercise_history (exercise_id TEXT NOT NULL REFERENCES guided_exercises(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(exercise_id,revision));
+    CREATE TABLE guided_plan_operations (operation_id TEXT PRIMARY KEY, guided_id TEXT NOT NULL REFERENCES guided_exercises(id) ON DELETE CASCADE, plan_id TEXT NOT NULL UNIQUE, guided_revision INTEGER NOT NULL CHECK(guided_revision>0), request_fingerprint TEXT NOT NULL);
+
     CREATE TABLE cbt_practice_paths (id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL CHECK(json_valid(payload)), trashed_at INTEGER NULL);
     CREATE TABLE cbt_practice_history (practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(practice_id,revision));
-    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving')), attempt_date TEXT NOT NULL);
-    CREATE TABLE cbt_practice_links (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, session_id TEXT UNIQUE REFERENCES cbt_sessions(id) ON DELETE CASCADE, plan_id TEXT UNIQUE REFERENCES cbt_action_plans(id) ON DELETE CASCADE, CHECK((session_id IS NULL) != (plan_id IS NULL)));
-    PRAGMA user_version=6;";
+    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction')), attempt_date TEXT NOT NULL);
+    CREATE TABLE cbt_practice_links (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, session_id TEXT UNIQUE REFERENCES cbt_sessions(id) ON DELETE CASCADE, plan_id TEXT UNIQUE REFERENCES cbt_action_plans(id) ON DELETE CASCADE, guided_id TEXT UNIQUE REFERENCES guided_exercises(id) ON DELETE CASCADE, CHECK((session_id IS NOT NULL)+(plan_id IS NOT NULL)+(guided_id IS NOT NULL)=1));
+    PRAGMA user_version=7;";
 
 /// Version 1 kept trashed entries out of the schema and had no perceived-progress answer.
 const UPGRADE_1_TO_2: &str = "
@@ -62,6 +68,24 @@ const UPGRADE_4_TO_5: &str = "
 
 /// No columns change: the marker prevents readers without vocabulary v2 from opening new IDs.
 const UPGRADE_5_TO_6: &str = "PRAGMA user_version=6;";
+
+/// Separate versioned guided records and exactly-one typed attempts preserve old record meanings.
+const UPGRADE_6_TO_7: &str = "
+    CREATE TABLE cbt_practice_creation_ids (operation_id TEXT PRIMARY KEY);
+    CREATE TABLE guided_exercise_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE guided_exercises (id TEXT PRIMARY KEY REFERENCES guided_exercise_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)), trashed_at INTEGER NULL);
+    CREATE TABLE guided_exercise_history (exercise_id TEXT NOT NULL REFERENCES guided_exercises(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(exercise_id,revision));
+    CREATE TABLE guided_plan_operations (operation_id TEXT PRIMARY KEY, guided_id TEXT NOT NULL REFERENCES guided_exercises(id) ON DELETE CASCADE, plan_id TEXT NOT NULL UNIQUE, guided_revision INTEGER NOT NULL CHECK(guided_revision>0), request_fingerprint TEXT NOT NULL);
+    INSERT INTO cbt_practice_creation_ids(operation_id) SELECT operation_id FROM cbt_practice_paths;
+    ALTER TABLE cbt_practice_links RENAME TO old_cbt_practice_links;
+    ALTER TABLE cbt_practice_operations RENAME TO old_cbt_practice_operations;
+    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction')), attempt_date TEXT NOT NULL);
+    CREATE TABLE cbt_practice_links (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, session_id TEXT UNIQUE REFERENCES cbt_sessions(id) ON DELETE CASCADE, plan_id TEXT UNIQUE REFERENCES cbt_action_plans(id) ON DELETE CASCADE, guided_id TEXT UNIQUE REFERENCES guided_exercises(id) ON DELETE CASCADE, CHECK((session_id IS NOT NULL)+(plan_id IS NOT NULL)+(guided_id IS NOT NULL)=1));
+    INSERT INTO cbt_practice_operations SELECT * FROM old_cbt_practice_operations;
+    INSERT INTO cbt_practice_links(operation_id,practice_id,session_id,plan_id) SELECT * FROM old_cbt_practice_links;
+    DROP TABLE old_cbt_practice_links;
+    DROP TABLE old_cbt_practice_operations;
+    PRAGMA user_version=7;";
 
 /// What a journal path holds, determined without changing it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -164,6 +188,7 @@ pub(crate) fn upgrade(connection: &Connection, from: u32) -> Result<(), Error> {
             3 => UPGRADE_3_TO_4,
             4 => UPGRADE_4_TO_5,
             5 => UPGRADE_5_TO_6,
+            6 => UPGRADE_6_TO_7,
             _ => return Err(Error::Unsupported),
         };
         connection.execute_batch(step)?;

@@ -10,6 +10,7 @@ pub struct CbtEvidence {
     pub started: usize,
     pub completed: usize,
     pub worksheets: Vec<CbtWorksheetSource>,
+    pub guided: Vec<GuidedSource>,
     pub plans: Vec<CbtPlanSource>,
 }
 #[derive(Debug, Clone, Serialize)]
@@ -20,6 +21,22 @@ pub struct CbtWorksheetSource {
     pub revision: u32,
     pub status: CbtStatus,
     pub situation: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub completed_at: Option<i64>,
+    pub source_entry_id: Option<String>,
+    pub source_entry_revision: Option<u32>,
+}
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GuidedSource {
+    pub id: String,
+    pub date: String,
+    pub revision: u32,
+    pub template_id: String,
+    pub title: String,
+    pub excerpt: String,
+    pub status: CbtStatus,
     pub created_at: i64,
     pub updated_at: i64,
     pub completed_at: Option<i64>,
@@ -46,6 +63,8 @@ pub struct CbtPlanSource {
     pub source_entry_revision: Option<u32>,
     pub session_id: Option<String>,
     pub session_revision: Option<u32>,
+    pub guided_exercise_id: Option<String>,
+    pub guided_exercise_revision: Option<u32>,
 }
 fn excerpt(text: &str) -> String {
     text.chars().take(280).collect()
@@ -95,6 +114,62 @@ impl Journal {
                     .map(|entry| entry.revision),
             })
             .collect();
+        let all_guided = self.guided_exercises()?;
+        let eligible_guided: HashMap<_, _> = all_guided
+            .iter()
+            .filter(|record| {
+                record.include_in_insights && source_allowed(record.source_entry_id.as_deref())
+            })
+            .map(|record| (record.id.as_str(), record))
+            .collect();
+        let mut guided: Vec<_> = all_guided
+            .iter()
+            .filter(|record| {
+                eligible_guided.contains_key(record.id.as_str()) && in_range(&record.date)
+            })
+            .map(|record| {
+                let template = crate::guided_catalog()
+                    .template(&record.template_id)
+                    .ok_or(Error::Cbt)?;
+                let key = match template.exercise {
+                    crate::CbtExercise::ActDefusion => "thought",
+                    crate::CbtExercise::ActPresentMoment => "noticed",
+                    crate::CbtExercise::ActAcceptance => "experience",
+                    crate::CbtExercise::ActValuesAction => "value",
+                    _ => return Err(Error::Cbt),
+                };
+                let text = record
+                    .answers
+                    .get(key)
+                    .filter(|text| !text.trim().is_empty())
+                    .or_else(|| {
+                        template
+                            .steps
+                            .iter()
+                            .filter_map(|step| record.answers.get(&step.key))
+                            .find(|text| !text.trim().is_empty())
+                    })
+                    .map_or("", String::as_str);
+                Ok(GuidedSource {
+                    id: record.id.clone(),
+                    date: record.date.clone(),
+                    revision: record.revision,
+                    template_id: record.template_id.clone(),
+                    title: template.title.clone(),
+                    excerpt: excerpt(text),
+                    status: record.status,
+                    created_at: record.created_at,
+                    updated_at: record.updated_at,
+                    completed_at: record.completed_at,
+                    source_entry_id: record.source_entry_id.clone(),
+                    source_entry_revision: record
+                        .source_entry_id
+                        .as_deref()
+                        .and_then(|id| entries.get(id))
+                        .map(|entry| entry.revision),
+                })
+            })
+            .collect::<Result<_, Error>>()?;
         let mut plans: Vec<_> = self
             .cbt_action_plans()?
             .into_iter()
@@ -102,6 +177,10 @@ impl Journal {
                 record.include_in_insights
                     && in_range(&record.date)
                     && source_allowed(record.source_entry_id.as_deref())
+                    && record
+                        .guided_exercise_id
+                        .as_deref()
+                        .is_none_or(|id| eligible_guided.contains_key(id))
                     && record
                         .session_id
                         .as_deref()
@@ -132,19 +211,31 @@ impl Journal {
                     .as_deref()
                     .and_then(|id| eligible.get(id))
                     .map(|session| session.revision),
+                guided_exercise_revision: record
+                    .guided_exercise_id
+                    .as_deref()
+                    .and_then(|id| eligible_guided.get(id))
+                    .map(|exercise| exercise.revision),
+                guided_exercise_id: record.guided_exercise_id,
                 session_id: record.session_id,
             })
             .collect();
         worksheets.sort_by(|a, b| (&a.date, &a.id).cmp(&(&b.date, &b.id)));
+        guided.sort_by(|a, b| (&a.date, &a.id).cmp(&(&b.date, &b.id)));
         plans.sort_by(|a, b| (&a.date, &a.id).cmp(&(&b.date, &b.id)));
         let completed = worksheets
             .iter()
             .filter(|record| record.status == CbtStatus::Completed)
-            .count();
+            .count()
+            + guided
+                .iter()
+                .filter(|record| record.status == CbtStatus::Completed)
+                .count();
         Ok(CbtEvidence {
-            started: worksheets.len(),
+            started: worksheets.len() + guided.len(),
             completed,
             worksheets,
+            guided,
             plans,
         })
     }
