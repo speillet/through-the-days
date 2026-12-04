@@ -72,6 +72,7 @@ npm ci
 npm run check          # TypeScript
 npm test               # component, state and guard tests (Vitest)
 npm run test:e2e       # WebKit and Chromium against the bundled frontend with synthetic data
+npm run verify:ui      # same TypeScript, unit and fresh-server browser checks used by CI
 npm run test:rust      # journal-core and native shell tests
 npm run tauri --workspace @through-the-days/desktop -- build --debug --bundles app
 npm run smoke:native   # drives the debug app natively with a throwaway data folder
@@ -80,6 +81,10 @@ npm run smoke:native   # drives the debug app natively with a throwaway data fol
 Development builds keep their data in a separate com.throughthedays.app.dev folder; the smoke check uses a temporary folder. Never point a development build at a real journal.
 
 Playwright builds the frontend into a test-only directory and serves it on localhost. The browser preview keeps synthetic records in Web Storage, and the test fixture rejects requests to external hosts. Set `TTD_E2E_PORT` to a free port to start a fresh server when working in multiple checkouts.
+
+For interface changes, `make check` runs the shared `verify:ui` pipeline: TypeScript, the local push-guard tests, `test:ci` and `test:e2e:ci`. These use the existing CI worker/timeout settings and a newly built preview. Install WebKit and Chromium once with `npx playwright install webkit chromium`. `npm ci` installs a managed pre-push hook without changing Git configuration or replacing existing custom hooks. The guard checks the clean commit being pushed and rechecks its identity after verification; older branches without the versioned validator keep their existing behavior. See [the CI reliability contract](ci-reliability.md) for scope and failure diagnosis.
+
+GitHub names the compiler, unit and browser checks separately. A red browser or unit check is not evidence that TypeScript compilation failed. Synthetic JUnit/HTML/trace artifacts are retained for seven days, including after test failure. Do not mask failures with larger test deadlines, extra retries or skipped assertions; resolve the observed readiness or workload problem.
 
 Install a supported Node.js version, then use the lockfile for the specification tooling:
 

@@ -18,7 +18,7 @@ const context = {
 
 export default defineConfig({
   testDir: './e2e',
-  outputDir: './test-results',
+  outputDir: './test-results/playwright',
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,

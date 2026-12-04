@@ -14,6 +14,8 @@ export default defineConfig((env) =>
         env: { TZ: 'America/Los_Angeles' },
         restoreMocks: true,
         unstubGlobals: true,
+        reporters: process.env.CI ? ['default', 'junit'] : ['default'],
+        outputFile: { junit: './test-results/vitest.xml' },
       },
     }),
   ),

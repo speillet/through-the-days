@@ -1,5 +1,13 @@
 # Development status
 
+## Interface CI reliability on December 4, 2026
+
+An audit of nineteen failed Application workflows from November 23–December 3 found fifteen failures under the old Interface (TypeScript) name: eight component-test failures and seven browser-test failures. Type-check passed in all fifteen. Existing fixes cover reminder/keyboard readiness, long fixture typing and oversized browser journeys. Five remaining Today focus-refresh tests now await their asynchronous effects without changing assertions, test deadlines, retries or application behavior. The full forty-case Today suite and ten independent executions of its historically failing midnight case pass.
+
+Compiler, unit and browser results now have separate CI checks. The shared `npm run verify:ui` / `make check` route uses the existing CI limits and a fresh compiled browser preview. A managed pre-push guard, installed by `npm ci`, verifies the clean commit being sent for relevant changes while preserving existing custom hooks and worktrees. It refuses a locally altered committed validator. Synthetic JUnit/HTML/trace reports are retained for seven days; browser output no longer removes the unit report. [CI reliability](ci-reliability.md) records the audit, scope and commands.
+
+Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
+
 ## Journal-led ACT software on December 4, 2026
 
 D-030 and the exact content approval D-031 are implemented: selected saved journal inputs can be explored with CBT, ACT or an explicitly chosen Both approach; four original ACT reflections also work fully offline. Separate versioned guided answers preserve authored language, optional steps, acknowledged revisions, correction history and 30-day trash. Flexible paths add distinct dated attempts; a separately confirmed action uses the existing plan authority. No value, answer, goal, win or outcome is inferred. [ACT delivery](act-practices.md) records entry routes, contracts and verification.
