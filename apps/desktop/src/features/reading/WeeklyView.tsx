@@ -165,15 +165,15 @@ export function WeeklyView() {
               {pluralise(data.report.actions, 'reported action')}.
             </p>
           ) : null}
-          <section aria-label="CBT reflection" className="weekly-cbt">
-            <h2>CBT reflection</h2>
+          <section aria-label="CBT and ACT reflection" className="weekly-cbt">
+            <h2>CBT and ACT reflection</h2>
             <p className="reading-meta">Worksheets and plans use their chosen dates and current saved status. A later review updates that date’s week. Only records included in insights, with available included sources, appear here.</p>
-            {refreshing ? <p role="status">Refreshing CBT sources…</p> : <>
-            {visibility.scores ? <p>{pluralise(data.cbt.started, 'worksheet')} started, {data.cbt.completed} completed · {pluralise(data.cbt.plans.length, 'action plan')}.</p> : null}
-            {data.cbt.worksheets.length || data.cbt.plans.length ? <>
+            {refreshing ? <p role="status">Refreshing exercise sources…</p> : <>
+            {visibility.scores ? <p>{pluralise(data.cbt.started, 'exercise')} started, {data.cbt.completed} completed · {pluralise(data.cbt.plans.length, 'action plan')}.</p> : null}
+            {data.cbt.worksheets.length || data.cbt.plans.length || (data.cbt.guided?.length ?? 0) ? <>
               <p className="reading-meta">Not yet and Not reviewed remain unknown. Plans keep their own outcomes.</p>
-              <CbtSources worksheets={data.cbt.worksheets} plans={data.cbt.plans} />
-            </> : <p>No CBT records dated in this week are included in insights.</p>}
+              <CbtSources worksheets={data.cbt.worksheets} plans={data.cbt.plans} guided={data.cbt.guided} />
+            </> : <p>No CBT or ACT records dated in this week are included in insights.</p>}
             </>}
           </section>
         </>

@@ -250,7 +250,7 @@ it('reviews three scored drafts on two dates as two days and keeps weekly notes 
   expect(screen.getByText('Mean 5/10, n=3').closest('dd')).toHaveTextContent('2 recorded days of 7');
   expect(screen.getByText('Mean 9/10, n=1').closest('dd')).toHaveTextContent('1 recorded day of 7');
   expect(screen.getByText(/1 approved small win and 1 reported action/)).toBeInTheDocument();
-  expect(screen.getByText('No CBT records dated in this week are included in insights.')).toBeInTheDocument();
+  expect(screen.getByText('No CBT or ACT records dated in this week are included in insights.')).toBeInTheDocument();
   await user.type(screen.getByRole('textbox', { name: 'Your notes' }), 'Synthetic weekly notes.');
   await user.click(screen.getByRole('button', { name: 'Save notes' }));
   await waitFor(async () =>

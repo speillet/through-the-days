@@ -7,7 +7,7 @@ import { usePreferences } from '../../state/preferences';
 import { recordedTime } from '../cbt/RecordTools';
 
 /** Bounded excerpts from the same authorised projection used by the native weekly summary. */
-export function CbtSources({ worksheets, plans }: Pick<CbtEvidence, 'worksheets' | 'plans'>) {
+export function CbtSources({ worksheets, plans, guided = [] }: Pick<CbtEvidence, 'worksheets' | 'plans' | 'guided'>) {
   const { navigate } = useNavigation();
   const { preferences } = usePreferences();
   return <div className="cbt-source-list">
@@ -18,8 +18,15 @@ export function CbtSources({ worksheets, plans }: Pick<CbtEvidence, 'worksheets'
       {record.completedAt !== null ? <p className="reading-meta">Completed {recordedTime(record.completedAt, preferences.timeZone)}</p> : null}
       <Button size="small" variant="quiet" onClick={() => navigate('cbt', { sessionId: record.id })}>Open worksheet</Button>
     </article>)}
+    {guided.map((record) => <article key={record.id} className="cbt-source" aria-label="ACT reflection source">
+      <h3>ACT · {record.title}</h3>
+      <p className="reading-meta">{formatLongDate(record.date)} · {record.status === 'completed' ? 'Completed' : record.status === 'paused' ? 'Paused' : 'In progress'}</p>
+      {record.excerpt ? <p className="cbt-source-excerpt">{record.excerpt}</p> : null}
+      {record.completedAt !== null ? <p className="reading-meta">Completed {recordedTime(record.completedAt, preferences.timeZone)}</p> : null}
+      <Button size="small" variant="quiet" onClick={() => navigate('cbt', { guidedId: record.id })}>Open ACT reflection</Button>
+    </article>)}
     {plans.map((record) => <article key={record.id} className="cbt-source" aria-label="Action plan source">
-      <h3>{record.kind === 'activation' ? 'Behavioural activation plan' : 'Problem-solving plan'}</h3>
+      <h3>{record.guidedExerciseId ? 'ACT-origin action · ' : ''}{record.kind === 'activation' ? 'Behavioural activation plan' : 'Problem-solving plan'}</h3>
       <p className="reading-meta">{formatLongDate(record.date)} · {outcomeLabel(record.outcome)}</p>
       {record.step ? <p className="cbt-source-excerpt">{record.step}</p> : null}
       {record.prediction ? <p className="cbt-source-excerpt"><strong>Prediction: </strong>{record.prediction}</p> : null}

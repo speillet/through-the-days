@@ -9,8 +9,8 @@ use crate::{
 use crate::{commands::with_journal, error::CommandError};
 use chrono::Utc;
 use journal_core::{
-    CbtExercise, CbtJournalSource, CbtPractice, CbtPracticeAttempt, CbtPracticeCreated,
-    CbtPracticeStart, CbtPracticeTrash, CbtSourceManifest, CbtSourceSelection,
+    CbtApproach, CbtExercise, CbtJournalSource, CbtPractice, CbtPracticeAttempt,
+    CbtPracticeCreated, CbtPracticeStart, CbtPracticeTrash, CbtSourceManifest, CbtSourceSelection,
 };
 use serde::Deserialize;
 use tauri::AppHandle;
@@ -30,9 +30,16 @@ fn checked_sources(
     Ok(())
 }
 #[tauri::command]
-pub async fn cbt_analysis_status(app: AppHandle) -> Result<AnalysisStatus, CommandError> {
-    blocking(app, "cbt_analysis_status", |app, _| {
-        Ok(app.state::<OpenAi>().0.journal_analysis_status())
+pub async fn cbt_analysis_status(
+    app: AppHandle,
+    approach: Option<CbtApproach>,
+) -> Result<AnalysisStatus, CommandError> {
+    blocking(app, "cbt_analysis_status", move |app, _| {
+        let ai = app.state::<OpenAi>();
+        Ok(match approach.unwrap_or_default() {
+            CbtApproach::Cbt => ai.0.journal_analysis_status(),
+            approach => ai.0.journal_analysis_status_for(approach),
+        })
     })
     .await
 }
@@ -41,15 +48,18 @@ pub async fn prepare_cbt_journal_analysis(
     app: AppHandle,
     model: String,
     selections: Vec<CbtSourceSelection>,
+    approach: Option<CbtApproach>,
 ) -> Result<AnalysisPreview, CommandError> {
     blocking(app, "prepare_cbt_journal_analysis", move |app, state| {
         let manifest = {
             let core = state.lock();
             core.journal()?.cbt_source_manifest(&selections)?
         };
-        app.state::<OpenAi>()
-            .0
-            .prepare_journal_analysis(model, manifest)
+        let ai = app.state::<OpenAi>();
+        match approach.unwrap_or_default() {
+            CbtApproach::Cbt => ai.0.prepare_journal_analysis(model, manifest),
+            approach => ai.0.prepare_journal_analysis_for(model, manifest, approach),
+        }
     })
     .await
 }

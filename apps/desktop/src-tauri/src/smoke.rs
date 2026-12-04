@@ -10,6 +10,13 @@
 //!
 //! Release builds do not contain this module. Scripts must use synthetic content only.
 
+#[path = "smoke_fixture.rs"]
+mod fixture;
+pub(crate) use fixture::{
+    claude as fixture_claude, enabled as fixture_enabled, memory_secret_store,
+    openai as fixture_openai,
+};
+
 use std::{
     sync::{
         Arc,

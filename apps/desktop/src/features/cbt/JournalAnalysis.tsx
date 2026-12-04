@@ -4,18 +4,22 @@ import type {
   CbtAnalysisPreview,
   CbtAnalysisResult,
   CbtAnalysisStatus,
+  CbtApproach,
+  CbtPracticeApi,
   CbtExercise,
   CbtJournalSource,
   CbtPracticeCreated,
   CbtSourceSelection,
 } from '../../api/practice-types';
 import { Button } from '../../components/Button';
+import { TAB_STOP } from '../../components/keyboard';
 import { Dialog } from '../../components/Dialog';
 import { Notice } from '../../components/Notice';
 import { TextArea, TextField } from '../../components/TextField';
 import { addDays } from '../../domain/dates';
 import {
   ANALYSIS_STANCES,
+  APPROACHES,
   EXERCISES,
   EXERCISE_REASONS,
   SOURCE_FIELDS,
@@ -24,6 +28,9 @@ import { useCreationGuard } from './creationGuard';
 import { usePreferences } from '../../state/preferences';
 import { HypothesisEvidence } from './HypothesisEvidence';
 import { CbtSupport } from './Support';
+
+const statusFor = (api: CbtPracticeApi, approach: CbtApproach) =>
+  approach === 'cbt' ? api.cbtAnalysisStatus() : api.cbtAnalysisStatus(approach);
 
 const key = (source: CbtSourceSelection) => `${source.entryId}:${source.field}`;
 export function JournalAnalysis({
@@ -35,10 +42,13 @@ export function JournalAnalysis({
   date: string;
   entryId?: string;
   onCreated(created: CbtPracticeCreated): void;
-  onManual(): void;
+  onManual(approach?: CbtApproach): void;
 }) {
   const api = useApi(),
     { visibility } = usePreferences();
+  const [approach, setApproach] = useState<CbtApproach>('cbt');
+  const latestApproach = useRef(approach);
+  latestApproach.current = approach;
   const [from, setFrom] = useState(() =>
       addDays(date, -6) < '0001-01-01' ? '0001-01-01' : addDays(date, -6),
     ),
@@ -71,7 +81,7 @@ export function JournalAnalysis({
     serial = useRef(0),
     accepting = useRef(false),
     operation = useRef(crypto.randomUUID()),
-    completed = useRef('');
+    completed = useRef(new Set<string>());
   const creation = useCreationGuard(targetEdited, () =>
     setError(
       'Save this practice path or discard the analysis before leaving. Your edited target is still here.',
@@ -80,7 +90,7 @@ export function JournalAnalysis({
   const heading = useRef<HTMLHeadingElement>(null),
     previewButton = useRef<HTMLButtonElement>(null);
   const selectedKey = JSON.stringify(
-    selected.map((source) => `${key(source)}:${source.revision}`).sort(),
+    [approach, selected.map((source) => `${key(source)}:${source.revision}`).sort()],
   );
   useEffect(() => {
     const token = ++serial.current;
@@ -93,7 +103,7 @@ export function JournalAnalysis({
     setSelected([]);
     setError(null);
     setCitation(null);
-    void Promise.all([api.cbtJournalSources(from, to), api.cbtAnalysisStatus()])
+    void Promise.all([api.cbtJournalSources(from, to), statusFor(api, latestApproach.current)])
       .then(([records, current]) => {
         if (token !== serial.current) return;
         setSources(records);
@@ -146,7 +156,7 @@ export function JournalAnalysis({
           epoch = serial.current;
         void Promise.all([
           api.cbtJournalSources(range.current.from, range.current.to),
-          api.cbtAnalysisStatus(),
+          statusFor(api, latestApproach.current),
         ])
           .then(([records, currentStatus]) => {
             if (token !== sourceCheck.current || epoch !== serial.current) return;
@@ -184,14 +194,15 @@ export function JournalAnalysis({
             field: source.field,
           })),
         ),
-        api.cbtAnalysisStatus(),
+        statusFor(api, latestApproach.current),
       ])
         .then(([manifest, status]) => {
           if (token !== sourceCheck.current || epoch !== serial.current) return;
           if (
             manifest.fingerprint !== current.manifest.fingerprint ||
             !status.ready ||
-            status.model !== current.model
+            status.model !== current.model ||
+            (status.approach ?? 'cbt') !== (current.approach ?? 'cbt')
           )
             invalidate();
           else setChecking(false);
@@ -212,6 +223,28 @@ export function JournalAnalysis({
   useEffect(() => {
     if (preview || result || chosen !== null) heading.current?.focus();
   }, [preview, result, chosen]);
+  function changeApproach(next: CbtApproach) {
+    if (next === approach) return;
+    const token = ++serial.current;
+    sourceCheck.current++;
+    latestApproach.current = next;
+    setApproach(next);
+    setChecking(false);
+    setPreview(null);
+    setResult(null);
+    setChosen(null);
+    setCitation(null);
+    setError(null);
+    setStatus(null);
+    setExercise(next === 'act' ? 'actDefusion' : 'thoughtRecord');
+    operation.current = crypto.randomUUID();
+    void api.cancelCbtJournalAnalysis().catch(() => {});
+    void statusFor(api, next).then((value) => {
+      if (token === serial.current) setStatus(value);
+    }).catch((caught) => {
+      if (token === serial.current) setError(toCommandError(caught).message);
+    });
+  }
   function changeSelection(source: CbtJournalSource, checked: boolean) {
     serial.current++;
     setChecking(false);
@@ -239,13 +272,17 @@ export function JournalAnalysis({
     setBusy(true);
     setError(null);
     try {
-      const next = await api.prepareCbtJournalAnalysis(status.model, selected);
+      const next = approach === 'cbt'
+        ? await api.prepareCbtJournalAnalysis(status.model, selected)
+        : await api.prepareCbtJournalAnalysis(status.model, selected, approach);
+      if ((next.approach ?? 'cbt') !== latestApproach.current)
+        throw { code: 'aiInvalidOutput', message: 'The requested approach changed. Review the selection and preview again.' };
       if (token === serial.current) setPreview(next);
       else void api.cancelCbtJournalAnalysis().catch(() => {});
     } catch (caught) {
       if (token === serial.current) {
         const error = toCommandError(caught);
-        if (error.code === 'aiRepeated') completed.current = selectedKey;
+        if (error.code === 'aiRepeated') completed.current.add(selectedKey);
         else setError(error.message);
       }
     } finally {
@@ -259,14 +296,19 @@ export function JournalAnalysis({
     setError(null);
     try {
       const response = await api.sendCbtJournalAnalysis(preview.id);
+      if ((response.approach ?? 'cbt') !== approach || response.hypotheses.some((hypothesis) =>
+        hypothesis.exercises.length > 2 || hypothesis.exercises.some((id) =>
+          !Object.hasOwn(EXERCISES, id) || (approach !== 'both' && (id.startsWith('act') ? 'act' : 'cbt') !== approach),
+        ),
+      )) throw { code: 'aiInvalidOutput', message: 'The analysis did not match the requested approach. Your journal has not changed.' };
       if (token === serial.current) {
         setResult(response);
-        completed.current = selectedKey;
+        completed.current.add(selectedKey);
       }
     } catch (caught) {
       if (token === serial.current) {
         const error = toCommandError(caught);
-        if (error.code === 'aiRepeated') completed.current = selectedKey;
+        if (error.code === 'aiRepeated') completed.current.add(selectedKey);
         else setError(error.message);
         setPreview(null);
       }
@@ -339,13 +381,13 @@ export function JournalAnalysis({
     characters = sources
       .filter((source) => selected.some((item) => key(item) === key(source)))
       .reduce((sum, source) => sum + Array.from(source.text).length, 0);
-  const same = completed.current === selectedKey;
+  const same = completed.current.has(selectedKey);
   const openSource = (index: number) => {
     const source = preview?.manifest.sources[index];
     if (source) setCitation(index);
   };
   return (
-    <section className="cbt-analysis" aria-label="Journal-led CBT analysis">
+    <section className="cbt-analysis" aria-label={`Journal-led ${APPROACHES[approach]} analysis`}>
       <h2 tabIndex={-1} ref={heading}>
         {result
           ? 'Explore possible connections'
@@ -357,8 +399,17 @@ export function JournalAnalysis({
         Choose saved writing to explore, then decide whether a possible thinking cycle and an
         exercise fit your experience.
       </p>
-      <Button variant="quiet" disabled={busy} onClick={onManual}>
-        Start a manual thought record
+      <label className="field">
+        <span className="field__label">Requested approach</span>
+        <select tabIndex={TAB_STOP} value={approach} disabled={loading || busy}
+          onChange={(event) => changeApproach(event.target.value as CbtApproach)}>
+          <option value="cbt">CBT</option>
+          <option value="act">ACT</option>
+          <option value="both">Both CBT and ACT</option>
+        </select>
+      </label>
+      <Button variant="quiet" disabled={busy} onClick={() => approach === 'cbt' ? onManual() : onManual(approach)}>
+        {approach === 'cbt' ? 'Start a manual thought record' : approach === 'act' ? 'Browse manual ACT exercises' : 'Browse manual exercises'}
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {selectionNotice ? <Notice>{selectionNotice}</Notice> : null}
@@ -449,8 +500,8 @@ export function JournalAnalysis({
             ) : null}
             {!status?.ready ? (
               <p role="status">
-                Journal analysis is not available for this model yet. Connect an available model in
-                Settings when offered; manual exercises remain available.
+                {approach === 'cbt' ? 'Journal analysis' : `${APPROACHES[approach]} journal analysis`} is not available for this model yet.
+                Connect an available model in Settings when offered; manual exercises remain available.
               </p>
             ) : null}
             {same ? (
@@ -473,7 +524,7 @@ export function JournalAnalysis({
         {preview && !result ? (
           <>
             <p>
-              <strong>OpenAI · {preview.model}</strong>
+              <strong>{APPROACHES[preview.approach ?? 'cbt']} · OpenAI · {preview.model}</strong>
             </p>
             <p>
               Approving sends the following exact selected texts, chosen dates, slots and field
@@ -510,6 +561,7 @@ export function JournalAnalysis({
               <CbtSupport urgent />
             ) : (
               <>
+                <p className="reading-meta">Requested approach: {APPROACHES[result.approach ?? 'cbt']}</p>
                 <p role="status">{ANALYSIS_STANCES[result.stance]}</p>
                 {visibility.scores ? (
                   <p className="reading-meta">
@@ -529,7 +581,7 @@ export function JournalAnalysis({
                     <h4>Exercises that might fit</h4>
                     {hypothesis.exercises.map((id) => (
                       <p key={id}>
-                        <strong>{EXERCISES[id]}</strong> · {EXERCISE_REASONS[id]}
+                        <strong>{id.startsWith('act') ? 'ACT' : 'CBT'} · {EXERCISES[id]}</strong> · {EXERCISE_REASONS[id]}
                       </p>
                     ))}
                     <Button
@@ -579,13 +631,14 @@ export function JournalAnalysis({
                           operation.current = crypto.randomUUID();
                         }}
                       >
-                        {Object.entries(EXERCISES).map(([id, label]) => (
+                        {Object.entries(EXERCISES).filter(([id]) => approach === 'both' || (id.startsWith('act') ? 'act' : 'cbt') === approach).map(([id, label]) => (
                           <option key={id} value={id}>
                             {label}
                           </option>
                         ))}
                       </select>
                     </label>
+                    <p className="reading-meta">The suggestions above are starting points. You can choose another manual exercise; its answers stay yours.</p>
                     <TextField
                       label="First attempt date"
                       type="date"
@@ -605,7 +658,7 @@ export function JournalAnalysis({
                     <details>
                       <summary>Source references and AI provenance to retain</summary>
                       <p>
-                        OpenAI · {result.model} · {result.promptVersion} · {result.schemaVersion}
+                        {APPROACHES[result.approach ?? 'cbt']} · OpenAI · {result.model} · {result.promptVersion} · {result.schemaVersion}
                       </p>
                       <ul>
                         {preview?.manifest.sources.map((source) => (

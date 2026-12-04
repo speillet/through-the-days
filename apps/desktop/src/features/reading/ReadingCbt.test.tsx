@@ -19,15 +19,15 @@ it('reviews distinct CBT evidence, follows its saved source and preserves notes 
   await api.saveWeeklyNotes('2026-11-20', 'Keep my synthetic weekly notes.', 0);
   await api.generateWeeklySummary('2026-11-20');
   render(<App api={api} initialView="weekly" />);
-  const cbt = await screen.findByRole('region', { name: 'CBT reflection' });
-  expect(cbt).toHaveTextContent('2 worksheets started, 1 completed');
+  const cbt = await screen.findByRole('region', { name: 'CBT and ACT reflection' });
+  expect(cbt).toHaveTextContent('2 exercises started, 1 completed');
   expect(cbt).toHaveTextContent('1 action plan');
   expect(cbt).toHaveTextContent('Not yet');
   expect(screen.getByText('1 approved small win and 1 reported action.')).toBeInTheDocument();
   await user.click(within(cbt).getByRole('button', { name: 'Open action plan' }));
   await waitFor(() => expect(screen.getByLabelText('What small step would you like to try?')).toHaveValue('A fictional weekly small step.'));
   await user.click(screen.getByRole('button', { name: 'Weekly Review' }));
-  await screen.findByRole('region', { name: 'CBT reflection' });
+  await screen.findByRole('region', { name: 'CBT and ACT reflection' });
   await act(async () => { await api.trashCbtActionPlan(plan.id, plan.revision); window.dispatchEvent(new Event('journal-changed')); });
   await waitFor(() => expect(screen.queryByText('A fictional weekly small step.')).not.toBeInTheDocument());
   expect(screen.getByRole('textbox', { name: 'Your notes' })).toHaveValue('Keep my synthetic weekly notes.');
@@ -41,7 +41,7 @@ it('adds an optional CBT timeline layer, preserves it on return, and removes exc
   const worksheet = await api.saveCbtSession(newThoughtRecord('2026-11-20'));
   const plan = await api.saveCbtActionPlan({ ...newActionPlan('2026-11-21', 'activation', 'Europe/Paris', worksheet.id), step: 'A synthetic timeline step.', outcome: 'notYet' });
   render(<App api={api} initialView="path" />);
-  const layer = await screen.findByRole('checkbox', { name: 'CBT worksheets and action plans' });
+  const layer = await screen.findByRole('checkbox', { name: 'CBT and ACT exercises and action plans' });
   expect(layer).not.toBeChecked();
   expect(screen.queryByText('A synthetic timeline step.')).not.toBeInTheDocument();
   await user.click(layer);
@@ -51,7 +51,7 @@ it('adds an optional CBT timeline layer, preserves it on return, and removes exc
   await user.click(screen.getByRole('button', { name: 'Save and return to exercises' }));
   await screen.findByRole('button', { name: 'Review small action' });
   await user.click(screen.getByRole('button', { name: 'The Path So Far' }));
-  expect(await screen.findByRole('checkbox', { name: 'CBT worksheets and action plans' })).toBeChecked();
+  expect(await screen.findByRole('checkbox', { name: 'CBT and ACT exercises and action plans' })).toBeChecked();
   await screen.findByText('A synthetic timeline step.');
   await act(async () => { await api.saveCbtSession({ ...worksheet, includeInInsights: false }); window.dispatchEvent(new Event('journal-changed')); });
   await waitFor(() => expect(screen.queryByText('A synthetic timeline step.')).not.toBeInTheDocument());
@@ -82,7 +82,7 @@ it('does not resurrect a removed timeline excerpt from an earlier delayed reply'
   const user = userEvent.setup();
   const plan = await api.saveCbtActionPlan({ ...newActionPlan('2026-11-21', 'activation', 'Europe/Paris'), step: 'A synthetic excerpt that becomes private.' });
   render(<App api={api} initialView="path" />);
-  await user.click(await screen.findByRole('checkbox', { name: 'CBT worksheets and action plans' }));
+  await user.click(await screen.findByRole('checkbox', { name: 'CBT and ACT exercises and action plans' }));
   await screen.findByText('A synthetic excerpt that becomes private.');
   const read = api.cbtEvidence;
   const before = await read('2026-10-24', '2026-11-22');

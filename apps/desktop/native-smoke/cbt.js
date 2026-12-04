@@ -18,8 +18,8 @@
   }
   (async () => {
     try {
-      (await waitFor(() => button('CBT Exercises'), 'CBT navigation')).click();
-      await waitFor(() => text(document.querySelector('h1')) === 'CBT Exercises', 'CBT heading');
+      (await waitFor(() => button('CBT & ACT Exercises'), 'CBT navigation')).click();
+      await waitFor(() => text(document.querySelector('h1')) === 'CBT & ACT Exercises', 'CBT heading');
       await waitFor(() => !text(document.body).includes('Opening your exercises…'), 'loaded exercises');
       const recovery = !!button('Resume thought record');
       (await waitFor(() => button(recovery ? 'Resume thought record' : 'New thought record'), 'thought record')).click();

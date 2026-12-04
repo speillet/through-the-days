@@ -78,7 +78,7 @@ it.each(['weekly', 'path'] as const)('keeps %s journal sources and focus while C
   render(<App api={reads.api} initialView={view} />);
   await opened(reads);
   if (view === 'path') {
-    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'CBT worksheets and action plans' }));
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'CBT and ACT exercises and action plans' }));
     await reads.answer();
   }
   const source = screen.getByRole('button', { name: 'Read Morning in Book View' });

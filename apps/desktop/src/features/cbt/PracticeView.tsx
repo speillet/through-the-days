@@ -4,6 +4,7 @@ import type { CbtExercise, CbtPractice, CbtPracticeAttempt } from '../../api/pra
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { TextArea, TextField } from '../../components/TextField';
+import { guidedTemplate } from '../../domain/guided';
 import { EXERCISES } from '../../domain/practice';
 import { outcomeLabel } from '../../domain/cbt';
 import { useToday } from '../../state/clock';
@@ -237,19 +238,19 @@ export function PracticeView({
       ) : (
         <ul className="cbt-records">
           {attempts.map((attempt) => {
-            const record = attempt.session ?? attempt.plan!;
+            const record = attempt.session ?? attempt.plan ?? attempt.guided!;
             return (
               <li key={record.id}>
                 <div>
                   <h4>
-                    {attempt.session ? 'Thought record' : attempt.plan!.step || 'Small action plan'}
+                    {attempt.session ? 'Thought record' : attempt.guided ? guidedTemplate(attempt.guided.templateId)?.title ?? 'ACT reflection' : attempt.plan!.step || 'Small action plan'}
                   </h4>
                   <p className="reading-meta">
-                    {record.date} ·{' '}
-                    {attempt.session
-                      ? attempt.session.status === 'completed'
+                    {attempt.guided ? 'ACT reflection · ' : ''}{record.date} ·{' '}
+                    {(attempt.session || attempt.guided)
+                      ? (attempt.session ?? attempt.guided)!.status === 'completed'
                         ? 'Completed'
-                        : attempt.session.status === 'paused'
+                        : (attempt.session ?? attempt.guided)!.status === 'paused'
                           ? 'Paused'
                           : 'In progress'
                       : outcomeLabel(attempt.plan!.outcome)}

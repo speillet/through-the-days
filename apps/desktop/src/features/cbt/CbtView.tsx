@@ -1,4 +1,9 @@
 import type { CbtPractice, CbtPracticeAttempt, CbtPracticeCreated } from '../../api/practice-types';
+import type { GuidedExercise, GuidedTemplate, GuidedTrash } from '../../api/guided-types';
+import type { CbtApproach } from '../../api/practice-types';
+import { ActCatalogue } from './ActCatalogue';
+import { GuidedRecord } from './GuidedRecord';
+import { newGuidedExercise, guidedTemplate, guidedExcerpt } from '../../domain/guided';
 import { PracticeView } from './PracticeView';
 import { PracticeCollection } from './PracticeCollection';
 import { PracticeContext } from './PracticeContext';
@@ -20,9 +25,9 @@ import { recordedTime } from './RecordTools';
 import { CbtSupport } from './Support';
 import './cbt.css';
 
-type Selection = { kind: 'session'; record: CbtSession } | { kind: 'plan'; record: CbtActionPlan };
-export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, sourceEntryId, initialDate }: {
-  initialPracticeId?: string;
+type Selection = { kind: 'session'; record: CbtSession } | { kind: 'plan'; record: CbtActionPlan } | { kind: 'guided'; record: GuidedExercise };
+export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, initialGuidedId, sourceEntryId, initialDate }: {
+  initialPracticeId?: string; initialGuidedId?: string;
   initialSessionId?: string; initialPlanId?: string; sourceEntryId?: string; initialDate?: string;
 }) {
   const api = useApi();
@@ -30,9 +35,10 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
   const { preferences } = usePreferences();
   const { navigate } = useNavigation();
   const [sessions, setSessions] = useState<CbtSession[]>([]);
+  const [guided, setGuided] = useState<GuidedExercise[]>([]);
   const [plans, setPlans] = useState<CbtActionPlan[]>([]);
-  const [trash, setTrash] = useState<{ sessions: CbtTrashItem[]; plans: CbtPlanTrashItem[] }>({ sessions: [], plans: [] });
-  const [section, setSection] = useState<'sessions' | 'plans' | 'trash' | 'paths' | 'analyse'>('sessions');
+  const [trash, setTrash] = useState<{ sessions: CbtTrashItem[]; plans: CbtPlanTrashItem[]; guided: GuidedTrash[] }>({ sessions: [], plans: [], guided: [] });
+  const [section, setSection] = useState<'sessions' | 'plans' | 'trash' | 'paths' | 'analyse' | 'guided'>('sessions');
   const [selected, setSelected] = useState<Selection | null>(null);
   const [practice, setPractice] = useState<CbtPractice | null>(null);
   const [returnPracticeId, setReturnPracticeId] = useState<string | null>(null);
@@ -44,9 +50,9 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
   const load = useCallback(async () => {
     const request = ++serial.current;
     try {
-      const [records, actions, deleted, deletedPlans] = await Promise.all([api.cbtSessions(), api.cbtActionPlans(), api.cbtTrash(), api.cbtPlanTrash()]);
+      const [records, actions, deleted, deletedPlans, reflections, deletedGuided] = await Promise.all([api.cbtSessions(), api.cbtActionPlans(), api.cbtTrash(), api.cbtPlanTrash(), api.guidedExercises(), api.guidedTrash()]);
       if (request !== serial.current) return;
-      setSessions(records); setPlans(actions); setTrash({ sessions: deleted, plans: deletedPlans }); setError(null);
+      setSessions(records); setPlans(actions); setGuided(reflections); setTrash({ sessions: deleted, plans: deletedPlans, guided: deletedGuided }); setError(null);
     } catch (caught) { if (request === serial.current) setError(toCommandError(caught).message); }
     finally { if (request === serial.current) setLoading(false); }
   }, [api]);
@@ -59,6 +65,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
     const open = async () => {
       try {
         if (initialPracticeId) { setSection('paths'); setPractice(await api.cbtPractice(initialPracticeId)); }
+        else if (initialGuidedId) { setSection('guided'); setSelected({ kind: 'guided', record: await api.guidedExercise(initialGuidedId) }); }
         else if (initialSessionId) setSelected({ kind: 'session', record: await api.cbtSession(initialSessionId) });
         else if (initialPlanId) {
           const record = await api.cbtActionPlan(initialPlanId);
@@ -69,7 +76,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
       } catch (caught) { setError(toCommandError(caught).message); }
     };
     void open();
-  }, [api, initialPracticeId, initialSessionId, initialPlanId, sourceEntryId, initialDate, today]);
+  }, [api, initialPracticeId, initialSessionId, initialPlanId, initialGuidedId, sourceEntryId, initialDate, today]);
   async function changeContent(work: () => void) {
     await flushAll();
     if (!hasPending()) work();
@@ -90,6 +97,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
     setReturnPracticeId(pathId); setPractice(null);
     if (attempt.session) setSelected({ kind: 'session', record: attempt.session });
     else if (attempt.plan) setSelected({ kind: 'plan', record: attempt.plan });
+    else if (attempt.guided) setSelected({ kind: 'guided', record: attempt.guided });
   }
   function created(result: CbtPracticeCreated) { setSection('paths'); openAttempt(result.practice.id, result.attempt); }
 
@@ -99,7 +107,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
     const record = await api.saveCbtActionPlan(plan);
     setSection('plans'); setSelected({ kind: 'plan', record });
   }
-  async function returnToJournal(record: CbtSession | CbtActionPlan) {
+  async function returnToJournal(record: CbtSession | CbtActionPlan | GuidedExercise) {
     const entries = record.sourceEntryId ? await api.listEntries() : [];
     const entry = entries.find((entry) => entry.id === record.sourceEntryId);
     navigate('today', { date: entry?.date ?? record.date, slot: entry?.slot });
@@ -107,25 +115,35 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
   async function trashRecord(selection: Selection) {
     await perform(async () => {
       if (selection.kind === 'session') await api.trashCbtSession(selection.record.id, selection.record.revision);
+      else if (selection.kind === 'guided') await api.trashGuidedExercise(selection.record.id, selection.record.revision);
       else await api.trashCbtActionPlan(selection.record.id, selection.record.revision);
     });
   }
+  async function startGuided(template: GuidedTemplate, date: string) {
+    await perform(async () => { const record = await api.saveGuidedExercise(newGuidedExercise(template, date, sourceEntryId)); setSelected({ kind: 'guided', record }); });
+  }
+  function manual(approach: CbtApproach = 'cbt') {
+    if (approach === 'cbt') void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }));
+    else void changeContent(() => setSection('guided'));
+  }
   return <div className="view cbt-view">
-    <header className="view-header"><div><h1 className="view-title">CBT Exercises</h1>
-      <p className="view-subtitle">A little space to reflect, try a small step, and return to it later.</p></div>
+    <header className="view-header"><div><h1 className="view-title">CBT &amp; ACT Exercises</h1>
+      <p className="view-subtitle">CBT and ACT reflection, a person-chosen small step, and space to return to it later.</p></div>
       {!selected && !practice ? <div className="settings-actions"><Button variant="primary" disabled={busy} onClick={() => void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }))}>New thought record</Button>
         <Button disabled={busy} onClick={() => void perform(() => smallAction())}>New small action</Button>
-        <Button onClick={() => void changeContent(() => setSection('analyse'))}>Analyse journal for CBT</Button></div> : null}
+        <Button onClick={() => void changeContent(() => setSection('guided'))}>New ACT reflection</Button>
+        <Button onClick={() => void changeContent(() => setSection('analyse'))}>Analyse journal for CBT or ACT</Button></div> : null}
     </header>
     {error ? <Notice tone="error" actions={<Button onClick={() => void load()}>Try again</Button>}>{error}</Notice> : null}
     {selected && returnPracticeId ? <PracticeContext id={returnPracticeId} onBack={() => { void flushAll().then(() => { if (!hasPending()) close(); }); }} /> : null}
     {practice ? <PracticeView key={practice.id} initial={practice} onClose={() => { setPractice(null); setReturnPracticeId(null); setSection('paths'); }} onOpen={attempt => openAttempt(practice.id, attempt)} /> : selected?.kind === 'session' ? <ThoughtRecord key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} onPlan={smallAction} /> :
-      selected?.kind === 'plan' ? <ActionPlan key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} /> : <>
+      selected?.kind === 'guided' ? <GuidedRecord key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} onPlan={(record) => { setSection('plans'); setSelected({ kind: 'plan', record }); }} /> : selected?.kind === 'plan' ? <ActionPlan key={selected.record.id} initial={selected.record} onClose={close} onJournal={returnToJournal} /> : <>
         <div role="group" aria-label="Exercise collections" className="cbt-collections">
-          {(['sessions', 'plans', 'paths', 'trash'] as const).map((tab) => <Button key={tab} aria-pressed={section === tab} onClick={() => void changeContent(() => setSection(tab))}>{tab === 'sessions' ? 'Thought records' : tab === 'plans' ? 'Small actions' : tab === 'paths' ? 'Practice paths' : 'Exercise trash'}</Button>)}
+          {(['sessions', 'guided', 'plans', 'paths', 'trash'] as const).map((tab) => <Button key={tab} aria-pressed={section === tab} onClick={() => void changeContent(() => setSection(tab))}>{tab === 'sessions' ? 'Thought records' : tab === 'guided' ? 'ACT reflections' : tab === 'plans' ? 'Small actions' : tab === 'paths' ? 'Practice paths' : 'Exercise trash'}</Button>)}
         </div>
         <p className="reading-meta">Optional reflection, at your pace. Skip and Pause are always available. Your journal prose stays separate.</p>
-        {section === 'paths' ? <PracticeCollection date={initialDate ?? today} onOpen={(path) => void changeContent(() => setPractice(path))} onCreated={created} /> : section === 'analyse' ? <JournalAnalysis date={initialDate ?? today} entryId={sourceEntryId} onCreated={created} onManual={() => void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }))} /> : loading ? <p role="status">Opening your exercises…</p> : section === 'sessions' ? <>
+        {section === 'paths' ? <PracticeCollection date={initialDate ?? today} onOpen={(path) => void changeContent(() => setPractice(path))} onCreated={created} /> : section === 'analyse' ? <JournalAnalysis date={initialDate ?? today} entryId={sourceEntryId} onCreated={created} onManual={manual} /> : loading ? <p role="status">Opening your exercises…</p> : section === 'guided' ? <><ActCatalogue date={initialDate ?? today} busy={busy} onStart={startGuided} />
+          <h2>Saved ACT reflections</h2>{!guided.length ? <p>No saved ACT reflections yet. Preview a template to begin.</p> : <ul className="cbt-records">{guided.map((record) => <li key={record.id}><div><h3>{guidedTemplate(record.templateId)?.title ?? 'Unsupported ACT reflection'}</h3><p className="reading-meta">{record.date} · {record.status === 'completed' ? 'Completed' : record.status === 'paused' ? 'Paused' : 'In progress'}</p>{guidedExcerpt(record) ? <p className="cbt-source-excerpt">{guidedExcerpt(record)}</p> : null}</div><div className="settings-actions"><Button onClick={() => setSelected({ kind: 'guided', record })}>{record.status === 'completed' ? 'Open ACT reflection' : 'Resume ACT reflection'}</Button><Button variant="quiet" disabled={busy} onClick={() => void trashRecord({ kind: 'guided', record })}>Move ACT reflection to Trash</Button></div></li>)}</ul>}</> : section === 'sessions' ? <>
           {!sessions.length ? <div className="cbt-empty"><h2>Start with one situation</h2><p>Seven optional questions, saved as you go. You can pause and return another day.</p></div> :
             <ul className="cbt-records">{sessions.map((record) => <li key={record.id}>
               <div><h2>{record.answers[0].text.trim() || 'Thought record'}</h2><p className="reading-meta">{record.date} · {record.status === 'completed' ? 'Completed' : record.status === 'paused' ? 'Paused' : 'In progress'} · step {record.step + 1} of 7</p></div>
@@ -141,14 +159,15 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
                 <Button variant="quiet" disabled={busy} onClick={() => void trashRecord({ kind: 'plan', record })}>Move plan to Trash</Button></div>
             </li>)}</ul>}
         </> : <>
-          <h2>Exercise trash</h2><p>Worksheets and plans can be restored for 30 days. Their source journal entries stay unchanged.</p>
-          {!trash.sessions.length && !trash.plans.length ? <p>No exercises in Trash.</p> : null}
+          <h2>Exercise trash</h2><p>Thought records, ACT reflections and plans can be restored for 30 days. Their source journal entries stay unchanged.</p>
+          {!trash.sessions.length && !trash.plans.length && !trash.guided.length ? <p>No exercises in Trash.</p> : null}
           <ul className="cbt-records">{[
             ...trash.sessions.map((item) => ({ kind: 'session' as const, record: item.session, expiresAt: item.expiresAt })),
             ...trash.plans.map((item) => ({ kind: 'plan' as const, record: item.plan, expiresAt: item.expiresAt })),
-          ].map((item) => <li key={`${item.kind}-${item.record.id}`}><div><h3>{item.kind === 'session' ? 'Thought record' : 'Small action plan'} · {item.record.date}</h3>
+            ...trash.guided.map((item) => ({ kind: 'guided' as const, record: item.exercise, expiresAt: item.expiresAt })),
+          ].map((item) => <li key={`${item.kind}-${item.record.id}`}><div><h3>{item.kind === 'session' ? 'Thought record' : item.kind === 'guided' ? guidedTemplate(item.record.templateId)?.title ?? 'ACT reflection' : 'Small action plan'} · {item.record.date}</h3>
             <p className="reading-meta">Restorable until {recordedTime(item.expiresAt, preferences.timeZone)}</p></div><div className="settings-actions">
-              <Button disabled={busy} onClick={() => void perform(async () => { if (item.kind === 'session') await api.restoreCbtSession(item.record.id); else await api.restoreCbtActionPlan(item.record.id); })}>Restore exercise</Button>
+              <Button disabled={busy} onClick={() => void perform(async () => { if (item.kind === 'session') await api.restoreCbtSession(item.record.id); else if (item.kind === 'guided') await api.restoreGuidedExercise(item.record.id); else await api.restoreCbtActionPlan(item.record.id); })}>Restore exercise</Button>
               <Button variant="quiet" onClick={() => setDeletion(item)}>Delete exercise permanently</Button>
             </div></li>)}</ul>
         </>}
@@ -158,6 +177,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, so
       onCancel={() => setDeletion(null)} onConfirm={async () => {
         if (!deletion) return;
         if (deletion.kind === 'session') await api.deleteCbtSessionPermanently(deletion.record.id);
+        else if (deletion.kind === 'guided') await api.deleteGuidedExercise(deletion.record.id);
         else await api.deleteCbtActionPlanPermanently(deletion.record.id);
         setDeletion(null); await load();
       }}>Its answers and correction history will leave the live journal. Independent encrypted backups may keep earlier copies. The source journal entry is unchanged.</ConfirmDialog>

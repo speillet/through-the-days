@@ -1,4 +1,5 @@
 import type { CbtActionPlan, CbtSession } from './cbt-types';
+import type { GuidedExercise } from './guided-types';
 import type { Slot } from './types';
 
 export type CbtSourceField =
@@ -20,14 +21,17 @@ export interface CbtSourceManifest {
   days: number;
   bytes: number;
 }
-export type CbtExercise = 'thoughtRecord' | 'smallAction' | 'problemSolving';
+export type CbtExercise = 'thoughtRecord' | 'smallAction' | 'problemSolving'
+  | 'actDefusion' | 'actPresentMoment' | 'actAcceptance' | 'actValuesAction';
+export type CbtApproach = 'cbt' | 'act' | 'both';
 export type CbtHypothesisKind =
   | 'broadConclusion'
   | 'prediction'
   | 'othersView'
   | 'demandingStandard'
   | 'avoidance'
-  | 'rumination';
+  | 'rumination'
+  | 'actExperience';
 export interface CbtQuote {
   source: string;
   quote: string;
@@ -54,6 +58,8 @@ export interface CbtRetainedSource {
   slot: Slot;
 }
 export interface CbtRetainedAnalysis {
+  /** Older retained analyses are CBT. */
+  approach?: CbtApproach;
   model: string;
   promptVersion: string;
   schemaVersion: string;
@@ -79,6 +85,8 @@ export interface CbtPractice {
 export interface CbtPracticeAttempt {
   session: CbtSession | null;
   plan: CbtActionPlan | null;
+  /** Absent in older preview snapshots; current native responses return null when unused. */
+  guided?: GuidedExercise | null;
 }
 export interface CbtPracticeCreated {
   practice: CbtPractice;
@@ -97,11 +105,13 @@ export interface CbtAnalysisOutput {
   hypotheses: CbtHypothesis[];
 }
 export interface CbtAnalysisPreview {
+  approach?: CbtApproach;
   id: string;
   model: string;
   manifest: CbtSourceManifest;
 }
 export interface CbtAnalysisResult extends CbtAnalysisOutput {
+  approach?: CbtApproach;
   id: string;
   model: string;
   promptVersion: string;
@@ -116,6 +126,7 @@ export interface CbtAnalysisAcceptance {
   operationId: string;
 }
 export interface CbtAnalysisStatus {
+  approach?: CbtApproach;
   enabled: boolean;
   ready: boolean;
   model: string | null;
@@ -148,10 +159,11 @@ export interface CbtPracticeApi {
   cbtPracticeTrash(): Promise<CbtPracticeTrash[]>;
   restoreCbtPractice(id: string): Promise<CbtPractice>;
   deleteCbtPracticePermanently(id: string): Promise<void>;
-  cbtAnalysisStatus(): Promise<CbtAnalysisStatus>;
+  cbtAnalysisStatus(approach?: CbtApproach): Promise<CbtAnalysisStatus>;
   prepareCbtJournalAnalysis(
     model: string,
     selections: CbtSourceSelection[],
+    approach?: CbtApproach,
   ): Promise<CbtAnalysisPreview>;
   sendCbtJournalAnalysis(id: string): Promise<CbtAnalysisResult>;
   acceptCbtJournalAnalysis(request: CbtAnalysisAcceptance): Promise<CbtPracticeCreated>;

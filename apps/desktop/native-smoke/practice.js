@@ -11,7 +11,7 @@
   }
   (async () => {
     try {
-      await waitFor(() => button('CBT Exercises'), 'ready app');
+      await waitFor(() => button('CBT & ACT Exercises'), 'ready app');
       const paths = await invoke('cbt_practices');
       let path = paths.find(p => p.target === 'A fictional native practice target.');
       const recovery = !!path;
@@ -28,7 +28,7 @@
       }
       const attempts = await invoke('cbt_practice_attempts', { id: path.id });
       if (attempts.length !== 2 || attempts[0].plan.outcome !== 'notYet' || attempts[1].plan.outcome !== null) throw new Error('Attempt outcomes or identities changed');
-      button('CBT Exercises').click();
+      button('CBT & ACT Exercises').click();
       (await waitFor(() => button('Practice paths'), 'practice tab')).click();
       (await waitFor(() => button('Open practice path'), 'saved path')).click();
       await waitFor(() => [...document.querySelectorAll('textarea')].some(el => el.value === path.notes), 'persisted path notes');

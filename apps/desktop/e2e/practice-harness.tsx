@@ -7,14 +7,16 @@ import { restoreCachedAppearance } from '../src/state/appearance';
 import '../src/styles/index.css';
 
 document.documentElement.dataset.journalFixtureCalls = '0';
+document.documentElement.dataset.journalFixtureApproach = '';
 restoreCachedAppearance();
 const api = createMemoryApi({
   journalAnalysis: {
     model: 'synthetic-journal-model',
-    respond: async (manifest) => {
+    respond: async (manifest, approach = 'cbt') => {
       document.documentElement.dataset.journalFixtureCalls = String(
         Number(document.documentElement.dataset.journalFixtureCalls) + 1,
       );
+      document.documentElement.dataset.journalFixtureApproach = approach;
       const evidence = manifest.sources
         .filter((source) => source.field === 'writing')
         .map((source) => ({
@@ -26,19 +28,20 @@ const api = createMemoryApi({
         stance: 'explore',
         hypotheses: [
           {
-            kind: 'avoidance',
+            kind: approach === 'cbt' ? 'avoidance' : 'actExperience',
             recurring: false,
             evidence,
             qualifying: [],
             cycle: {
               situation: null,
-              thought: null,
+              thought: approach === 'cbt' ? null : evidence[0],
               feeling: null,
               response: evidence[0],
               shortTerm: null,
               longerTerm: null,
             },
-            exercises: ['smallAction', 'thoughtRecord'],
+            exercises: approach === 'act' ? ['actDefusion', 'actValuesAction']
+              : approach === 'both' ? ['thoughtRecord', 'actValuesAction'] : ['smallAction', 'thoughtRecord'],
           },
         ],
       };

@@ -3258,7 +3258,7 @@ fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(6)
+        Some(7)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
@@ -3323,10 +3323,162 @@ fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
     assert_eq!(app.lock().list_trash().unwrap(), trash);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(6)
+        Some(7)
     );
     drop(app);
     let reopened = fixture.launch();
     assert_eq!(reopened.lock().list_entries().unwrap(), active);
     assert_eq!(reopened.lock().list_trash().unwrap(), trash);
+}
+
+#[test]
+fn schema_six_waits_for_a_verified_backup_before_guided_act_writes() {
+    let fixture = Fixture::with_keychain(FakeKeychain::holding(PASSPHRASE));
+    fs::create_dir_all(&fixture.paths().data_dir).unwrap();
+    execute(
+        &fixture.paths().journal,
+        include_str!("../../../../../crates/journal-core/tests/common/schema-v6.sql"),
+    );
+    let before = fixture.journal_bytes();
+    let app = fixture.launch();
+    assert_eq!(app.startup_status().state, StartupState::NeedsMigration);
+    assert_eq!(app.startup_status().from_version, Some(6));
+    assert!(app.lock().journal().is_err());
+    assert_eq!(fixture.journal_bytes(), before);
+    drop(app);
+    fixture.store_plan(&BackupPlan {
+        folder: Some(fixture.folder()),
+        remember: true,
+        ..BackupPlan::default()
+    });
+    let app = fixture.launch();
+    assert_eq!(app.startup_status().state, StartupState::Ready);
+    assert_eq!(
+        journal_core::schema_version(&fixture.paths().journal).unwrap(),
+        Some(7)
+    );
+    let mut draft =
+        journal_core::GuidedExercise::new("2026-12-03", "act.defusion.v1", None).unwrap();
+    // Deliberate multilingual synthetic fixture.
+    draft.answers.insert(
+        "thought".into(),
+        "Fixture: une pensée, sans conclusion automatique 日本語".into(),
+    );
+    let saved = app
+        .lock()
+        .journal()
+        .unwrap()
+        .save_guided_exercise(draft, noon().timestamp())
+        .unwrap();
+    assert_eq!(app.lock().journal().unwrap().list().unwrap().len(), 2);
+    assert_eq!(
+        app.lock().journal().unwrap().trash_items().unwrap().len(),
+        2
+    );
+    drop(app);
+    let reopened = fixture.launch();
+    assert_eq!(
+        reopened
+            .lock()
+            .journal()
+            .unwrap()
+            .guided_exercise(&saved.id)
+            .unwrap(),
+        saved
+    );
+}
+
+#[test]
+fn guided_only_and_trash_only_data_get_native_safety_backup_and_recover_after_restart() {
+    for trashed in [false, true] {
+        let fixture = Fixture::new();
+        let app = ready_with_backups(&fixture);
+        app.backup_now(noon).unwrap();
+        let empty = app.list_backups().unwrap().remove(0);
+        let mut exercise =
+            journal_core::GuidedExercise::new("2026-12-03", "act.values-action.v1", None).unwrap();
+        // Deliberate multilingual synthetic fixture.
+        exercise.answers.insert(
+            "value".into(),
+            "Fixture: être présent pour les autres 日本語".into(),
+        );
+        let first = app
+            .lock()
+            .journal()
+            .unwrap()
+            .save_guided_exercise(exercise, noon().timestamp())
+            .unwrap();
+        let mut edited = first.clone();
+        edited
+            .answers
+            .insert("action".into(), "A fictional finite next step.".into());
+        let edited = app
+            .lock()
+            .journal()
+            .unwrap()
+            .save_guided_exercise(edited, noon().timestamp() + 1)
+            .unwrap();
+        if trashed {
+            app.lock()
+                .journal()
+                .unwrap()
+                .trash_guided_exercise(&edited.id, edited.revision, noon().timestamp() + 2)
+                .unwrap();
+        }
+        assert!(app.lock().journal().unwrap().holds_cbt_records().unwrap());
+        let outcome = app
+            .lock()
+            .restore_backup(
+                RestoreSource::Registered { name: empty.name },
+                PASSPHRASE,
+                false,
+                noon() + Duration::minutes(1),
+            )
+            .unwrap();
+        assert!(outcome.safety_backup);
+        assert!(
+            app.lock()
+                .journal()
+                .unwrap()
+                .guided_exercises()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            app.lock()
+                .journal()
+                .unwrap()
+                .guided_trash()
+                .unwrap()
+                .is_empty()
+        );
+        let safety = app
+            .list_backups()
+            .unwrap()
+            .into_iter()
+            .find(|backup| backup.created_at == noon().timestamp() + 60)
+            .unwrap();
+        app.lock()
+            .restore_backup(
+                RestoreSource::Registered { name: safety.name },
+                PASSPHRASE,
+                false,
+                noon() + Duration::minutes(2),
+            )
+            .unwrap();
+        drop(app);
+        let reopened = fixture.launch();
+        let core = reopened.lock();
+        let journal = core.journal().unwrap();
+        let restored = if trashed {
+            journal.guided_trash().unwrap()[0].exercise.clone()
+        } else {
+            journal.guided_exercise(&edited.id).unwrap()
+        };
+        assert_eq!(restored, edited);
+        assert_eq!(
+            journal.guided_exercise_history(&edited.id).unwrap(),
+            vec![first, edited]
+        );
+    }
 }

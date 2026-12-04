@@ -765,6 +765,105 @@ pub fn cancel_exit(app: AppHandle) {
 
 /// The renderer and the shell are built separately, so a renamed command or argument would only
 /// fail inside the running app. These checks read both sources and compare them.
+
+#[tauri::command]
+pub async fn guided_exercises(
+    app: AppHandle,
+) -> Result<Vec<journal_core::GuidedExercise>, CommandError> {
+    with_journal(app, "guided_exercises", |journal| {
+        journal.guided_exercises()
+    })
+    .await
+}
+#[tauri::command]
+pub async fn guided_exercise(
+    app: AppHandle,
+    id: String,
+) -> Result<journal_core::GuidedExercise, CommandError> {
+    with_journal(app, "guided_exercise", move |journal| {
+        journal.guided_exercise(&id)
+    })
+    .await
+}
+#[tauri::command]
+pub async fn save_guided_exercise(
+    app: AppHandle,
+    exercise: journal_core::GuidedExercise,
+) -> Result<journal_core::GuidedExercise, CommandError> {
+    with_journal(app, "save_guided_exercise", move |journal| {
+        journal.save_guided_exercise(exercise, Utc::now().timestamp())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn guided_exercise_history(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<journal_core::GuidedExercise>, CommandError> {
+    with_journal(app, "guided_exercise_history", move |journal| {
+        journal.guided_exercise_history(&id)
+    })
+    .await
+}
+#[tauri::command]
+pub async fn trash_guided_exercise(
+    app: AppHandle,
+    id: String,
+    revision: u32,
+) -> Result<(), CommandError> {
+    with_journal(app, "trash_guided_exercise", move |journal| {
+        journal.trash_guided_exercise(&id, revision, Utc::now().timestamp())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn guided_trash(
+    app: AppHandle,
+) -> Result<Vec<journal_core::GuidedTrashItem>, CommandError> {
+    with_journal(app, "guided_trash", |journal| journal.guided_trash()).await
+}
+#[tauri::command]
+pub async fn restore_guided_exercise(
+    app: AppHandle,
+    id: String,
+) -> Result<journal_core::GuidedExercise, CommandError> {
+    with_journal(app, "restore_guided_exercise", move |journal| {
+        journal.restore_guided_exercise(&id, Utc::now().timestamp())
+    })
+    .await
+}
+#[tauri::command]
+pub async fn delete_guided_exercise(app: AppHandle, id: String) -> Result<(), CommandError> {
+    with_journal(app, "delete_guided_exercise", move |journal| {
+        journal.permanently_delete_guided_exercise(&id)
+    })
+    .await
+}
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GuidedActionRequest {
+    pub guided_id: String,
+    pub revision: u32,
+    pub operation_id: String,
+    pub step: String,
+}
+#[tauri::command]
+pub async fn create_action_from_guided(
+    app: AppHandle,
+    request: GuidedActionRequest,
+) -> Result<journal_core::CbtActionPlan, CommandError> {
+    with_journal(app, "create_action_from_guided", move |journal| {
+        journal.create_action_from_guided(
+            &request.guided_id,
+            request.revision,
+            &request.operation_id,
+            &request.step,
+            Utc::now().timestamp(),
+        )
+    })
+    .await
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {

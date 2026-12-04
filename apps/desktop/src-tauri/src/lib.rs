@@ -56,6 +56,15 @@ pub fn run() {
             practice_commands::restore_cbt_practice,
             practice_commands::delete_cbt_practice_permanently,
             commands::cbt_evidence,
+            commands::guided_exercises,
+            commands::guided_exercise,
+            commands::save_guided_exercise,
+            commands::guided_exercise_history,
+            commands::trash_guided_exercise,
+            commands::guided_trash,
+            commands::restore_guided_exercise,
+            commands::delete_guided_exercise,
+            commands::create_action_from_guided,
             commands::cbt_sessions,
             commands::cbt_session,
             commands::save_cbt_session,
@@ -138,6 +147,36 @@ pub fn run() {
     }
 }
 
+fn launch_secret_store(item: keychain::Item, _fixture: bool) -> Box<dyn keychain::SecretStore> {
+    #[cfg(debug_assertions)]
+    if _fixture {
+        return smoke::memory_secret_store();
+    }
+    keychain::platform_store(item)
+}
+
+fn launch_openai(data_dir: &std::path::Path, _fixture: bool) -> ai::OpenAi {
+    #[cfg(debug_assertions)]
+    if _fixture {
+        return smoke::fixture_openai(data_dir);
+    }
+    ai::Ai::openai_for_platform(
+        data_dir,
+        launch_secret_store(keychain::OPENAI_KEY, _fixture),
+    )
+}
+
+fn launch_claude(data_dir: &std::path::Path, _fixture: bool) -> ai::Ai {
+    #[cfg(debug_assertions)]
+    if _fixture {
+        return smoke::fixture_claude(data_dir);
+    }
+    ai::Ai::for_platform(
+        data_dir,
+        launch_secret_store(keychain::CLAUDE_KEY, _fixture),
+    )
+}
+
 /// Manages the application state and launches the journal on a background thread.
 ///
 /// The launch thread takes the state's lock before `setup` returns and opens the journal, so
@@ -156,17 +195,15 @@ fn setup(app: &mut App) -> Result<(), Box<dyn Error>> {
         diagnostics::record("resolve data folder", "storage");
         return Err("The application data folder could not be determined.".into());
     };
-    app.manage(ai::Ai::for_platform(
-        &data_dir,
-        keychain::platform_store(keychain::CLAUDE_KEY),
-    ));
-    app.manage(ai::Ai::openai_for_platform(
-        &data_dir,
-        keychain::platform_store(keychain::OPENAI_KEY),
-    ));
+    #[cfg(debug_assertions)]
+    let fixture = smoke::fixture_enabled(&data_dir)?;
+    #[cfg(not(debug_assertions))]
+    let fixture = false;
+    app.manage(launch_claude(&data_dir, fixture));
+    app.manage(launch_openai(&data_dir, fixture));
     app.manage(state::AppState::new(
         paths::DataPaths::new(data_dir),
-        keychain::platform_store(keychain::BACKUP_PASSPHRASE),
+        launch_secret_store(keychain::BACKUP_PASSPHRASE, fixture),
     ));
     let handle = app.handle().clone();
     let (locked, wait_until_locked) = mpsc::channel();

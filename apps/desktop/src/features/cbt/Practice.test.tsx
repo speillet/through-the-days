@@ -120,7 +120,7 @@ it('analyses only selected fields after fresh consent and creates a path only af
     }),
   );
   render(<App api={api} initialView="cbt" />);
-  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT' }));
+  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT or ACT' }));
   await user.click(
     await screen.findByRole('checkbox', {
       name: '2026-11-22 · Morning · Writing',
@@ -207,7 +207,7 @@ it('drops a cancelled late analysis and keeps all source writing unchanged', asy
       }),
   );
   render(<App api={api} initialView="cbt" />);
-  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT' }));
+  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT or ACT' }));
   await user.click(
     await screen.findByRole('checkbox', {
       name: '2026-11-22 · Evening · Writing',
@@ -287,7 +287,7 @@ it.each(['model', 'range'])(
     }));
     const send = vi.spyOn(api, 'sendCbtJournalAnalysis');
     render(<App api={api} initialView="cbt" />);
-    await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT' }));
+    await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT or ACT' }));
     await user.click(
       await screen.findByRole('checkbox', { name: '2026-11-22 · Morning · Difficulty' }),
     );

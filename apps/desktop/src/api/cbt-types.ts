@@ -21,6 +21,8 @@ export interface CbtActionPlan {
   reviewAt: number | null; reminderEnabled: boolean; reminderConsumedAt: number | null;
   outcome: CbtOutcome | null; observation: string; lesson: string; outcomeAt: number | null;
   createdAt: number; updatedAt: number; includeInInsights: boolean;
+  /** Typed ACT origin; legacy sessionId keeps its original meaning. */
+  guidedExerciseId?: string | null;
 }
 export interface CbtTrashItem { session: CbtSession; deletedAt: number; expiresAt: number }
 export interface CbtPlanTrashItem { plan: CbtActionPlan; deletedAt: number; expiresAt: number }
@@ -36,8 +38,14 @@ export interface CbtPlanSource {
   createdAt: number; updatedAt: number; outcomeAt: number | null; reviewTimeZone: string;
   sourceEntryId: string | null; sourceEntryRevision: number | null;
   sessionId: string | null; sessionRevision: number | null;
+  guidedExerciseId?: string | null; guidedExerciseRevision?: number | null;
 }
-export interface CbtEvidence { started: number; completed: number; worksheets: CbtWorksheetSource[]; plans: CbtPlanSource[] }
+export interface GuidedSource {
+  id: string; date: string; revision: number; templateId: string; title: string; excerpt: string; status: CbtStatus;
+  createdAt: number; updatedAt: number; completedAt: number | null;
+  sourceEntryId: string | null; sourceEntryRevision: number | null;
+}
+export interface CbtEvidence { started: number; completed: number; worksheets: CbtWorksheetSource[]; plans: CbtPlanSource[]; guided?: GuidedSource[] }
 
 export interface CbtApi {
   cbtEvidence(from: string, to: string): Promise<CbtEvidence>;

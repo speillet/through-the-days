@@ -283,7 +283,7 @@ export function EntryWorkspace({
                 if (!(await flush())) return;
                 const saved = latest().entry;
                 navigate('cbt', { date, sourceEntryId: saved && saved.revision > 0 ? saved.id : undefined });
-              })()}>Explore with CBT</Button> : null}
+              })()}>Explore with CBT or ACT</Button> : null}
               <Button
                 variant="quiet"
                 size="small"

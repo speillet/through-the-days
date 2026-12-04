@@ -49,6 +49,35 @@ launch "native CBT weekly review and timeline" cbt-reviews.js
 launch "native flexible practice" practice.js
 launch "relaunch and recover flexible practice" practice.js
 
+# ACT uses another disposable journal, deterministic provider replies and in-memory
+# secret stores. The registered backup folder is outside that journal's data folder.
+act_data="$data/act-journal"
+act_backups="$data/act-backups"
+mkdir -p "$act_data" "$act_backups"
+python3 - "$act_data" "$act_backups" <<'PY'
+import json
+from pathlib import Path
+import sys
+Path(sys.argv[1], "backup-plan.json").write_text(json.dumps({"folder": sys.argv[2], "remember": False}))
+PY
+
+launch_act() {
+  local label="$1" script="$2"
+  local output status
+  set +e
+  output="$(TTD_DATA_DIR="$act_data" TTD_SMOKE_SCRIPT="$here/$script" TTD_SMOKE_ACT_FIXTURE=1 "$app" 2>&1)"
+  status=$?
+  set -e
+  echo "== $label (exit $status)"
+  printf '%s\n' "$output" | grep '^TTD_SMOKE_REPORT ' || printf '%s\n' "$output" | tail -n 20
+  if [ "$status" -ne 0 ]; then failures=$((failures + 1)); fi
+}
+
+launch_act "native journal-led ACT with deterministic analysis" act-analysis.js
+launch_act "relaunch and continue ACT without a provider" act-recover.js
+launch_act "native manual ACT and encrypted recovery" act.js
+launch_act "relaunch after encrypted ACT recovery" act-recover.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi
