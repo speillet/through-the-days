@@ -14,6 +14,37 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Read-only terminal journal on December 4, 2026
+
+Tasks 2.1–2.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. `apps/terminal` builds `diary`, which:
+- refuses without an interactive terminal, then opens the journal only after the checks in design.md's launch order:
+  - a missing folder or journal, or an unfinished restore, is refused before ownership is claimed, so nothing is created;
+  - the ownership lock is claimed next;
+  - older, newer and damaged journals are refused through journal-core's read-only inspection;
+- shows today's journal date in the preference time zone, Morning and Evening, the title, the writing and a check-in summary, all read-only;
+- moves between days within 0001–9999, follows today across midnight, scrolls and lists its keys.
+
+Journal text appears only on the alternate screen. Control characters are drawn as inert placeholders, `NO_COLOR` is honoured, and below 80×24 only a request for a larger window is drawn. A panic restores the terminal and reports only its source location. The command line accepts only `--help` and `--version`. The desktop's ownership refusal now names Through the Days and diary. `make terminal`, `make terminal-dev` and `make install-terminal` were added (the last is release only and was not run), along with a macOS CI job for the terminal crate.
+
+Verification:
+- **Rust suites (local):**
+  - journal-core: 151 tests;
+  - journal-host: 21;
+  - desktop: 184 passed with 4 live-only ignored, including the new two-program refusal message test;
+  - terminal: 33 tests. These are 24 unit tests (sanitising, document rendering and wrapping, navigation, midnight, dates, scrolling, keys, `NO_COLOR`, views at 80×24 and 120×40, Gentle view, the small window, the alternate-screen sequences), 6 launch tests on temporary folders and 3 tests that run the binary.
+- **Formatting and lint:** `cargo fmt --all --check` and strict Clippy pass for all four crates.
+- **Refusals:**
+  - Missing folders and journals, and unfinished restores, create no file.
+  - A held folder stays byte-identical.
+  - Older (version 5), newer (a future version 99) and damaged journals keep their database byte-identical. As with the desktop's read-only inspection, SQLite adds an empty `-wal` and its `-shm` index when it reads a write-ahead-log journal.
+  - Unreadable preferences fall back to the defaults and stay as stored.
+- **Pseudo-terminal smoke run** (`script`, a 100×30 window, a synthetic development journal), with the keys `l`, `h` and `q`:
+  - the date header, slots, heading, writing with an emoji, mood and keys were drawn;
+  - the next day showed its neutral empty-slot note;
+  - quitting left the alternate screen;
+  - "diary closed your journal." was the only line printed after it, and no journal text appeared outside the alternate screen.
+- **Not yet run:** a physical Terminal.app and iTerm2 pass, as listed in task 8.1.
+
 ## Journal-led ACT software on December 4, 2026
 
 D-030 and the exact content approval D-031 are implemented: selected saved journal inputs can be explored with CBT, ACT or an explicitly chosen Both approach; four original ACT reflections also work fully offline. Separate versioned guided answers preserve authored language, optional steps, acknowledged revisions, correction history and 30-day trash. Flexible paths add distinct dated attempts; a separately confirmed action uses the existing plan authority. No value, answer, goal, win or outcome is inferred. [ACT delivery](act-practices.md) records entry routes, contracts and verification.

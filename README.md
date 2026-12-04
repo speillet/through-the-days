@@ -73,6 +73,18 @@ open -n "target/release/bundle/macos/Through the Days.app"
 
 Before pushing interface changes, run `make check` (or `npm run verify:ui`): it checks TypeScript and runs the interface/browser suites with the CI settings and a fresh test server. Install the two test browsers once with `npx playwright install webkit chromium`. `npm ci` installs the managed pre-push check when no custom hook is configured; it verifies the clean commit being pushed rather than unsaved local edits. See [CI checks and failure diagnosis](docs/ci-reliability.md) for scope, existing hooks and reports.
 
+### Terminal journal (development preview)
+
+`diary`, the [planned terminal journal](openspec/changes/add-terminal-journal/proposal.md), currently reads entries only. To try it on the development journal, quit the desktop app, then run:
+
+```sh
+make terminal-dev
+```
+
+It needs a terminal window of at least 80 × 24. ←/→ change the day, `t` returns to today, Tab switches between Morning and Evening, `?` lists the keys and `q` quits.
+
+A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthedays.app.dev` folder, never your journal. It refuses while Through the Days has that journal open, and it never creates, upgrades or restores a journal. `make install-terminal` installs a release `diary` in `~/.local/bin`, which opens your real journal; it is not needed for trying it out.
+
 `npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` remain available separately; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
 
 ## Learn more

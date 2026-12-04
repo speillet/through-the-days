@@ -105,18 +105,33 @@ This trade-off is recorded in [ADR 0007](../../../docs/adr/0007-add-a-terminal-f
 - The session declares the journal before the ownership handle, so the journal closes first.
 - `main` returns normally instead of calling `process::exit`.
 
-**Launch order** (refusals come before the terminal switches to raw mode):
-1. Resolve the folder. If it is missing, refuse.
-2. Claim ownership. If it would block, refuse.
+**Launch order** (every refusal comes before the terminal switches to raw mode):
+1. Without an interactive terminal, refuse before looking at the journal.
+2. Resolve the folder. If it is missing, refuse.
 3. If the restore marker exists, refuse.
-4. If no journal file exists, refuse; `diary` never creates one.
-5. `Journal::open`. Refuse when an upgrade is needed, the journal is newer or it is damaged.
-6. Purge expired trash, as the desktop does.
-7. Unreadable preferences: use the defaults and never write them (D-016).
-8. Unreadable backup plan: no backups this session, and the plan is never written.
-9. Without an interactive terminal, refuse.
+4. If no journal file exists, or it is empty, refuse; `diary` never creates one.
+5. Claim ownership. If it would block, refuse.
+6. Check the restore marker again, since the previous owner may have started a restore.
+7. If the file holds no journal (`schema_version` is `None`), refuse.
+8. `Journal::open`. Refuse when an upgrade is needed, the journal is newer or it is damaged; journal-core detects these read-only.
+9. Unreadable preferences: use the defaults and never write them (D-016).
+10. Unreadable backup plan (with the backup slice): no backups this session, and the plan is never written.
+
+Steps 2 to 4 only look at the data folder, so refusing a missing journal or an unfinished restore creates nothing, not even the lock file. Everything that reads the journal comes after the claim. The terminal does not purge expired trash: the desktop does at its launch, and the read-only slice writes nothing.
 
 Alternative considered: run the desktop's settle-and-clean step in the terminal. Rejected for this scope. It turns a read-mostly front end into a recovery tool; the desktop remains the recovery path.
+
+**Delivered in the second slice (tasks 2.1–2.3):**
+- **Structure:** a library (`through_the_days_terminal`) with the `diary` binary. Launch, the state machine and the views are tested without a terminal.
+- **Libraries:** ratatui 0.30 with only its crossterm backend and layout cache; signal-hook for SIGTERM, SIGHUP and SIGINT.
+- **Reading view:**
+  - the date with Today, and the Morning and Evening slots, marked when saved;
+  - the title, and the writing wrapped with hanging indentation for lists and quotations;
+  - the check-in summary: scores unless Gentle view or the scores preference hides them, the chosen emotion and the person's own word;
+  - Draft or Complete, unless Gentle view is on;
+  - a neutral note for an empty slot, the small-window request below 80×24, and the keys list.
+- **Unexpected failures:** a panic restores the terminal and reports only its source location.
+- **SQLite read companions:** reading a write-ahead-log journal adds an empty `-wal` file and its `-shm` index, through the same read-only inspection the desktop uses. The journal database stays byte-identical, and the tests assert this.
 
 **Autosave:**
 - Saves start after about 700 ms of quiet, or on slot, date or view changes, and on quit.

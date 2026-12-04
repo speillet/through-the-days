@@ -573,7 +573,7 @@ impl Core {
                     diagnostics::record("lock data folder", Error::Storage.code());
                     self.startup = if error.kind() == io::ErrorKind::WouldBlock {
                         self.status(StartupState::Failed, None, Some(
-                            "This journal is already open in another copy of Through the Days. Close that copy, then try again.".into()
+                            "This journal is already open in Through the Days or diary. Quit the other program, then try again.".into()
                         ))
                     } else {
                         open_failed(&self.paths)
