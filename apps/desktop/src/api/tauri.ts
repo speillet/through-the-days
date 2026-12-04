@@ -7,7 +7,8 @@ import type { GuidedExercise, GuidedTrash } from './guided-types';
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { isCommandError, toCommandError, type JournalApi } from './client';
+import type { JournalApi } from './contracts';
+import { isCommandError, toCommandError } from './errors';
 import type {
   AiStatus,
   CorrectionsResult,

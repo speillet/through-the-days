@@ -5,6 +5,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 afterEach(() => {
+  if (typeof document === 'undefined') return;
   cleanup();
   try {
     window.localStorage.clear();
@@ -42,11 +43,13 @@ if (typeof Range !== 'undefined') {
   if (!Range.prototype.getBoundingClientRect) Range.prototype.getBoundingClientRect = emptyRect;
 }
 
-if (!Element.prototype.getClientRects) Element.prototype.getClientRects = emptyRectList;
-if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function scrollIntoView() {};
-if (!document.elementFromPoint) document.elementFromPoint = () => null;
+if (typeof Element !== 'undefined') {
+  if (!Element.prototype.getClientRects) Element.prototype.getClientRects = emptyRectList;
+  if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = function scrollIntoView() {};
+}
+if (typeof document !== 'undefined' && !document.elementFromPoint) document.elementFromPoint = () => null;
 
-if (typeof window.ResizeObserver === 'undefined') {
+if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'undefined') {
   class ResizeObserverStub {
     observe() {}
     unobserve() {}
@@ -55,7 +58,7 @@ if (typeof window.ResizeObserver === 'undefined') {
   window.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 }
 
-if (typeof window.matchMedia !== 'function') {
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string): MediaQueryList =>
     ({
       matches: false,

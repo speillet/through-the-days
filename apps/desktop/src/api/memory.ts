@@ -24,7 +24,8 @@ import { DEFAULT_PREFERENCES, isTextScale, SCORE_METRICS, THEME_OPTIONS, TIMELIN
 import { BACKUPS_KEPT, PASSPHRASE_MIN_LENGTH } from '../domain/backup';
 import { DEPTH_OPTIONS } from '../domain/copy';
 import { JOURNAL_MARK_TYPES, JOURNAL_NODE_TYPES, MAX_DOCUMENT_DEPTH } from '../domain/document';
-import { UNKNOWN_ERROR_MESSAGE, type JournalApi } from './client';
+import type { JournalApi } from './contracts';
+import { UNKNOWN_ERROR_MESSAGE } from './errors';
 import {filterPreviewEntries, fnv1a, previewReport, previewWeek, previewFingerprint, localSummary} from './reading-preview';
 import type {
   BackupState,

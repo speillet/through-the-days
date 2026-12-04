@@ -2,7 +2,7 @@
 
 ## 1. Framework-free transport contracts
 
-- [ ] 1.1 Separate journal contracts and command errors from React context, redirect native/memory adapter imports and preserve client compatibility exports. Verify TypeScript, existing API tests and a regression guard that fails on the original adapter-to-context dependency; document the dependency direction.
+- [x] 1.1 Separate journal contracts and command errors from React context, redirect native/memory adapter imports and preserve client compatibility exports. Verify TypeScript, existing API tests and a regression guard that fails on the original adapter-to-context dependency; document the dependency direction.
 
 ## 2. Journal-analysis ownership
 
