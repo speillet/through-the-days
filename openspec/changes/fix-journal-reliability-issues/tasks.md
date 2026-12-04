@@ -12,7 +12,7 @@
 ## 3. Reliable native recovery
 
 - [x] 3.1 Fix #148 with remembered-passphrase owner-retry, protected previous-schema migration and delayed credential replacement/forget/save regressions; reconcile the protected-retry contract.
-- [ ] 3.2 Fix #150 with each missing required v5/v7 table tested through public opening/migration, unchanged database bytes and no invalid backup publication; reconcile structural validation.
+- [x] 3.2 Fix #150 with each missing required v5/v7 table tested through public opening/migration, unchanged database bytes and no invalid backup publication; reconcile structural validation.
 
 ## 4. Accurate privacy and bounded correction lifecycles
 

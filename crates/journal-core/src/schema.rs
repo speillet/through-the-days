@@ -223,6 +223,14 @@ fn classify(connection: &Connection) -> Result<Stored, Error> {
             && (version < 4
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('cbt_sessions','cbt_session_history','cbt_action_plans','cbt_plan_history')",
-                )? == 4),
+                )? == 4)
+            && (version < 5
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('cbt_practice_paths','cbt_practice_history','cbt_practice_operations','cbt_practice_links')",
+                )? == 4)
+            && (version < 7
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('cbt_practice_creation_ids','guided_exercise_ids','guided_exercises','guided_exercise_history','guided_plan_operations')",
+                )? == 5),
     })
 }
