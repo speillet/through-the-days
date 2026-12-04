@@ -55,7 +55,7 @@ it('suspends hidden score filters in Gentle view and restores them without chang
   expect(await api.listEntries()).toEqual(saved);
 });
 
-const EXERCISES = 'No CBT records dated in this week are included in insights.';
+const EXERCISES = 'No CBT or ACT records dated in this week are included in insights.';
 
 it('says scores are hidden in Settings, not by Gentle view, and keeps qualitative CBT source information', async () => {
   const api = createMemoryApi({

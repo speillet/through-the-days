@@ -16,12 +16,12 @@
   (async()=>{
     try {
       await open('Weekly Review');
-      await waitFor(()=>text(document.querySelector('[aria-label="CBT reflection"]')).includes('1 worksheet started, 0 completed'),'distinct worksheet counts');
-      await waitFor(()=>text(document.querySelector('[aria-label="CBT reflection"]')).includes(STEP),'native CBT source');
+      await waitFor(()=>text(document.querySelector('[aria-label="CBT and ACT reflection"]')).includes('1 exercise started, 0 completed'),'distinct worksheet counts');
+      await waitFor(()=>text(document.querySelector('[aria-label="CBT and ACT reflection"]')).includes(STEP),'native CBT source');
       button('Recalculate local summary').click();
       await waitFor(()=>text(document.querySelector('[aria-label="Optional local summary"]')).includes('Not yet: 1'),'explicit unknown outcome in summary');
       await open('The Path So Far');
-      const layer=await waitFor(()=>[...document.querySelectorAll('input[type="checkbox"]')].find((element)=>[...(element.labels??[])].some((label)=>text(label)==='CBT worksheets and action plans')),'CBT layer');
+      const layer=await waitFor(()=>[...document.querySelectorAll('input[type="checkbox"]')].find((element)=>[...(element.labels??[])].some((label)=>text(label)==='CBT and ACT exercises and action plans')),'CBT layer');
       if(layer.checked)throw new Error('The CBT layer must initially be off');
       layer.click(); await waitFor(()=>text(document.body).includes(STEP),'projected action plan');
       (await waitFor(()=>button('Open action plan'),'action source link')).click();
@@ -30,14 +30,14 @@
       included.click(); await sleep(100); button('Save and return to exercises').click();
       await waitFor(()=>button('Review small action'),'saved exclusion');
       await open('Weekly Review');
-      await waitFor(()=>document.querySelector('[aria-label="CBT reflection"]')&&!text(document.querySelector('[aria-label="CBT reflection"]')).includes(STEP),'removed weekly projection');
+      await waitFor(()=>document.querySelector('[aria-label="CBT and ACT reflection"]')&&!text(document.querySelector('[aria-label="CBT and ACT reflection"]')).includes(STEP),'removed weekly projection');
       await waitFor(()=>text(document.body).includes('Sources changed.'),'invalidated generated summary');
       const notes=[...document.querySelectorAll('textarea')].find((element)=>[...(element.labels??[])].some((label)=>text(label).startsWith('Your notes')));
       await waitFor(()=>notes?.value===NOTES,'preserved authored notes');
       await open('The Path So Far');
       await waitFor(()=>document.querySelector('.path-chronology'),'refreshed timeline');
       if(text(document.querySelector('.path-chronology')).includes(STEP))throw new Error('Excluded action remained in timeline');
-      const retained=[...document.querySelectorAll('input[type="checkbox"]')].find((element)=>[...(element.labels??[])].some((label)=>text(label)==='CBT worksheets and action plans'));
+      const retained=[...document.querySelectorAll('input[type="checkbox"]')].find((element)=>[...(element.labels??[])].some((label)=>text(label)==='CBT and ACT exercises and action plans'));
       if(!retained?.checked)throw new Error('The layer choice did not survive source navigation');
       clearTimeout(watchdog);
       Object.assign(state,{done:true,ok:true,weekly:true,timeline:true,sourceNavigation:true,sourceExclusion:true,notesPreserved:true});

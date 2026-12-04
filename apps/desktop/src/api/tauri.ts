@@ -1,6 +1,7 @@
 import type { CbtPractice, CbtPracticeAttempt, CbtPracticeCreated, CbtPracticeTrash, CbtJournalSource, CbtSourceManifest, CbtAnalysisStatus, CbtAnalysisPreview, CbtAnalysisResult } from './practice-types';
 import type { CbtResult, CbtEvidence } from "./cbt-types";
 import type { CbtSession, CbtTrashItem, CbtActionPlan, CbtPlanTrashItem } from './cbt-types';
+import type { GuidedExercise, GuidedTrash } from './guided-types';
 // Native implementation of JournalApi. Argument objects use the camelCase names
 // Tauri maps onto the Rust command parameters; the renderer never sends paths.
 
@@ -52,6 +53,15 @@ async function call<T>(command: string, args?: Record<string, unknown>, fallback
 
 export function createTauriApi(): JournalApi {
   return {
+    guidedExercises: () => call<GuidedExercise[]>('guided_exercises'),
+    guidedExercise: (id) => call<GuidedExercise>('guided_exercise', { id }),
+    saveGuidedExercise: (exercise) => call<GuidedExercise>('save_guided_exercise', { exercise }),
+    guidedExerciseHistory: (id) => call<GuidedExercise[]>('guided_exercise_history', { id }),
+    trashGuidedExercise: async (id, revision) => { await call<null>('trash_guided_exercise', { id, revision }); },
+    guidedTrash: () => call<GuidedTrash[]>('guided_trash'),
+    restoreGuidedExercise: (id) => call<GuidedExercise>('restore_guided_exercise', { id }),
+    deleteGuidedExercise: async (id) => { await call<null>('delete_guided_exercise', { id }); },
+    createActionFromGuided: (request) => call<CbtActionPlan>('create_action_from_guided', { request }),
     createCbtPractice: (request) => call<CbtPracticeCreated>('create_cbt_practice', { request }),
     cbtJournalSources: (from,to) => call<CbtJournalSource[]>('cbt_journal_sources', { from,to }),
     cbtSourceManifest: (selections) => call<CbtSourceManifest>('cbt_source_manifest', { selections }),
@@ -66,8 +76,8 @@ export function createTauriApi(): JournalApi {
     cbtPracticeTrash: () => call<CbtPracticeTrash[]>('cbt_practice_trash'),
     restoreCbtPractice: (id) => call<CbtPractice>('restore_cbt_practice', { id }),
     deleteCbtPracticePermanently: async (id) => { await call<null>('delete_cbt_practice_permanently', { id }); },
-    cbtAnalysisStatus: () => call<CbtAnalysisStatus>('cbt_analysis_status'),
-    prepareCbtJournalAnalysis: (model,selections) => call<CbtAnalysisPreview>('prepare_cbt_journal_analysis', { model,selections }),
+    cbtAnalysisStatus: (approach = 'cbt') => call<CbtAnalysisStatus>('cbt_analysis_status', { approach }),
+    prepareCbtJournalAnalysis: (model,selections,approach = 'cbt') => call<CbtAnalysisPreview>('prepare_cbt_journal_analysis', { model,selections,approach }),
     sendCbtJournalAnalysis: (id) => call<CbtAnalysisResult>('send_cbt_journal_analysis', { id }),
     acceptCbtJournalAnalysis: (request) => call<CbtPracticeCreated>('accept_cbt_journal_analysis', { request }),
     cancelCbtJournalAnalysis: async () => { await call<null>('cancel_cbt_journal_analysis'); },

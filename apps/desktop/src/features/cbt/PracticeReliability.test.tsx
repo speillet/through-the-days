@@ -61,7 +61,7 @@ async function analysisFixture() {
   };
   const send = vi.spyOn(api, 'sendCbtJournalAnalysis').mockResolvedValue(result);
   render(<App api={api} initialView="cbt" />);
-  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT' }));
+  await user.click(await screen.findByRole('button', { name: 'Analyse journal for CBT or ACT' }));
   const checkbox = await screen.findByRole('checkbox', {
     name: '2026-11-22 · Morning · Writing',
   });
@@ -358,7 +358,7 @@ it('keeps the entry preselected by Explore with CBT when focus returns', async (
   };
   await api.saveEntry(entry);
   render(<App api={api} />);
-  await user.click(await screen.findByRole('button', { name: 'Explore with CBT' }));
+  await user.click(await screen.findByRole('button', { name: 'Explore with CBT or ACT' }));
   expect(
     await screen.findByRole('checkbox', { name: '2026-11-22 · Morning · Writing' }),
   ).toBeChecked();

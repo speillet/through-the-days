@@ -11,13 +11,13 @@
   }
   (async () => {
     try {
-      await waitFor(() => button('CBT Exercises'));
+      await waitFor(() => button('CBT & ACT Exercises'));
       if ((await invoke('cbt_analysis_status')).ready) throw new Error('Test provider was not removed');
       const path = (await invoke('cbt_practices')).find(p => p.target === 'My independently chosen fictional reflection target.');
       if (!path || path.notes !== 'My fictional review note survives offline.' || path.analysis !== null) throw new Error('Authored continuity changed');
       const attempts = await invoke('cbt_practice_attempts', { id: path.id });
       if (attempts.length!==2 || !attempts.some(a => a.session?.answers[0].text === 'An independently entered fictional native situation.') || !attempts.some(a => a.plan?.outcome==='notYet')) throw new Error('Separate attempts did not recover');
-      button('CBT Exercises').click();
+      button('CBT & ACT Exercises').click();
       (await waitFor(() => button('Practice paths'))).click();
       (await waitFor(() => button('Open practice path'))).click();
       await waitFor(() => [...document.querySelectorAll('textarea')].some(el => el.value === path.notes));

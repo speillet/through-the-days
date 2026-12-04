@@ -1,4 +1,7 @@
 import { createPracticePreview, purgePractice, type JournalAnalysisFixture, type PracticeSnapshot } from './practice-preview';
+import { createGuidedPreview, saveGuidedPreview, purgeGuided, type GuidedSnapshot } from './guided-preview';
+import { ACT_TEMPLATES, guidedTemplate, guidedExcerpt } from '../domain/guided';
+import type { GuidedApi } from './guided-types';
 import type { CbtPracticeApi } from './practice-types';
 // Synthetic preview of the public CBT authority. It never calls a provider.
 import type { CbtActionPlan, CbtApi, CbtSession, CbtEvidence } from './cbt-types';
@@ -6,7 +9,7 @@ import type { CommandError, Entry } from './types';
 import { isIsoDate, isValidTimeZone } from '../domain/dates';
 
 interface Stored<T> { record: T; trashedAt: number | null }
-export interface CbtSnapshot extends PracticeSnapshot {
+export interface CbtSnapshot extends PracticeSnapshot, GuidedSnapshot {
   preferences?: { timeZone: string };
   cbtSessions?: Stored<CbtSession>[];
   cbtPlans?: Stored<CbtActionPlan>[];
@@ -66,6 +69,7 @@ export function reviewInstant(local: string, zone: string): number | null {
 
 export function purgeCbt(data: CbtSnapshot, now: number): boolean {
   let changed = purgePractice(data, now);
+  changed = purgeGuided(data, now) || changed;
   for (const [rows, histories] of [[data.cbtSessions, data.cbtSessionHistory], [data.cbtPlans, data.cbtPlanHistory]] as const) {
     if (!rows) continue;
     for (let i = rows.length - 1; i >= 0; i--) {
@@ -87,6 +91,7 @@ export function previewCbtEvidence(data: CbtSnapshot, entries: readonly Entry[],
   const allowed = (id: string | null) => id === null || sources.has(id);
   const sessions = (data.cbtSessions ?? []).filter((row) => row.trashedAt === null).map((row) => row.record);
   const eligible = new Map(sessions.filter((record) => record.includeInInsights && allowed(record.sourceEntryId)).map((record) => [record.id, record]));
+  const eligibleGuided = new Map((data.guidedExercises ?? []).filter((row) => row.trashedAt === null && row.record.includeInInsights && allowed(row.record.sourceEntryId)).map((row) => [row.record.id, row.record]));
   const inRange = (date: string) => date >= from && date <= to;
   const excerpt = (text: string) => Array.from(text).slice(0, 280).join('');
   const order = (a: { date: string; id: string }, b: { date: string; id: string }) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
@@ -95,19 +100,25 @@ export function previewCbtEvidence(data: CbtSnapshot, entries: readonly Entry[],
     createdAt: record.createdAt, updatedAt: record.updatedAt, completedAt: record.completedAt,
     sourceEntryId: record.sourceEntryId, sourceEntryRevision: record.sourceEntryId ? sources.get(record.sourceEntryId)!.revision : null,
   })).sort(order);
+  const guided = [...eligibleGuided.values()].filter((record) => inRange(record.date)).map((record) => ({
+    id: record.id, date: record.date, revision: record.revision, templateId: record.templateId, title: guidedTemplate(record.templateId)?.title ?? 'Unsupported ACT reflection',
+    excerpt: guidedExcerpt(record), status: record.status, createdAt: record.createdAt, updatedAt: record.updatedAt, completedAt: record.completedAt,
+    sourceEntryId: record.sourceEntryId, sourceEntryRevision: record.sourceEntryId ? sources.get(record.sourceEntryId)!.revision : null,
+  })).sort(order);
   const plans = (data.cbtPlans ?? []).filter((row) => row.trashedAt === null).map((row) => row.record).filter((record) =>
-    record.includeInInsights && inRange(record.date) && allowed(record.sourceEntryId) && (record.sessionId === null || eligible.has(record.sessionId))
+    record.includeInInsights && inRange(record.date) && allowed(record.sourceEntryId) && (record.sessionId === null || eligible.has(record.sessionId)) && (!record.guidedExerciseId || eligibleGuided.has(record.guidedExerciseId))
   ).map((record) => ({
     id: record.id, date: record.date, revision: record.revision, kind: record.kind, step: excerpt(record.step), prediction: excerpt(record.prediction),
     outcome: record.outcome, observation: excerpt(record.observation), lesson: excerpt(record.lesson), createdAt: record.createdAt, updatedAt: record.updatedAt,
     outcomeAt: record.outcomeAt, reviewTimeZone: record.reviewTimeZone, sourceEntryId: record.sourceEntryId,
     sourceEntryRevision: record.sourceEntryId ? sources.get(record.sourceEntryId)!.revision : null,
     sessionId: record.sessionId, sessionRevision: record.sessionId ? eligible.get(record.sessionId)!.revision : null,
+    guidedExerciseId: record.guidedExerciseId ?? null, guidedExerciseRevision: record.guidedExerciseId ? eligibleGuided.get(record.guidedExerciseId)!.revision : null,
   })).sort(order);
-  return { started: worksheets.length, completed: worksheets.filter((record) => record.status === 'completed').length, worksheets, plans };
+  return { started: worksheets.length + guided.length, completed: worksheets.filter((record) => record.status === 'completed').length + guided.filter((record) => record.status === 'completed').length, worksheets, plans, guided };
 }
 
-export function createCbtPreview(access: Access, now: () => number, entries: () => Entry[], fixture?: JournalAnalysisFixture): CbtApi & CbtPracticeApi {
+export function createCbtPreview(access: Access, now: () => number, entries: () => Entry[], fixture?: JournalAnalysisFixture): CbtApi & CbtPracticeApi & GuidedApi {
   const entry = (id: string) => entries().find((entry) => entry.id === id);
   const sessions = (data: CbtSnapshot) => data.cbtSessions ??= [];
   const plans = (data: CbtSnapshot) => data.cbtPlans ??= [];
@@ -159,6 +170,9 @@ export function createCbtPreview(access: Access, now: () => number, entries: () 
     if (row?.trashedAt != null) fail('notFound');
     const previous = row?.record;
     if ((previous?.revision ?? 0) !== input.revision) fail('conflict');
+    if (input.guidedExerciseId && input.sessionId) fail('cbt');
+    if (previous && (input.guidedExerciseId ?? null) !== (previous.guidedExerciseId ?? null)) fail('cbt');
+    if (!previous && input.guidedExerciseId && !data.guidedExercises?.some((row) => row.record.id === input.guidedExerciseId && row.trashedAt === null)) fail('notFound');
     const source = previous ? previous.sourceEntryId : (input.sessionId ? active(sessions(data), input.sessionId).sourceEntryId : input.sourceEntryId);
     if (!previous && source && !entry(source)) fail('notFound');
     const record = clone({ ...input, date: previous?.date ?? input.date, sessionId: previous ? previous.sessionId : input.sessionId,
@@ -182,7 +196,8 @@ export function createCbtPreview(access: Access, now: () => number, entries: () 
     return clone(record);
   }
   return {
-    ...createPracticePreview(access, now, entries, { session: saveSession, plan: savePlan, instant: reviewInstant }, fixture),
+    ...createGuidedPreview(access, now, entries, ACT_TEMPLATES, savePlan),
+    ...createPracticePreview(access, now, entries, { session: saveSession, plan: savePlan, guided: (data, input) => saveGuidedPreview(data, input, now(), entries(), ACT_TEMPLATES), instant: reviewInstant }, fixture),
     async cbtEvidence(from, to) { return access((data) => previewCbtEvidence(data, entries(), from, to)); },
     async cbtSessions() { return access((data) => list(sessions(data))); },
     async cbtSession(id) { return access((data) => clone(active(sessions(data), id))); },

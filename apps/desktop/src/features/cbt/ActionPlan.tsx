@@ -6,7 +6,7 @@ import { TextArea, TextField } from '../../components/TextField';
 import { Toggle } from '../../components/Toggle';
 import { TAB_STOP } from '../../components/keyboard';
 import { CBT_OUTCOMES, outcomeLabel } from '../../domain/cbt';
-import { useLeaveGuard } from '../../state/navigation';
+import { useLeaveGuard, useNavigation } from '../../state/navigation';
 import { usePreferences } from '../../state/preferences';
 import { CbtSupport } from './Support';
 import { useCbtDraft } from './drafts';
@@ -15,6 +15,7 @@ import { RecordHistory, SaveStatus, recordedTime } from './RecordTools';
 export function ActionPlan({ initial, onClose, onJournal }: { initial: CbtActionPlan; onClose(): void; onJournal(plan: CbtActionPlan): Promise<void> }) {
   const api = useApi();
   const { preferences } = usePreferences();
+  const { navigate } = useNavigation();
   const { value, draft } = useCbtDraft('plan', initial, (plan) => api.saveCbtActionPlan(plan));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export function ActionPlan({ initial, onClose, onJournal }: { initial: CbtAction
     <div className="cbt-record-header"><div><h2>A small action, then a chance to learn</h2>
       <p className="reading-meta">{value.date} · {outcomeLabel(value.outcome)}</p></div>
       <Button variant="quiet" onClick={() => void close()}>Back to exercises</Button></div>
+    {value.guidedExerciseId ? <aside className="cbt-practice-context"><p>This finite action came from an ACT reflection. Its outcome is separate from the reflection and any personally chosen value.</p><Button variant="quiet" disabled={busy} onClick={() => { void draft.flush().then((saved) => { if (saved) navigate('cbt', { guidedId: value.guidedExerciseId! }); }); }}>Open originating ACT reflection</Button></aside> : null}
     <div className="cbt-plan-grid">
       <fieldset className="cbt-fieldset"><legend>The small step</legend>
         <label className="reading-field">Kind of plan<select tabIndex={TAB_STOP} value={value.kind}

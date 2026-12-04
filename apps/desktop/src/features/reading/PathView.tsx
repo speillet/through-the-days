@@ -64,7 +64,7 @@ export function PathView() {
   const report = useReadingQuery(useCallback(() => api.readingReport(JSON.parse(key)), [api, key]));
   const cbt = useReadingQuery(useCallback(() => layers.cbt
     ? api.cbtEvidence(from, to)
-    : Promise.resolve({ started: 0, completed: 0, worksheets: [], plans: [] }), [api, from, to, layers.cbt]));
+    : Promise.resolve({ started: 0, completed: 0, worksheets: [], plans: [], guided: [] }), [api, from, to, layers.cbt]));
   const milestones = useReadingQuery(useCallback(() => api.listMilestones(), [api]));
   const [editing, setEditing] = useState<Milestone | null>(null);
   const [deleting, setDeleting] = useState<Milestone | null>(null);
@@ -77,6 +77,7 @@ export function PathView() {
   const recordsOn = byDate(records);
   const momentsOn = byDate(moments);
   const worksheetsOn = byDate(cbt.refreshing ? [] : cbt.data?.worksheets ?? []);
+  const guidedOn = byDate(cbt.refreshing ? [] : cbt.data?.guided ?? []);
   const plansOn = byDate(cbt.refreshing ? [] : cbt.data?.plans ?? []);
   /** Whether a date has something in the selected layers. */
   const shown = (date: string) => {
@@ -85,7 +86,7 @@ export function PathView() {
       (layers.scores && sources) ||
       (layers.wins && sources?.some((entry) => entry.wins.some((win) => win.includeInInsights))) ||
       (layers.milestones && momentsOn.has(date)) ||
-      (layers.cbt && (worksheetsOn.has(date) || plansOn.has(date))),
+      (layers.cbt && (worksheetsOn.has(date) || plansOn.has(date) || guidedOn.has(date))),
     );
   };
   function chooseRange(next: number) {
@@ -250,14 +251,14 @@ export function PathView() {
           Private milestones
         </label>
         <label><input type="checkbox" tabIndex={TAB_STOP} checked={layers.cbt}
-          onChange={(event) => setLayers({ ...layers, cbt: event.target.checked })} />CBT worksheets and action plans</label>
+          onChange={(event) => setLayers({ ...layers, cbt: event.target.checked })} />CBT and ACT exercises and action plans</label>
       </fieldset>
       <p className="reading-meta">
         {formatLongDate(from)} to {formatLongDate(to)}. Tags, goals and imported conversations
         will appear only when those features are available.
       </p>
-      {layers.cbt ? <p className="reading-meta">CBT uses chosen worksheet and plan dates, current saved outcomes and insight inclusion. Journal filters apply to journal layers; CBT and private milestones use the date range.</p> : null}
-      {layers.cbt && cbt.refreshing ? <p role="status">Refreshing CBT sources…</p> : null}
+      {layers.cbt ? <p className="reading-meta">CBT and ACT use chosen exercise and plan dates, current saved outcomes and insight inclusion. Journal filters apply to journal layers; exercise records and private milestones use the date range.</p> : null}
+      {layers.cbt && cbt.refreshing ? <p role="status">Refreshing exercise sources…</p> : null}
       {entries.error || report.error || milestones.error || cbt.error ? (
         <Notice tone="error">{entries.error || report.error || milestones.error || cbt.error}</Notice>
       ) : entries.loading || report.loading || milestones.loading || cbt.loading ? (
@@ -312,7 +313,7 @@ export function PathView() {
                     </ul>
                   </section>
                 ) : null}
-                {layers.cbt ? <CbtSources worksheets={worksheetsOn.get(day.date) ?? []} plans={plansOn.get(day.date) ?? []} /> : null}
+                {layers.cbt ? <CbtSources worksheets={worksheetsOn.get(day.date) ?? []} plans={plansOn.get(day.date) ?? []} guided={guidedOn.get(day.date) ?? []} /> : null}
                 {dated.map((milestone) => (
                   <section className="path-milestone" key={milestone.id} aria-label="Private milestone">
                     <h3>{milestone.title}</h3>

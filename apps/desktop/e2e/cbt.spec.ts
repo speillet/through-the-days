@@ -2,7 +2,7 @@ import { expect, expectNoSeriousViolations, openView, seedJournal, test } from '
 
 test('offline thought record resumes after reload, completes with optional answers and restores from trash', async ({ page }) => {
   await seedJournal(page, { folderChosen: true });
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'New thought record' }).click();
   // Multilingual fixture: fictional answer must remain exactly as authored.
   const answer = 'Une situation fictive. 日本語';
@@ -13,7 +13,7 @@ test('offline thought record resumes after reload, completes with optional answe
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Resume thought record' })).toBeVisible();
   await page.reload();
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'Resume thought record' }).click();
   await expect(page.getByRole('textbox', { name: 'Your answer' })).toHaveValue('A fictional feeling.');
   await page.getByRole('button', { name: 'Previous', exact: true }).click();
@@ -32,14 +32,14 @@ test('offline thought record resumes after reload, completes with optional answe
 
 test('small actions keep a prediction and a later explicit neutral outcome', async ({ page }) => {
   await seedJournal(page, { folderChosen: true, preferences: { gentle: true } });
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'New small action' }).click();
   await page.getByLabel('What small step would you like to try?').fill('Write a fictional outline.');
   await page.getByLabel('What do you predict might happen?').fill('Starting might feel difficult.');
   await page.getByRole('button', { name: 'Save and return to exercises' }).click();
   await expect(page.getByText(/Not reviewed/)).toBeVisible();
   await page.reload();
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'Small actions', exact: true }).click();
   await page.getByRole('button', { name: 'Review small action' }).click();
   await expect(page.getByLabel('What do you predict might happen?')).toHaveValue('Starting might feel difficult.');
@@ -59,7 +59,7 @@ test('weekly CBT sources and the optional timeline stay separate from journal ac
     wins: [{ id: crypto.randomUUID(), text: 'A synthetic approved win.', origin: 'manual', includeInInsights: true }],
   });
   await seedJournal(page, { active: [saved], folderChosen: true });
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'New thought record' }).click();
   await page.getByRole('textbox', { name: 'Your answer' }).fill('A synthetic situation for weekly reflection.');
   await page.getByRole('button', { name: 'Afterwards', exact: true }).click();
@@ -69,8 +69,8 @@ test('weekly CBT sources and the optional timeline stay separate from journal ac
   await page.getByRole('combobox', { name: 'What happened?', exact: true }).selectOption('notYet');
   await page.getByRole('button', { name: 'Save and return to exercises' }).click();
   await openView(page, 'Weekly Review');
-  const cbt = page.getByRole('region', { name: 'CBT reflection' });
-  await expect(cbt).toContainText('1 worksheet started, 1 completed');
+  const cbt = page.getByRole('region', { name: 'CBT and ACT reflection' });
+  await expect(cbt).toContainText('1 exercise started, 1 completed');
   await expect(cbt).toContainText('1 action plan');
   await expect(page.getByText('1 approved small win and 1 reported action.', { exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Your notes' }).fill('Keep these synthetic weekly notes.');
@@ -79,7 +79,7 @@ test('weekly CBT sources and the optional timeline stay separate from journal ac
   await expect(page.getByLabel('Optional local summary')).toContainText('Not yet: 1');
   await expectNoSeriousViolations(page, 'Weekly Review with CBT sources');
   await openView(page, 'The Path So Far');
-  const layer = page.getByRole('checkbox', { name: 'CBT worksheets and action plans' });
+  const layer = page.getByRole('checkbox', { name: 'CBT and ACT exercises and action plans' });
   await expect(layer).not.toBeChecked();
   await layer.check();
   await expect(page.getByText('A synthetic plan to review later.', { exact: true })).toBeVisible();
@@ -101,13 +101,13 @@ test('weekly CBT sources and the optional timeline stay separate from journal ac
 
 test('Gentle view keeps qualitative CBT sources and neutral outcomes without numeric worksheet totals', async ({ page }) => {
   await seedJournal(page, { folderChosen: true, preferences: { gentle: true } });
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'New small action' }).click();
   await page.getByLabel('What small step would you like to try?').fill('A small fictional Gentle-view action.');
   await page.getByRole('combobox', { name: 'What happened?', exact: true }).selectOption('notYet');
   await page.getByRole('button', { name: 'Save and return to exercises' }).click();
   await openView(page, 'Weekly Review');
-  const cbt = page.getByRole('region', { name: 'CBT reflection' });
+  const cbt = page.getByRole('region', { name: 'CBT and ACT reflection' });
   await expect(cbt).toContainText('A small fictional Gentle-view action.');
   await expect(cbt).toContainText('Not yet');
   await expect(cbt.getByText(/\d+ worksheets? started/)).toHaveCount(0);

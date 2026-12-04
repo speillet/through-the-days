@@ -1,8 +1,11 @@
 // Browser-only practice authority. It stores synthetic records and cannot contact a provider.
 import type { CbtSnapshot } from './cbt-preview';
 import type { CbtActionPlan, CbtSession } from './cbt-types';
+import type { GuidedExercise } from './guided-types';
+import { guidedTemplate, newGuidedExercise, templateForExercise } from '../domain/guided';
 import type {
   CbtAnalysisOutput,
+  CbtApproach,
   CbtAnalysisPreview,
   CbtAnalysisResult,
   CbtExercise,
@@ -24,7 +27,7 @@ import { SOURCE_FIELDS, HYPOTHESES, EXERCISES, ANALYSIS_STANCES } from '../domai
 /** Injectable synthetic provider boundary for browser tests; no key, HTTP or real model. */
 export interface JournalAnalysisFixture {
   model: string;
-  respond(manifest: CbtSourceManifest): Promise<CbtAnalysisOutput>;
+  respond(manifest: CbtSourceManifest, approach?: CbtApproach): Promise<CbtAnalysisOutput>;
 }
 
 export interface PracticeSnapshot {
@@ -39,11 +42,16 @@ export interface PracticeSnapshot {
     practiceId: string;
     sessionId: string | null;
     planId: string | null;
+    guidedId?: string | null;
   }[];
+  cbtPracticeOperations?: { operationId: string; practiceId: string; date: string; exercise: CbtExercise }[];
+  /** Opaque operation identities survive path removal; no authored or generated text is retained. */
+  cbtPracticeCreationIds?: string[];
 }
+const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const clone = <T>(value: T): T => structuredClone(value);
 function fail(
-  code: 'cbt' | 'date' | 'conflict' | 'notFound' | 'aiNotReady' | 'aiInvalidOutput' | 'aiCancelled',
+  code: 'cbt' | 'date' | 'conflict' | 'notFound' | 'aiNotReady' | 'aiInvalidOutput' | 'aiCancelled' | 'aiRepeated',
 ): never {
   throw {
     code,
@@ -54,6 +62,8 @@ function fail(
           ? 'This record is no longer available.'
           : code === 'aiNotReady'
             ? 'Journal analysis requires a connected, separately evaluated model in the native app.'
+            : code === 'aiRepeated'
+              ? 'These selected inputs and this approach have already been explored. Choose a manual exercise, add new information or pause.'
             : 'Check your selection, dates and saved inputs, then try again.',
   };
 }
@@ -154,7 +164,37 @@ function visible(path: CbtPractice, entries: Entry[]): CbtPractice {
   }
   return path;
 }
-export function purgePractice(data: PracticeSnapshot, now: number) {
+/** Older preview stores lacked retry ledgers; infer only metadata from their existing records/history. */
+export function normalizePracticeSnapshot(data: CbtSnapshot) {
+  const paths = data.cbtPractices ?? [];
+  if (data.cbtPracticeCreationIds === undefined) data.cbtPracticeCreationIds = paths.map((row) => row.operationId);
+  data.cbtPracticeOperations ??= [];
+  for (const link of data.cbtPracticeLinks ?? []) {
+    if (data.cbtPracticeOperations.some((operation) => operation.operationId === link.operationId)) continue;
+    const path = paths.find((row) => row.record.id === link.practiceId);
+    const original = data.cbtPracticeHistory?.[link.practiceId]?.find((record) => record.revision === 1);
+    const session = link.sessionId ? data.cbtSessions?.find((row) => row.record.id === link.sessionId)?.record ?? data.cbtSessionHistory?.[link.sessionId]?.[0] : null;
+    const plan = link.planId ? data.cbtPlanHistory?.[link.planId]?.[0] ?? data.cbtPlans?.find((row) => row.record.id === link.planId)?.record : null;
+    const guided = link.guidedId ? data.guidedExercises?.find((row) => row.record.id === link.guidedId)?.record ?? data.guidedHistory?.[link.guidedId]?.[0] : null;
+    const legacy = path as (typeof path & { start?: { date?: string } });
+    const date = session?.date ?? plan?.date ?? guided?.date ?? legacy?.start?.date;
+    const exercise = path?.operationId === link.operationId ? original?.exercise
+      : session ? 'thoughtRecord' : plan ? plan.kind === 'activation' ? 'smallAction' : 'problemSolving'
+        : guided ? guidedTemplate(guided.templateId)?.exercise : undefined;
+    if (date && exercise) data.cbtPracticeOperations.push({ operationId: link.operationId, practiceId: link.practiceId, date, exercise });
+  }
+  // An earlier implementation duplicated the original target here. Identity is established by
+  // the existing first history revision instead, so generated-data scrubbing has one authority.
+  for (const row of paths) delete (row as typeof row & { start?: unknown }).start;
+}
+export function validatePracticeSnapshot(data: CbtSnapshot) {
+  normalizePracticeSnapshot(data);
+  const ids = data.cbtPracticeCreationIds!;
+  if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string' || !UUID.test(id)) || new Set(ids).size !== ids.length) fail('cbt');
+  if ((data.cbtPractices ?? []).some((row) => !ids.includes(row.operationId))) fail('cbt');
+}
+export function purgePractice(data: CbtSnapshot, now: number) {
+  normalizePracticeSnapshot(data);
   const expired = (data.cbtPractices ?? [])
     .filter((row) => row.trashedAt !== null && row.trashedAt <= now - 30 * 86_400)
     .map((row) => row.record.id);
@@ -163,6 +203,7 @@ export function purgePractice(data: PracticeSnapshot, now: number) {
   data.cbtPracticeLinks = (data.cbtPracticeLinks ?? []).filter(
     (link) => !expired.includes(link.practiceId),
   );
+  data.cbtPracticeOperations = data.cbtPracticeOperations?.filter((operation) => !expired.includes(operation.practiceId));
   return expired.length > 0;
 }
 export function scrubPracticeSources(data: PracticeSnapshot, allIds: Set<string>) {
@@ -173,6 +214,7 @@ export function scrubPracticeSources(data: PracticeSnapshot, allIds: Set<string>
     }
   };
   for (const row of data.cbtPractices ?? []) scrub(row.record);
+  for (const row of data.cbtPractices ?? []) delete (row as typeof row & { start?: unknown }).start;
   for (const versions of Object.values(data.cbtPracticeHistory ?? {}))
     for (const path of versions) scrub(path);
 }
@@ -180,9 +222,10 @@ type Access = <T>(work: (data: CbtSnapshot) => T, write?: boolean) => T;
 interface Writers {
   session(data: CbtSnapshot, input: CbtSession): CbtSession;
   plan(data: CbtSnapshot, input: CbtActionPlan): CbtActionPlan;
+  guided(data: CbtSnapshot, input: GuidedExercise): GuidedExercise;
   instant(local: string, zone: string): number | null;
 }
-function checkedOutput(input: CbtAnalysisOutput, manifest: CbtSourceManifest): CbtAnalysisOutput {
+function checkedOutput(input: CbtAnalysisOutput, manifest: CbtSourceManifest, approach: CbtApproach): CbtAnalysisOutput {
   const allowed = (value: object, keys: string[]) =>
     Object.keys(value).every((key) => keys.includes(key));
   if (
@@ -209,6 +252,7 @@ function checkedOutput(input: CbtAnalysisOutput, manifest: CbtSourceManifest): C
       hypothesis.exercises.length < 1 ||
       hypothesis.exercises.length > 2 ||
       hypothesis.exercises.some((id) => !Object.hasOwn(EXERCISES, id)) ||
+      hypothesis.exercises.some((id) => approach === 'cbt' ? !!templateForExercise(id) : approach === 'act' ? !templateForExercise(id) : false) ||
       new Set(hypothesis.exercises).size !== hypothesis.exercises.length
     )
       fail('aiInvalidOutput');
@@ -249,9 +293,9 @@ function checkedOutput(input: CbtAnalysisOutput, manifest: CbtSourceManifest): C
     )
       fail('aiInvalidOutput');
     if (
-      (['avoidance', 'rumination'].includes(hypothesis.kind)
+      (hypothesis.kind !== 'actExperience' && (['avoidance', 'rumination'].includes(hypothesis.kind)
         ? hypothesis.cycle.response
-        : hypothesis.cycle.thought) === null
+        : hypothesis.cycle.thought) === null)
     )
       fail('aiInvalidOutput');
     hypothesis.recurring = new Set(hypothesis.evidence.map((q) => source(q).date)).size >= 2;
@@ -293,6 +337,9 @@ export function createPracticePreview(
       ? (data.cbtPlans?.find((row) => row.record.id === link.planId && row.trashedAt === null)
           ?.record ?? null)
       : null,
+    guided: link.guidedId
+      ? (data.guidedExercises?.find((row) => row.record.id === link.guidedId && row.trashedAt === null)?.record ?? null)
+      : null,
   });
   function createAttempt(
     data: CbtSnapshot,
@@ -304,14 +351,20 @@ export function createPracticePreview(
   ): CbtPracticeAttempt {
     if (!isIsoDate(date)) fail('date');
     const old = data.cbtPracticeLinks?.find((link) => link.operationId === operationId);
+    const operation = data.cbtPracticeOperations?.find((item) => item.operationId === operationId);
+    if (operation && (operation.practiceId !== id || operation.date !== date || operation.exercise !== exercise)) fail('conflict');
+    if (operation && !old) fail('notFound');
     if (old) {
       if (old.practiceId !== id) fail('conflict');
       const previous = attempt(data, old);
-      if (!previous.session && !previous.plan) fail('notFound');
+      if (!previous.session && !previous.plan && !previous.guided) fail('notFound');
       return clone(previous);
     }
-    const result: CbtPracticeAttempt =
-      exercise === 'thoughtRecord'
+    if (!Object.hasOwn(EXERCISES, exercise)) fail('cbt');
+    const template = templateForExercise(exercise);
+    const result: CbtPracticeAttempt = template
+      ? { session: null, plan: null, guided: writers.guided(data, newGuidedExercise(template, date, source)) }
+      : exercise === 'thoughtRecord'
         ? {
             session: writers.session(data, newThoughtRecord(date, source)),
             plan: null,
@@ -332,7 +385,9 @@ export function createPracticePreview(
       practiceId: id,
       sessionId: result.session?.id ?? null,
       planId: result.plan?.id ?? null,
+      guidedId: result.guided?.id ?? null,
     });
+    (data.cbtPracticeOperations ??= []).push({ operationId, practiceId: id, date, exercise });
     return clone(result);
   }
   function createStart(
@@ -345,19 +400,28 @@ export function createPracticePreview(
     },
     analysis: CbtRetainedAnalysis | null = null,
   ) {
+    normalizePracticeSnapshot(data);
     const old = rows(data).find((row) => row.operationId === request.operationId);
     if (old) {
+      const original = data.cbtPracticeHistory?.[old.record.id]?.find((path) => path.revision === 1) ?? fail('conflict');
+      const operation = data.cbtPracticeOperations?.find((operation) => operation.operationId === request.operationId);
+      const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, canonical(item)])) : value;
+      const compared = (analysis: CbtRetainedAnalysis | null) => canonical(analysis ? { ...analysis, approach: analysis.approach ?? 'cbt' } : null);
+      if (!operation || operation.practiceId !== old.record.id || operation.date !== request.date || operation.exercise !== request.exercise || original.target !== request.target || original.exercise !== request.exercise || JSON.stringify(compared(original.analysis)) !== JSON.stringify(compared(analysis))) fail('conflict');
       find(data, old.record.id);
       const link =
         data.cbtPracticeLinks?.find((link) => link.operationId === request.operationId) ??
         fail('notFound');
       const current = attempt(data, link);
-      if (!current.session && !current.plan) fail('notFound');
+      if (!current.session && !current.plan && !current.guided) fail('notFound');
       return {
         practice: visible(old.record, entries()),
         attempt: clone(current),
       };
     }
+    if (data.cbtPracticeCreationIds!.includes(request.operationId)) fail('notFound');
+    if (!UUID.test(request.operationId)) fail('cbt');
     if (!request.target.trim() || !isIsoDate(request.date)) fail('cbt');
     const defaultTarget =
       analysis?.hypothesis.cycle.thought?.quote ?? analysis?.hypothesis.evidence[0]?.quote;
@@ -383,6 +447,7 @@ export function createPracticePreview(
       trashedAt: null,
       operationId: request.operationId,
     });
+    data.cbtPracticeCreationIds!.push(request.operationId);
     return {
       practice: clone(path),
       attempt: createAttempt(
@@ -395,8 +460,11 @@ export function createPracticePreview(
       ),
     };
   }
-  let generation = 0,
-    lastFingerprint = '';
+  let generation = 0;
+  const completedFingerprints = new Set<string>();
+  const versions = (approach: CbtApproach) => approach === 'cbt'
+    ? { promptVersion: 'journal-cbt-13', schemaVersion: 'journal-cbt-schema-7' }
+    : { promptVersion: 'journal-act-1', schemaVersion: 'journal-act-schema-1' };
   let current: {
     preview: CbtAnalysisPreview;
     result: CbtAnalysisResult | null;
@@ -441,9 +509,9 @@ export function createPracticePreview(
           (data.cbtPracticeLinks ?? [])
             .filter((link) => link.practiceId === id)
             .map((link) => attempt(data, link))
-            .filter((a) => a.session || a.plan)
+            .filter((a) => a.session || a.plan || a.guided)
             .sort((a, b) =>
-              (a.session?.date ?? a.plan!.date).localeCompare(b.session?.date ?? b.plan!.date),
+              (a.session?.date ?? a.plan?.date ?? a.guided!.date).localeCompare(b.session?.date ?? b.plan?.date ?? b.guided!.date),
             ),
         );
       });
@@ -505,12 +573,11 @@ export function createPracticePreview(
     },
     async createCbtPracticeAttempt(id, revision, date, exercise, operationId) {
       return access((data) => {
+        normalizePracticeSnapshot(data);
         const path = find(data, id).record;
-        if (
-          !data.cbtPracticeLinks?.some((link) => link.operationId === operationId) &&
-          path.revision !== revision
-        )
-          fail('conflict');
+        const retry = data.cbtPracticeOperations?.some((operation) => operation.operationId === operationId) || data.cbtPracticeLinks?.some((link) => link.operationId === operationId);
+        if (retry && (!Number.isInteger(revision) || revision <= 0 || revision > path.revision)) fail('conflict');
+        if (!retry && path.revision !== revision) fail('conflict');
         return createAttempt(data, id, date, exercise, operationId);
       }, true);
     },
@@ -552,29 +619,31 @@ export function createPracticePreview(
     },
     async deleteCbtPracticePermanently(id) {
       access((data) => {
+        normalizePracticeSnapshot(data);
         const index = rows(data).findIndex((row) => row.record.id === id && row.trashedAt !== null);
         if (index < 0) fail('notFound');
         rows(data).splice(index, 1);
         delete data.cbtPracticeHistory?.[id];
         data.cbtPracticeLinks = data.cbtPracticeLinks?.filter((link) => link.practiceId !== id);
+        data.cbtPracticeOperations = data.cbtPracticeOperations?.filter((operation) => operation.practiceId !== id);
       }, true);
     },
-    async cbtAnalysisStatus() {
+    async cbtAnalysisStatus(approach = 'cbt') {
       return {
+        approach,
         enabled: !!fixture,
         ready: !!fixture,
         model: fixture?.model ?? null,
-        promptVersion: 'journal-cbt-13',
-        schemaVersion: 'journal-cbt-schema-7',
+        ...versions(approach),
       };
     },
-    async prepareCbtJournalAnalysis(model, selections) {
+    async prepareCbtJournalAnalysis(model, selections, approach = 'cbt') {
       if (!fixture || fixture.model !== model) fail('aiNotReady');
       const manifest = sourceManifest(entries(), selections);
-      if (manifest.fingerprint === lastFingerprint) fail('aiNotReady');
+      if (completedFingerprints.has(`${approach}:${manifest.fingerprint}`)) fail('aiRepeated');
       generation++;
       current = {
-        preview: { id: crypto.randomUUID(), model, manifest },
+        preview: { id: crypto.randomUUID(), model, manifest, approach },
         result: null,
       };
       return clone(current.preview);
@@ -583,20 +652,24 @@ export function createPracticePreview(
       if (!fixture) fail('aiNotReady');
       const operation = check(id),
         epoch = generation;
-      if (operation.result) fail('aiNotReady');
+      if (operation.result) fail('aiRepeated');
+      const raw = clone(await fixture.respond(clone(operation.preview.manifest), operation.preview.approach ?? 'cbt'));
+      if (epoch !== generation) fail('aiCancelled');
+      check(id);
       const output = checkedOutput(
-        clone(await fixture.respond(clone(operation.preview.manifest))),
+        raw,
         operation.preview.manifest,
+        operation.preview.approach ?? 'cbt',
       );
       if (epoch !== generation) fail('aiCancelled');
       check(id);
-      lastFingerprint = operation.preview.manifest.fingerprint;
+      completedFingerprints.add(`${operation.preview.approach ?? 'cbt'}:${operation.preview.manifest.fingerprint}`);
       return clone(
         (operation.result = {
           id,
+          approach: operation.preview.approach ?? 'cbt',
           model: fixture.model,
-          promptVersion: 'journal-cbt-13',
-          schemaVersion: 'journal-cbt-schema-7',
+          ...versions(operation.preview.approach ?? 'cbt'),
           ...output,
         }),
       );
@@ -604,7 +677,10 @@ export function createPracticePreview(
     async acceptCbtJournalAnalysis(request) {
       const operation = check(request.id),
         hypothesis = operation.result?.hypotheses[request.candidate] ?? fail('aiInvalidOutput');
+      const approach = operation.preview.approach ?? 'cbt';
+      if (!Object.hasOwn(EXERCISES, request.exercise) || (approach === 'act' && !templateForExercise(request.exercise)) || (approach === 'cbt' && templateForExercise(request.exercise))) fail('aiInvalidOutput');
       const analysis: CbtRetainedAnalysis = {
+        approach: operation.preview.approach ?? 'cbt',
         model: operation.preview.model,
         promptVersion: operation.result!.promptVersion,
         schemaVersion: operation.result!.schemaVersion,

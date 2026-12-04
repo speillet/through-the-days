@@ -10,7 +10,7 @@ it('pauses and reopens the same thought record at its saved stage without changi
   const api = createTestApi({ storage });
   const user = userEvent.setup();
   const first = render(<App api={api} initialView="cbt" />);
-  await screen.findByRole('heading', { name: 'CBT Exercises' });
+  await screen.findByRole('heading', { name: 'CBT & ACT Exercises' });
   await user.click(screen.getByRole('button', { name: 'New thought record' }));
   await screen.findByRole('heading', { name: 'What happened, and when and where?' });
   // Multilingual fixture: synthetic text is preserved in its original language.

@@ -130,7 +130,7 @@ it('keeps unsaved journal input open when Explore with CBT cannot acknowledge th
   const prepare = vi.spyOn(api, 'prepareCbtJournalAnalysis');
   const send = vi.spyOn(api, 'sendCbtJournalAnalysis');
   await typeInEditor(user, ' A fictional addition still unsaved.');
-  await user.click(screen.getByRole('button', { name: 'Explore with CBT' }));
+  await user.click(screen.getByRole('button', { name: 'Explore with CBT or ACT' }));
   expect(journalEditor()).toHaveTextContent('A fictional addition still unsaved.');
   expect(screen.queryByRole('heading', { name: 'Start from your journal' })).not.toBeInTheDocument();
   expect(prepare).not.toHaveBeenCalled(); expect(send).not.toHaveBeenCalled();

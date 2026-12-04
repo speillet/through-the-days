@@ -1,4 +1,4 @@
-import { scrubPracticeSources, type JournalAnalysisFixture } from './practice-preview';
+import { normalizePracticeSnapshot, scrubPracticeSources, validatePracticeSnapshot, type JournalAnalysisFixture } from './practice-preview';
 // Browser-preview and test implementation of JournalApi. It keeps synthetic data
 // in Web Storage under one key, so reloading the page behaves like restarting the
 // app, and reproduces journal-core's rules (crates/journal-core/src) and the native
@@ -42,6 +42,8 @@ import type {
 } from './types';
 import { MEMORY_STORAGE_KEY } from './memory-key';
 import { createCbtPreview, previewCbtEvidence, purgeCbt, type CbtSnapshot } from './cbt-preview';
+import { normalizeGuidedSnapshot, validateGuidedSnapshot } from './guided-preview';
+import { ACT_TEMPLATES } from '../domain/guided';
 import {
   PREVIEW_AI_STORAGE_KEY,
   PREVIEW_TESTED_MODELS,
@@ -275,7 +277,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readJournal(value: unknown): JournalSnapshot | undefined {
   if (!isRecord(value) || !Array.isArray(value.entries) || !isRecord(value.preferences)) return undefined;
   // Preferences and entries stored by an earlier version take the defaults of newer fields.
-  return {
+  const journal: JournalSnapshot = {
     entries: value.entries.map(withEntryDefaults),
     preferences: { ...DEFAULT_PREFERENCES, ...value.preferences } as Preferences,
     weeklyReviews: (value.weeklyReviews ?? {}) as JournalSnapshot['weeklyReviews'],
@@ -287,7 +289,16 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     cbtPractices: (value.cbtPractices ?? []) as JournalSnapshot['cbtPractices'],
     cbtPracticeHistory: (value.cbtPracticeHistory ?? {}) as JournalSnapshot['cbtPracticeHistory'],
     cbtPracticeLinks: (value.cbtPracticeLinks ?? []) as JournalSnapshot['cbtPracticeLinks'],
+    cbtPracticeOperations: (value.cbtPracticeOperations ?? []) as JournalSnapshot['cbtPracticeOperations'],
+    cbtPracticeCreationIds: value.cbtPracticeCreationIds as JournalSnapshot['cbtPracticeCreationIds'],
+    guidedExerciseIds: value.guidedExerciseIds as JournalSnapshot['guidedExerciseIds'],
+    guidedExercises: (value.guidedExercises ?? []) as JournalSnapshot['guidedExercises'],
+    guidedHistory: (value.guidedHistory ?? {}) as JournalSnapshot['guidedHistory'],
+    guidedActions: (value.guidedActions ?? []) as JournalSnapshot['guidedActions'],
   };
+  normalizeGuidedSnapshot(journal);
+  normalizePracticeSnapshot(journal);
+  return journal;
 }
 
 const PLAN_KEYS = ['folderChosen', 'lastSuccessDate', 'lastSuccessAt', 'retentionWarning', 'rememberedFingerprint'];
@@ -759,7 +770,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     return (
       (state.journal.milestones ?? []).length > 0 ||
       Object.values(state.journal.weeklyReviews ?? {}).some((review) => review.notes !== '')
-      || (state.journal.cbtSessions ?? []).length > 0 || (state.journal.cbtPlans ?? []).length > 0 || (state.journal.cbtPractices ?? []).length > 0
+      || (state.journal.cbtSessions ?? []).length > 0 || (state.journal.cbtPlans ?? []).length > 0 || (state.journal.cbtPractices ?? []).length > 0 || (state.journal.guidedExercises ?? []).length > 0
     );
   }
 
@@ -1046,6 +1057,8 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       if (typeof passphrase !== 'string' || fingerprint(passphrase) !== backup.fingerprint) {
         throw failure('restore');
       }
+      try { validatePracticeSnapshot(backup.snapshot); validateGuidedSnapshot(backup.snapshot, ACT_TEMPLATES); }
+      catch { throw failure('restore'); }
 
       if (startup.state !== 'ready') {
         // No open journal: keep the one that could not be opened or upgraded aside (never deleted)

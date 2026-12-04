@@ -20,7 +20,7 @@ async function selectedPreview(page: Page) {
     ],
   });
   await page.goto('/e2e/practice-harness.html');
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'Analyse journal for CBT' }).click();
   await page.getByRole('checkbox', { name: '2026-11-21 · Evening · Writing' }).check();
   await page.getByRole('checkbox', { name: '2026-11-22 · Morning · Writing' }).check();
@@ -90,7 +90,7 @@ test('selected journal text leads to approved practice and separate later attemp
   await expect(page.locator('html')).toHaveAttribute('data-journal-fixture-calls', '1');
   await expectNoSeriousViolations(page, 'flexible dated practice');
   await page.reload();
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Practice paths', exact: true }).click();
   await page.getByRole('button', { name: 'Open practice path' }).click();
@@ -126,7 +126,7 @@ test('source exclusion hides retained AI material and preserves authored practic
     .getByRole('region', { name: /Evening entry from/ })
     .getByLabel('Include in insights and timelines')
     .click();
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'Practice paths', exact: true }).click();
   await page.getByRole('button', { name: 'Open practice path' }).click();
   await expect(page.getByLabel('My review notes')).toHaveValue(
@@ -143,7 +143,7 @@ test('Explore with CBT starts with the saved entry choice before creating an exe
   await seedJournal(page, {
     active: [entry('2026-11-22', 'morning', 'A fictional source for optional reflection.')],
   });
-  await page.getByRole('button', { name: 'Explore with CBT' }).click();
+  await page.getByRole('button', { name: 'Explore with CBT or ACT' }).click();
   await expect(page.getByRole('heading', { name: 'Start from your journal' })).toBeVisible();
   await expect(
     page.getByRole('checkbox', { name: '2026-11-22 · Morning · Writing' }),
@@ -176,7 +176,7 @@ test('clearing saved AI material keeps authored target, notes and exercises', as
     page.locator('summary').filter({ hasText: 'Selected AI hypothesis and sources' }),
   ).toHaveCount(0);
   await page.reload();
-  await openView(page, 'CBT Exercises');
+  await openView(page, 'CBT & ACT Exercises');
   await page.getByRole('button', { name: 'Practice paths', exact: true }).click();
   await page.getByRole('button', { name: 'Open practice path' }).click();
   await expect(page.getByLabel('My review notes')).toHaveValue(

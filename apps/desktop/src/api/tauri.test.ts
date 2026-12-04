@@ -2,6 +2,7 @@ import { emit } from '@tauri-apps/api/event';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newThoughtRecord, newActionPlan } from '../domain/cbt';
+import { ACT_TEMPLATES, newGuidedExercise } from '../domain/guided';
 import { newDraft } from '../domain/entry';
 import { DEFAULT_PREFERENCES } from '../domain/preferences';
 import type { JournalApi } from './client';
@@ -27,8 +28,19 @@ describe('native journal commands', () => {
     const entry = newDraft('2026-11-22', 'morning', 'Europe/Paris');
     const session = newThoughtRecord('2026-11-22');
     const plan = newActionPlan('2026-11-22', 'activation', 'Europe/Paris');
+    const guided = newGuidedExercise(ACT_TEMPLATES[0], '2026-11-22');
+    const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['guidedExercises', () => api.guidedExercises(), 'guided_exercises', {}],
+      ['guidedExercise', () => api.guidedExercise(guided.id), 'guided_exercise', { id: guided.id }],
+      ['saveGuidedExercise', () => api.saveGuidedExercise(guided), 'save_guided_exercise', { exercise: guided }],
+      ['guidedExerciseHistory', () => api.guidedExerciseHistory(guided.id), 'guided_exercise_history', { id: guided.id }],
+      ['trashGuidedExercise', () => api.trashGuidedExercise(guided.id, 1), 'trash_guided_exercise', { id: guided.id, revision: 1 }],
+      ['guidedTrash', () => api.guidedTrash(), 'guided_trash', {}],
+      ['restoreGuidedExercise', () => api.restoreGuidedExercise(guided.id), 'restore_guided_exercise', { id: guided.id }],
+      ['deleteGuidedExercise', () => api.deleteGuidedExercise(guided.id), 'delete_guided_exercise', { id: guided.id }],
+      ['createActionFromGuided', () => api.createActionFromGuided(action), 'create_action_from_guided', { request: action }],
       ['startupStatus', () => api.startupStatus(), 'startup_status', {}],
       ['retryStartup', () => api.retryStartup(), 'retry_startup', {}],
       ['today', () => api.today(), 'today', {}],
@@ -134,8 +146,8 @@ describe('native journal commands', () => {
       ['cbtPracticeTrash', () => api.cbtPracticeTrash(), 'cbt_practice_trash', {}],
       ['restoreCbtPractice', () => api.restoreCbtPractice(entry.id), 'restore_cbt_practice', { id:entry.id }],
       ['deleteCbtPracticePermanently', () => api.deleteCbtPracticePermanently(entry.id), 'delete_cbt_practice_permanently', { id:entry.id }],
-      ['cbtAnalysisStatus', () => api.cbtAnalysisStatus(), 'cbt_analysis_status', {}],
-      ['prepareCbtJournalAnalysis', () => api.prepareCbtJournalAnalysis('synthetic-model',[]), 'prepare_cbt_journal_analysis', { model:'synthetic-model',selections:[] }],
+      ['cbtAnalysisStatus', () => api.cbtAnalysisStatus(), 'cbt_analysis_status', { approach: 'cbt' }],
+      ['prepareCbtJournalAnalysis', () => api.prepareCbtJournalAnalysis('synthetic-model',[]), 'prepare_cbt_journal_analysis', { model:'synthetic-model',selections:[], approach: 'cbt' }],
       ['sendCbtJournalAnalysis', () => api.sendCbtJournalAnalysis(entry.id), 'send_cbt_journal_analysis', { id:entry.id }],
       ['acceptCbtJournalAnalysis', () => api.acceptCbtJournalAnalysis({id:entry.id,candidate:0,target:'Synthetic',date:entry.date,exercise:'thoughtRecord',operationId:entry.id}), 'accept_cbt_journal_analysis', { request:{id:entry.id,candidate:0,target:'Synthetic',date:entry.date,exercise:'thoughtRecord',operationId:entry.id} }],
       ['cancelCbtJournalAnalysis', () => api.cancelCbtJournalAnalysis(), 'cancel_cbt_journal_analysis', {}],

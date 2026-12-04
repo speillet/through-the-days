@@ -1,4 +1,5 @@
 import type { CbtPractice } from '../../api/practice-types';
+import type { GuidedExercise } from '../../api/guided-types';
 // Acknowledged autosave for the two authored CBT aggregates. Pending input outlives a view.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toCommandError, useApi, type JournalApi } from '../../api/client';
@@ -7,8 +8,8 @@ import type { CommandError } from '../../api/types';
 import { wellFormed } from '../../state/autosave';
 import { registerFlusher } from '../../state/flush';
 
-type Record = CbtSession | CbtActionPlan | CbtPractice;
-type Kind = 'session' | 'plan' | 'practice';
+type Record = CbtSession | CbtActionPlan | CbtPractice | GuidedExercise;
+type Kind = 'session' | 'plan' | 'practice' | 'guided';
 interface Snapshot<T> { value: T; pending: boolean; saving: boolean; error: CommandError | null }
 interface LiveDraft {
   readonly api: JournalApi; readonly kind: Kind;
