@@ -15,6 +15,9 @@
 
 mod boundary;
 mod cbt;
+mod journal_act;
+#[cfg(test)]
+mod journal_act_tests;
 pub mod journal_analysis;
 #[cfg(test)]
 mod journal_analysis_tests;
@@ -147,7 +150,8 @@ pub struct Ai {
     request_count: AtomicU64,
     completed_cbt: Mutex<CompletedCbtInputs>,
     analysis: Mutex<Option<journal_analysis::Operation>>,
-    last_analysis: Mutex<Option<String>>,
+    completed_analyses: Mutex<HashSet<String>>,
+    act_analysis_tested: bool,
     analysis_tested: bool,
 }
 
@@ -212,7 +216,8 @@ impl Ai {
             request_count: AtomicU64::new(0),
             completed_cbt: Mutex::new(HashMap::new()),
             analysis: Mutex::new(None),
-            last_analysis: Mutex::new(None),
+            completed_analyses: Mutex::new(HashSet::new()),
+            act_analysis_tested: journal_analysis::evaluated_act(),
             analysis_tested: journal_analysis::evaluated(),
         }
     }
@@ -236,6 +241,22 @@ impl Ai {
             data_dir,
             keychain,
             Arc::new(http::Https::new("api.openai.com")),
+            cbt::tested_models(),
+            "openai",
+        ))
+    }
+
+    /// Debug smoke dependency injection; production evaluation and consent boundaries remain.
+    #[cfg(debug_assertions)]
+    pub(crate) fn openai_for_smoke(
+        data_dir: &Path,
+        keychain: Box<dyn SecretStore>,
+        transport: Arc<dyn Transport>,
+    ) -> OpenAi {
+        OpenAi(Self::with_provider(
+            data_dir,
+            keychain,
+            transport,
             cbt::tested_models(),
             "openai",
         ))
@@ -660,10 +681,10 @@ impl Ai {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clear();
-        *self
-            .last_analysis
+        self.completed_analyses
             .lock()
-            .unwrap_or_else(PoisonError::into_inner) = None;
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
     }
 
     fn ensure_current(&self, generation: u64, token: Token) -> Result<(), CommandError> {

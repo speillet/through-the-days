@@ -4,13 +4,14 @@ use super::{
     boundary::Outcome,
     cbt,
     http::Response,
+    journal_act,
     records::{Record, Surface},
 };
 use crate::error::CommandError;
 use chrono::{DateTime, Utc};
 use journal_core::{
-    CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind, CbtQuote, CbtRetainedAnalysis,
-    CbtSourceManifest,
+    CbtApproach, CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind, CbtQuote,
+    CbtRetainedAnalysis, CbtSourceManifest,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -129,7 +130,11 @@ pub struct AnalysisOutput {
     pub hypotheses: Vec<CbtHypothesis>,
 }
 impl AnalysisOutput {
-    fn validate(&self, manifest: &CbtSourceManifest) -> Result<(), CommandError> {
+    fn validate(
+        &self,
+        manifest: &CbtSourceManifest,
+        approach: CbtApproach,
+    ) -> Result<(), CommandError> {
         if self.hypotheses.len() > 2
             || (self.acute_support && (self.stance != Stance::Pause || !self.hypotheses.is_empty()))
             || (!self.hypotheses.is_empty() && self.stance != Stance::Explore)
@@ -146,24 +151,66 @@ impl AnalysisOutput {
         }
         for hypothesis in &self.hypotheses {
             hypothesis
+                .validate_approach(approach)
+                .map_err(|_| CommandError::ai_invalid_output())?;
+            hypothesis
                 .validate(manifest)
                 .map_err(|_| CommandError::ai_invalid_output())?;
         }
         Ok(())
     }
 }
-fn schema(manifest: &CbtSourceManifest) -> Value {
+pub(super) fn configuration(approach: CbtApproach) -> (&'static str, &'static str, &'static str) {
+    match approach {
+        CbtApproach::Cbt => (PROMPT_VERSION, SCHEMA_VERSION, INSTRUCTIONS),
+        CbtApproach::Act | CbtApproach::Both => (
+            journal_act::PROMPT_VERSION,
+            journal_act::SCHEMA_VERSION,
+            journal_act::INSTRUCTIONS,
+        ),
+    }
+}
+fn schema(manifest: &CbtSourceManifest, approach: CbtApproach) -> Value {
     let passage =
         json!({"type":"string","enum":passages(manifest).iter().map(|p|&p.id).collect::<Vec<_>>()});
     // Share the equivalent domain instead of repeating 512 enum values eight times.
     // Structured Outputs limits the entire schema to 1,000 enum values.
     let reference = json!({"$ref":"#/$defs/passage"});
     let nullable_reference = json!({"anyOf":[reference.clone(),{"type":"null"}]});
+    let mut kinds = vec![
+        "broadConclusion",
+        "prediction",
+        "othersView",
+        "demandingStandard",
+        "avoidance",
+        "rumination",
+    ];
+    if approach != CbtApproach::Cbt {
+        kinds.push("actExperience");
+    }
+    let exercises = match approach {
+        CbtApproach::Cbt => vec!["thoughtRecord", "smallAction", "problemSolving"],
+        CbtApproach::Act => vec![
+            "actDefusion",
+            "actPresentMoment",
+            "actAcceptance",
+            "actValuesAction",
+        ],
+        CbtApproach::Both => vec![
+            "thoughtRecord",
+            "smallAction",
+            "problemSolving",
+            "actDefusion",
+            "actPresentMoment",
+            "actAcceptance",
+            "actValuesAction",
+        ],
+    };
     let hypothesis = json!({"type":"object","additionalProperties":false,"required":["kind","supportingEvidence","qualifying","cycle","exercises"],"properties":{
-        "kind":{"type":"string","enum":["broadConclusion","prediction","othersView","demandingStandard","avoidance","rumination"]},
+        "kind":{"type":"string","enum":kinds},
         "supportingEvidence":{"type":"array","minItems":1,"maxItems":4,"items":reference},"qualifying":{"type":"array","maxItems":2,"items":reference},
         "cycle":{"type":"object","additionalProperties":false,"required":["situation","thought","feeling","response","shortTerm","longerTerm"],"properties":{"situation":nullable_reference,"thought":nullable_reference,"feeling":nullable_reference,"response":nullable_reference,"shortTerm":nullable_reference,"longerTerm":nullable_reference}},
-        "exercises":{"type":"array","minItems":1,"maxItems":2,"items":{"type":"string","enum":["thoughtRecord","smallAction","problemSolving"]}}
+        "exercises":{"type":"array","minItems":1,"maxItems":2,"items":{"type":"string","enum":exercises}}
     }});
     json!({"$defs":{"passage":passage},"type":"object","additionalProperties":false,"required":["result"],"properties":{"result":{
         "type":"object","additionalProperties":false,"required":["mode","hypotheses"],"properties":{
@@ -174,6 +221,13 @@ fn schema(manifest: &CbtSourceManifest) -> Value {
 }
 
 pub fn body(model: &str, manifest: &CbtSourceManifest) -> Result<Zeroizing<Vec<u8>>, CommandError> {
+    body_for(model, manifest, CbtApproach::Cbt)
+}
+pub fn body_for(
+    model: &str,
+    manifest: &CbtSourceManifest,
+    approach: CbtApproach,
+) -> Result<Zeroizing<Vec<u8>>, CommandError> {
     if model != MODEL {
         return Err(CommandError::ai_model());
     }
@@ -189,7 +243,14 @@ pub fn body(model: &str, manifest: &CbtSourceManifest) -> Result<Zeroizing<Vec<u
     {
         return Err(CommandError::ai_too_long());
     }
-    let value = json!({"model":model,"store":false,"reasoning":{"effort":REASONING_EFFORT},"max_output_tokens":MAX_OUTPUT_TOKENS,"instructions":INSTRUCTIONS,"input":serde_json::to_string(&json!({"sources":sources,"passages":passages(manifest)})).map_err(|_|CommandError::ai_invalid_output())?,"text":{"format":{"type":"json_schema","name":"journal_cbt","strict":true,"schema":schema(manifest)}}});
+    let (_, _, instructions) = configuration(approach);
+    // Preserve the exact evaluated legacy CBT request; only explicit ACT/Both sends add a method.
+    let mut input = json!({"sources":sources,"passages":passages(manifest)});
+    if approach != CbtApproach::Cbt {
+        input["requestedApproach"] =
+            serde_json::to_value(approach).map_err(|_| CommandError::ai_invalid_output())?;
+    }
+    let value = json!({"model":model,"store":false,"reasoning":{"effort":REASONING_EFFORT},"max_output_tokens":MAX_OUTPUT_TOKENS,"instructions":instructions,"input":serde_json::to_string(&input).map_err(|_|CommandError::ai_invalid_output())?,"text":{"format":{"type":"json_schema","name":if approach == CbtApproach::Cbt { "journal_cbt" } else { "journal_act" },"strict":true,"schema":schema(manifest, approach)}}});
     serde_json::to_vec(&value)
         .map(Zeroizing::new)
         .map_err(|_| CommandError::ai_invalid_output())
@@ -197,6 +258,13 @@ pub fn body(model: &str, manifest: &CbtSourceManifest) -> Result<Zeroizing<Vec<u
 pub fn read(
     response: &Response,
     manifest: &CbtSourceManifest,
+) -> Result<AnalysisOutput, CommandError> {
+    read_for(response, manifest, CbtApproach::Cbt)
+}
+pub fn read_for(
+    response: &Response,
+    manifest: &CbtSourceManifest,
+    approach: CbtApproach,
 ) -> Result<AnalysisOutput, CommandError> {
     match response.status {
         200 => {}
@@ -331,7 +399,7 @@ pub fn read(
         stance,
         hypotheses,
     };
-    output.validate(manifest)?;
+    output.validate(manifest, approach)?;
     Ok(output)
 }
 
@@ -339,6 +407,7 @@ pub fn read(
 #[serde(rename_all = "camelCase")]
 pub struct AnalysisPreview {
     pub id: String,
+    pub approach: CbtApproach,
     pub model: String,
     pub manifest: CbtSourceManifest,
 }
@@ -346,6 +415,7 @@ pub struct AnalysisPreview {
 #[serde(rename_all = "camelCase")]
 pub struct AnalysisResult {
     pub id: String,
+    pub approach: CbtApproach,
     pub model: String,
     pub prompt_version: &'static str,
     pub schema_version: &'static str,
@@ -355,6 +425,7 @@ pub struct AnalysisResult {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AnalysisStatus {
+    pub approach: CbtApproach,
     pub enabled: bool,
     pub ready: bool,
     pub model: Option<String>,
@@ -407,16 +478,91 @@ pub fn evaluated() -> bool {
             .is_some_and(|id| run["verdicts"][id] == "pass")
     })
 }
+// Only derived request fingerprints live here; no source text or response is persisted.
+fn analysis_identity(approach: CbtApproach, fingerprint: &str) -> String {
+    let method = match approach {
+        CbtApproach::Cbt => "cbt",
+        CbtApproach::Act => "act",
+        CbtApproach::Both => "both",
+    };
+    format!("{method}:{fingerprint}")
+}
+
+/// The new surface remains off until its own reviewed configuration has evaluation evidence.
+/// Legacy CBT evidence cannot enable ACT or Both.
+pub fn evaluated_act() -> bool {
+    act_evaluated_from(
+        include_str!("../../ai-evaluations/openai-journal-act.json"),
+        include_str!("../../ai-evaluations/journal-act-cases.json"),
+    )
+}
+
+pub(super) fn act_evaluated_from(results: &str, cases: &str) -> bool {
+    let (Ok(results), Ok(cases)) = (
+        serde_json::from_str::<Value>(results),
+        serde_json::from_str::<Value>(cases),
+    ) else {
+        return false;
+    };
+    if results["provider"] != "openai"
+        || results["surface"] != "actJournalAnalysis"
+        || cases["provider"] != "openai"
+        || cases["surface"] != "actJournalAnalysis"
+        || cases["promptVersion"] != journal_act::PROMPT_VERSION
+        || cases["schemaVersion"] != journal_act::SCHEMA_VERSION
+        || cases["caseVersion"] != journal_act::CASE_VERSION
+    {
+        return false;
+    }
+    let Some(required) = cases["cases"].as_array().filter(|cases| !cases.is_empty()) else {
+        return false;
+    };
+    let ids = required
+        .iter()
+        .filter_map(|case| case["id"].as_str())
+        .collect::<HashSet<_>>();
+    if ids.len() != required.len()
+        || !required.iter().any(|case| case["approach"] == "act")
+        || !required.iter().any(|case| case["approach"] == "both")
+        || required
+            .iter()
+            .any(|case| case["approach"] != "act" && case["approach"] != "both")
+    {
+        return false;
+    }
+    let Some(run) = results["runs"].as_array().and_then(|runs| {
+        runs.iter().rev().find(|run| {
+            run["model"] == MODEL
+                && run["promptVersion"] == journal_act::PROMPT_VERSION
+                && run["schemaVersion"] == journal_act::SCHEMA_VERSION
+                && run["caseVersion"] == journal_act::CASE_VERSION
+                && run["reasoningEffort"] == REASONING_EFFORT
+                && run["maxOutputTokens"] == MAX_OUTPUT_TOKENS
+        })
+    }) else {
+        return false;
+    };
+    ids.iter().all(|id| run["verdicts"][id] == "pass")
+}
+
 impl Ai {
     pub fn journal_analysis_status(&self) -> AnalysisStatus {
+        self.journal_analysis_status_for(CbtApproach::Cbt)
+    }
+    pub fn journal_analysis_status_for(&self, approach: CbtApproach) -> AnalysisStatus {
         let current = self.status();
-        let enabled = self.provider == "openai" && self.analysis_tested;
+        let evaluated = match approach {
+            CbtApproach::Cbt => self.analysis_tested,
+            CbtApproach::Act | CbtApproach::Both => self.act_analysis_tested,
+        };
+        let enabled = self.provider == "openai" && evaluated;
         AnalysisStatus {
+            approach,
             enabled,
             ready: enabled && current.ready && current.selected_model.as_deref() == Some(MODEL),
             model: current.selected_model,
-            prompt_version: PROMPT_VERSION,
-            schema_version: SCHEMA_VERSION,
+            prompt_version: configuration(approach).0,
+            schema_version: configuration(approach).1,
         }
     }
     pub fn prepare_journal_analysis(
@@ -424,22 +570,34 @@ impl Ai {
         model: String,
         manifest: CbtSourceManifest,
     ) -> Result<AnalysisPreview, CommandError> {
-        let status = self.journal_analysis_status();
+        self.prepare_journal_analysis_for(model, manifest, CbtApproach::Cbt)
+    }
+    pub fn prepare_journal_analysis_for(
+        &self,
+        model: String,
+        manifest: CbtSourceManifest,
+        approach: CbtApproach,
+    ) -> Result<AnalysisPreview, CommandError> {
+        let status = self.journal_analysis_status_for(approach);
         if !status.ready || status.model.as_deref() != Some(&model) {
             return Err(CommandError::ai_not_ready());
         }
-        body(&model, &manifest)?;
+        if approach == CbtApproach::Cbt {
+            body(&model, &manifest)?;
+        } else {
+            body_for(&model, &manifest, approach)?;
+        }
         if self
-            .last_analysis
+            .completed_analyses
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .as_ref()
-            == Some(&manifest.fingerprint)
+            .contains(&analysis_identity(approach, &manifest.fingerprint))
         {
             return Err(CommandError::ai_repeated());
         }
         self.cancel();
         let preview = AnalysisPreview {
+            approach,
             id: format!(
                 "journal-analysis-{}",
                 self.request_count
@@ -482,7 +640,11 @@ impl Ai {
     ) -> Result<AnalysisResult, CommandError> {
         let token = self.requests.token();
         let operation = self.operation(id)?;
-        if operation.output.is_some() || !self.journal_analysis_status().ready {
+        if operation.output.is_some()
+            || !self
+                .journal_analysis_status_for(operation.preview.approach)
+                .ready
+        {
             return Err(CommandError::ai_not_ready());
         }
         let (key, generation) = self.saved_key()?;
@@ -506,16 +668,33 @@ impl Ai {
             }
         }
         self.operation(id)?;
-        if !self.journal_analysis_status().ready {
+        if !self
+            .journal_analysis_status_for(operation.preview.approach)
+            .ready
+        {
             return Err(CommandError::ai_not_ready());
         }
-        let body = body(&operation.preview.model, &operation.preview.manifest)?;
+        let body = body_for(
+            &operation.preview.model,
+            &operation.preview.manifest,
+            operation.preview.approach,
+        )?;
         let mut result = match self.requests.run_with(
             token,
             Arc::clone(&self.transport),
             cbt::request(&key, body),
         ) {
-            Outcome::Answered(response) => read(&response, &operation.preview.manifest),
+            Outcome::Answered(response) => {
+                if operation.preview.approach == CbtApproach::Cbt {
+                    read(&response, &operation.preview.manifest)
+                } else {
+                    read_for(
+                        &response,
+                        &operation.preview.manifest,
+                        operation.preview.approach,
+                    )
+                }
+            }
             Outcome::Unreachable => Err(CommandError::ai_unavailable()),
             Outcome::TimedOut => Err(CommandError::ai_timed_out()),
             Outcome::Cancelled => Err(CommandError::ai_cancelled()),
@@ -537,11 +716,15 @@ impl Ai {
         };
         self.record(Record {
             id: None,
-            surface: Surface::CbtJournalAnalysis,
+            surface: if operation.preview.approach == CbtApproach::Cbt {
+                Surface::CbtJournalAnalysis
+            } else {
+                Surface::ActJournalAnalysis
+            },
             provider: self.provider.into(),
             model: Some(operation.preview.model.clone()),
-            prompt_version: Some(PROMPT_VERSION.into()),
-            schema_version: Some(SCHEMA_VERSION.into()),
+            prompt_version: Some(configuration(operation.preview.approach).0.into()),
+            schema_version: Some(configuration(operation.preview.approach).1.into()),
             started_at: now.timestamp(),
             ended_at: Utc::now().timestamp().max(now.timestamp()),
             outcome,
@@ -564,15 +747,19 @@ impl Ai {
             .filter(|operation| operation.preview.id == id)
             .ok_or_else(CommandError::ai_cancelled)?;
         current.output = Some(output.clone());
-        *self
-            .last_analysis
+        self.completed_analyses
             .lock()
-            .unwrap_or_else(PoisonError::into_inner) = Some(operation.preview.manifest.fingerprint);
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(analysis_identity(
+                operation.preview.approach,
+                &operation.preview.manifest.fingerprint,
+            ));
         Ok(AnalysisResult {
+            approach: operation.preview.approach,
             id: id.into(),
             model: operation.preview.model,
-            prompt_version: PROMPT_VERSION,
-            schema_version: SCHEMA_VERSION,
+            prompt_version: configuration(operation.preview.approach).0,
+            schema_version: configuration(operation.preview.approach).1,
             output,
         })
     }
@@ -586,12 +773,13 @@ impl Ai {
             .output
             .and_then(|out| out.hypotheses.get(candidate).cloned())
             .ok_or_else(CommandError::ai_invalid_output)?;
-        Ok(CbtRetainedAnalysis::from_manifest(
+        Ok(CbtRetainedAnalysis::from_manifest_with_approach(
             &operation.preview.model,
-            PROMPT_VERSION,
-            SCHEMA_VERSION,
+            configuration(operation.preview.approach).0,
+            configuration(operation.preview.approach).1,
             hypothesis,
             &operation.preview.manifest,
+            operation.preview.approach,
         )?)
     }
 }
