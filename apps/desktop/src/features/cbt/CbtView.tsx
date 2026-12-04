@@ -47,6 +47,8 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, in
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const serial = useRef(0);
+  const guidedCreation = useRef<GuidedExercise | null>(null);
+  const startingGuided = useRef(false);
   const load = useCallback(async () => {
     const request = ++serial.current;
     try {
@@ -120,7 +122,21 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, in
     });
   }
   async function startGuided(template: GuidedTemplate, date: string) {
-    await perform(async () => { const record = await api.saveGuidedExercise(newGuidedExercise(template, date, sourceEntryId)); setSelected({ kind: 'guided', record }); });
+    if (startingGuided.current) return;
+    startingGuided.current = true;
+    const pending = guidedCreation.current;
+    const exercise = pending && pending.templateId === template.id && pending.date === date && pending.sourceEntryId === (sourceEntryId ?? null)
+      ? pending : newGuidedExercise(template, date, sourceEntryId);
+    guidedCreation.current = exercise;
+    // A failed reply can follow a committed save. Retry this exact draft identity
+    // until acknowledged, or until a different template/date/source is confirmed.
+    try {
+      await perform(async () => {
+        const record = await api.saveGuidedExercise(exercise);
+        guidedCreation.current = null;
+        setSelected({ kind: 'guided', record });
+      });
+    } finally { startingGuided.current = false; }
   }
   function manual(approach: CbtApproach = 'cbt') {
     if (approach === 'cbt') void perform(async () => setSelected({ kind: 'session', record: await api.saveCbtSession(newThoughtRecord(initialDate ?? today, sourceEntryId)) }));
