@@ -1,5 +1,5 @@
-//! terminal-journal — Complete check-in in the terminal / Gentle view and Completing an entry:
-//! the shared fixture of the desktop's display rules.
+//! terminal-journal — Complete check-in in the terminal / Morning and Evening questions, Gentle
+//! view and Completing an entry: the shared fixture of the desktop's display and check-in rules.
 //!
 //! The fixture holds what each rule gives for a set of inputs. This test checks the terminal's
 //! `rules` against it; the desktop's `terminal-rules.test.ts` checks the desktop's TypeScript
@@ -12,8 +12,9 @@ use journal_core::{Depth, Entry, Preferences, Slot};
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 use through_the_days_terminal::rules::{
-    DESKTOP_HIDDEN_SCORES, completion_explanation, depth_duration, depth_label, next_depth,
-    status_label, visibility,
+    ACTION_CATEGORIES, DESKTOP_HIDDEN_SCORES, ENERGY_SCALE, MOOD_SCALE, PRIDE_SCALE,
+    PROGRESS_SCALE, Scale, check_in_stages, completion_explanation, depth_duration, depth_label,
+    next_depth, quadrant_for, status_label, visibility,
 };
 
 fn fixture_path() -> PathBuf {
@@ -58,6 +59,68 @@ fn entry_from(case: &Value) -> Option<Entry> {
         .as_i64()
         .map(|score| i32::try_from(score).unwrap());
     Some(entry)
+}
+
+fn scale(name: &str, scale: &Scale) -> Value {
+    let (start, middle, end) = scale.captions;
+    json!({
+        "name": name,
+        "legend": scale.legend,
+        "hint": scale.hint,
+        "min": scale.min,
+        "max": scale.max,
+        "captions": {"start": start, "middle": middle, "end": end},
+        "describe": (scale.min..=scale.max).map(scale.describe).collect::<Vec<_>>(),
+        "clearLabel": scale.clear_label,
+    })
+}
+
+/// The check-in's stages, scales, activities and feeling areas.
+fn check_in_rules() -> Value {
+    let mut stages = Vec::new();
+    for slot in [Slot::Morning, Slot::Evening] {
+        for show_scores in [true, false] {
+            for intention in [false, true] {
+                let ordered: Vec<Value> = check_in_stages(slot, show_scores, intention)
+                    .into_iter()
+                    .map(|stage| json!({"id": stage.id.as_str(), "title": stage.title}))
+                    .collect();
+                stages.push(json!({
+                    "slot": slot,
+                    "showScores": show_scores,
+                    "intention": intention,
+                    "stages": ordered,
+                }));
+            }
+        }
+    }
+    let scales = vec![
+        scale("mood", &MOOD_SCALE),
+        scale("energy", &ENERGY_SCALE),
+        scale("pride", &PRIDE_SCALE),
+        scale("progress", &PROGRESS_SCALE),
+    ];
+    let actions: Vec<Value> = ACTION_CATEGORIES
+        .iter()
+        .map(|category| json!({"id": category.id, "label": category.label}))
+        .collect();
+    let scores = [None, Some(0), Some(4), Some(5), Some(6), Some(10)];
+    let mut quadrants = Vec::new();
+    for mood in scores {
+        for energy in scores {
+            quadrants.push(json!({
+                "mood": mood,
+                "energy": energy,
+                "family": quadrant_for(mood, energy),
+            }));
+        }
+    }
+    json!({
+        "stages": stages,
+        "scales": scales,
+        "actions": actions,
+        "quadrants": quadrants,
+    })
 }
 
 /// What the terminal's rules give for every input of the fixture.
@@ -120,6 +183,7 @@ fn expected() -> Value {
         "depths": depths,
         "statuses": statuses,
         "completion": completions,
+        "checkIn": check_in_rules(),
     })
 }
 
@@ -169,5 +233,50 @@ fn the_fixture_covers_each_completion_need_and_the_hidden_scores_note() {
             .iter()
             .filter(|explanation| explanation.contains("add some writing. It stays a draft"))
             .all(|explanation| !explanation.contains("Scores are hidden"))
+    );
+}
+
+/// Morning looks ahead and Evening looks back; the progress stage goes while scores are hidden,
+/// and an intention recorded on an Evening entry stays reachable.
+#[test]
+fn the_fixture_orders_morning_and_evening_stages_as_the_desktop() {
+    let ids = |slot, show_scores, intention| -> Vec<&str> {
+        check_in_stages(slot, show_scores, intention)
+            .into_iter()
+            .map(|stage| stage.id.as_str())
+            .collect()
+    };
+    assert_eq!(
+        ids(Slot::Morning, true, false),
+        [
+            "feeling",
+            "intention",
+            "wins",
+            "progress",
+            "reflect",
+            "difficult"
+        ]
+    );
+    assert_eq!(
+        ids(Slot::Evening, true, false),
+        [
+            "feeling",
+            "actions",
+            "wins",
+            "progress",
+            "reflect",
+            "difficult"
+        ]
+    );
+    assert_eq!(
+        ids(Slot::Evening, false, true),
+        [
+            "feeling",
+            "intention",
+            "actions",
+            "wins",
+            "reflect",
+            "difficult"
+        ]
     );
 }

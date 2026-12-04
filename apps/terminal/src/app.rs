@@ -6,15 +6,19 @@
 //! date. Dates stay between 1 January 0001 and 31 December 9999, the range a journal date can
 //! take.
 //!
-//! Enter opens the slot's writing in the editor. The draft is created by the first input, edits
-//! are saved after a quiet moment, and Escape saves and returns to reading. Writing that the
-//! light Markdown dialect cannot reproduce exactly stays read-only, and the entry's other fields
-//! can still be changed: a save then carries its document unchanged.
+//! Enter opens the slot's writing in the editor and i its check-in (`checkin`). The draft is
+//! created by the first input, edits are saved after a quiet moment, and Escape saves and returns
+//! to reading. Writing that the light Markdown dialect cannot reproduce exactly stays read-only,
+//! and the entry's check-in and other fields can still be changed: a save then carries its
+//! document unchanged.
 
 use crate::{
+    autosave::SaveFailure,
+    checkin::{CheckIn, Request},
+    editor::is_hidden_control,
     markdown::{self, MarkdownError},
     rules::{self, Visibility},
-    writing::{SaveFailure, Writing, is_hidden_control},
+    writing::Writing,
 };
 use chrono::{DateTime, Days, NaiveDate, Utc};
 use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot};
@@ -65,8 +69,10 @@ pub enum Notice {
     /// A change of depth or completion could not be saved. After a conflict the saved version is
     /// read again, since nothing typed is at stake.
     ChangeNotSaved { reloaded: bool },
-    /// The writing could not be saved when the person asked to quit.
+    /// The writing or the check-in could not be saved when the person asked to quit.
     QuitUnsaved,
+    /// Quick Check-in asks only for scores, which are hidden.
+    NoCheckIn,
 }
 
 impl Notice {
@@ -80,14 +86,17 @@ impl Notice {
                 "The change could not be saved. Check the available disk space, then try again."
             }
             Self::QuitUnsaved => {
-                "Your writing could not be saved. Press Control-Q again to quit without it, or Escape to keep writing."
+                "Your changes could not be saved. Press Control-Q again to quit without them, or any other key to stay."
+            }
+            Self::NoCheckIn => {
+                "Quick Check-in asks only for scores, and scores are hidden. Press d to choose another writing depth."
             }
         }
     }
 
     /// Whether the notice reports a failure rather than explaining.
     pub fn is_failure(&self) -> bool {
-        !matches!(self, Self::Completion(_))
+        !matches!(self, Self::Completion(_) | Self::NoCheckIn)
     }
 }
 
@@ -115,6 +124,8 @@ pub struct App {
     pending_depth: Option<Depth>,
     /// The editor, while the person writes.
     writing: Option<Writing>,
+    /// The check-in, while the person answers it.
+    check_in: Option<CheckIn>,
     notice: Option<Notice>,
     /// After a failed save on quit, the next Control-Q quits without saving.
     quit_armed: bool,
@@ -149,6 +160,7 @@ impl App {
             default_depth: preferences.default_depth,
             pending_depth: None,
             writing: None,
+            check_in: None,
             notice: None,
             quit_armed: false,
         }
@@ -188,6 +200,10 @@ impl App {
             self.handle_writing(key, now, store);
             return Control::Continue;
         }
+        if self.check_in.is_some() {
+            self.handle_check_in(key, now, store);
+            return Control::Continue;
+        }
         // Reading keys are plain keys. Control and Option combinations, which arrive from other
         // habits such as Control-D or Option-arrows, do nothing rather than change the entry.
         if key.kind != KeyEventKind::Press
@@ -202,6 +218,7 @@ impl App {
             KeyCode::Esc if self.help => self.help = false,
             KeyCode::Char('?') => self.help = !self.help,
             KeyCode::Enter => self.start_writing(),
+            KeyCode::Char('i') => self.open_check_in(),
             KeyCode::Char('d') => self.change_depth(store),
             KeyCode::Char('c') => self.toggle_completion(store),
             KeyCode::Left | KeyCode::Char('h') => self.move_by(-1, store),
@@ -221,20 +238,24 @@ impl App {
         Control::Continue
     }
 
-    /// Inserts pasted text when the editor is open. Like a typed key, a paste ends a pending
-    /// request to quit without saving.
+    /// Inserts pasted text in the editor or the check-in's focused field. Like a typed key, a
+    /// paste ends a pending request to quit without saving.
     pub fn paste(&mut self, text: &str, now: DateTime<Utc>) {
         if let Some(writing) = self.writing.as_mut() {
             writing.paste(text, now);
-            self.quit_armed = false;
-            self.notice = None;
+        } else if let Some(check_in) = self.check_in.as_mut() {
+            check_in.paste(text, now);
+        } else {
+            return;
         }
+        self.quit_armed = false;
+        self.notice = None;
     }
 
-    /// Saves writing whose quiet moment has passed, and follows the journal date across
-    /// midnight in the preference time zone, as the desktop's Today view does: an entry open,
-    /// saved or being typed, stays on its date, and a view with no entry open moves on to the
-    /// new date with the same slot, keeping an empty editor open.
+    /// Saves writing and answers whose quiet moment has passed, and follows the journal date
+    /// across midnight in the preference time zone, as the desktop's Today view does: an entry
+    /// open, saved or being typed, stays on its date, and a view with no entry open moves on to
+    /// the new date with the same slot, keeping an empty editor or check-in open.
     pub fn tick(&mut self, now: DateTime<Utc>, preferences: &Preferences, store: &impl Store) {
         if self
             .writing
@@ -243,22 +264,35 @@ impl App {
         {
             self.save_writing(store);
         }
+        if self
+            .check_in
+            .as_ref()
+            .is_some_and(|check_in| check_in.due(now))
+        {
+            self.save_check_in(store);
+        }
         self.today = journal_date(preferences, now);
-        let typed = self.writing.as_ref().is_some_and(Writing::is_dirty);
+        let typed = self.writing.as_ref().is_some_and(Writing::is_dirty)
+            || self.check_in.as_ref().is_some_and(CheckIn::is_dirty);
         if self.stale() && self.entry().is_none() && !typed {
             let writing = self.writing.take().is_some();
+            let check_in = self.check_in.take().is_some();
             self.date = self.today;
             self.leave_slot();
             self.load(store);
             if writing {
                 self.start_writing();
             }
+            if check_in {
+                self.open_check_in();
+            }
         }
     }
 
-    /// Saves writing not saved yet; returns whether everything typed is saved.
+    /// Saves writing and answers not saved yet; returns whether everything typed is saved.
     pub fn flush(&mut self, store: &impl Store) -> bool {
-        self.save_writing(store)
+        let writing = self.save_writing(store);
+        self.save_check_in(store) && writing
     }
 
     /// Records how far the drawn content can scroll, keeping the position within it.
@@ -320,6 +354,30 @@ impl App {
         self.writing.as_ref()
     }
 
+    /// The check-in, while the person answers it.
+    pub fn check_in(&self) -> Option<&CheckIn> {
+        self.check_in.as_ref()
+    }
+
+    /// Why the writing or the answers on screen could not be saved, until a save succeeds.
+    pub fn save_failure(&self) -> Option<SaveFailure> {
+        self.writing
+            .as_ref()
+            .and_then(Writing::failure)
+            .or_else(|| self.check_in.as_ref().and_then(CheckIn::failure))
+    }
+
+    /// The save failure's explanation, for the writing or for the answers.
+    pub fn save_failure_message(&self) -> Option<&'static str> {
+        if let Some(failure) = self.writing.as_ref().and_then(Writing::failure) {
+            return Some(failure.message());
+        }
+        self.check_in
+            .as_ref()
+            .and_then(CheckIn::failure)
+            .map(SaveFailure::answers_message)
+    }
+
     /// Whether the slot's writing is read-only here.
     pub fn read_only(&self) -> bool {
         self.read_only.contains(&self.slot)
@@ -340,11 +398,16 @@ impl App {
     /// The desktop's save state: Couldn't save from a failed save until one succeeds, Saving…
     /// while typed text waits, Saved for a saved entry, and nothing before the first input.
     pub fn save_state(&self) -> &'static str {
-        match &self.writing {
-            Some(writing) if writing.failure().is_some() => "Couldn't save",
-            Some(writing) if writing.is_dirty() => "Saving…",
-            _ if self.entry().is_some() => "Saved",
-            _ => "",
+        let typed = self.writing.as_ref().is_some_and(Writing::is_dirty)
+            || self.check_in.as_ref().is_some_and(CheckIn::is_dirty);
+        if self.save_failure().is_some() {
+            "Couldn't save"
+        } else if typed {
+            "Saving…"
+        } else if self.entry().is_some() {
+            "Saved"
+        } else {
+            ""
         }
     }
 
@@ -429,6 +492,95 @@ impl App {
         let text = self.entry().and_then(editable_text).unwrap_or_default();
         self.writing = Some(Writing::new(&text));
         self.help = false;
+    }
+
+    /// Opens the check-in of the slot shown, its saved answers or a draft that the first answer
+    /// creates.
+    fn open_check_in(&mut self) {
+        if self.read_failed {
+            return;
+        }
+        let blank = Entry::draft_in(&self.date_key(), self.slot, &self.time_zone, self.depth());
+        match CheckIn::new(self.entry().cloned(), blank, self.visibility.scores) {
+            Some(check_in) => {
+                self.check_in = Some(check_in);
+                self.help = false;
+            }
+            None => self.notice = Some(Notice::NoCheckIn),
+        }
+    }
+
+    fn handle_check_in(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) {
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Esc => {
+                if self.save_check_in(store) {
+                    self.check_in = None;
+                }
+            }
+            KeyCode::Char('s') if control => {
+                self.save_check_in(store);
+            }
+            KeyCode::Char('r') if control => self.reload_check_in(store),
+            _ => {
+                let request = self
+                    .check_in
+                    .as_mut()
+                    .map_or(Request::Nothing, |check_in| check_in.input(key, now));
+                if request == Request::Write && self.save_check_in(store) {
+                    self.check_in = None;
+                    self.start_writing();
+                }
+            }
+        }
+    }
+
+    /// After a conflict, replaces the answers on screen with the saved ones.
+    fn reload_check_in(&mut self, source: &impl Entries) {
+        let conflict = self
+            .check_in
+            .as_ref()
+            .is_some_and(|check_in| check_in.failure() == Some(SaveFailure::Conflict));
+        if !conflict {
+            return;
+        }
+        self.load(source);
+        let saved = self.entry().cloned();
+        if let Some(check_in) = self.check_in.as_mut() {
+            check_in.reload(saved);
+        }
+    }
+
+    /// Saves the answers when they changed; returns whether they are saved. A failure keeps
+    /// them on screen.
+    fn save_check_in(&mut self, store: &impl Store) -> bool {
+        let Some(check_in) = self
+            .check_in
+            .as_mut()
+            .filter(|check_in| check_in.is_dirty())
+        else {
+            return true;
+        };
+        let Some(entry) = check_in.unsaved() else {
+            // Changed back to what is saved.
+            check_in.mark_saved(None);
+            return true;
+        };
+        let outcome = self.store(entry, store);
+        let stored = self.entry().cloned();
+        let Some(check_in) = self.check_in.as_mut() else {
+            return true;
+        };
+        match outcome {
+            Ok(()) => {
+                check_in.mark_saved(stored);
+                true
+            }
+            Err(failure) => {
+                check_in.mark_failed(failure);
+                false
+            }
+        }
     }
 
     fn handle_writing(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) {
@@ -1358,6 +1510,188 @@ mod tests {
                 {"type": "hardBreak"},
                 {"type": "text", "text": "suite"}
             ]}]})
+        );
+    }
+
+    /// terminal-journal — Complete check-in in the terminal: the first answer creates the draft
+    /// in the preference time zone, answers are saved after a pause, and Escape saves and
+    /// closes the check-in.
+    #[test]
+    fn a_check_in_answer_creates_the_draft_and_saves_after_a_pause() {
+        let fixture = Fixture::default();
+        // 23:30 in Paris on 2 December, already 3 December in Auckland.
+        let now = at("2026-12-02T22:30:00Z");
+        let mut app = App::new(&auckland(), false, now);
+        app.load(&fixture);
+        for code in [KeyCode::Char('e'), KeyCode::Char('i')] {
+            app.handle(key(code), now, &fixture);
+        }
+        assert!(app.check_in().is_some());
+        assert_eq!(app.save_state(), "");
+        app.handle(key(KeyCode::Char('7')), now, &fixture);
+        assert_eq!(app.save_state(), "Saving…");
+        app.tick(now + AUTOSAVE_DELAY, &auckland(), &fixture);
+        let stored = fixture.stored("2026-12-03", Slot::Evening).unwrap();
+        assert_eq!(
+            (
+                stored.mood,
+                stored.revision,
+                stored.created_time_zone.as_str()
+            ),
+            (Some(7), 1, "Pacific/Auckland")
+        );
+        assert_eq!(app.save_state(), "Saved");
+        for code in [KeyCode::Tab, KeyCode::Char('3'), KeyCode::Esc] {
+            app.handle(key(code), now, &fixture);
+        }
+        assert!(app.check_in().is_none());
+        let stored = fixture.stored("2026-12-03", Slot::Evening).unwrap();
+        assert_eq!((stored.energy, stored.revision), (Some(3), 2));
+        // Opening and closing the check-in again saves nothing.
+        for code in [KeyCode::Char('i'), KeyCode::Tab, KeyCode::Esc] {
+            app.handle(key(code), now, &fixture);
+        }
+        assert_eq!(fixture.saves.get(), 2);
+    }
+
+    /// terminal-journal — Light Markdown writing / Writing the terminal cannot reproduce: the
+    /// check-in stays editable, and its saves carry the document unchanged.
+    #[test]
+    fn a_check_in_save_keeps_read_only_writing_as_it_was() {
+        let mut entry = saved("2026-12-03", Slot::Morning, "");
+        // Bold that starts with a space, as another editor may store it.
+        entry.document = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+            {"type": "text", "text": "Desktop"},
+            {"type": "text", "text": " writing", "marks": [{"type": "bold"}]}
+        ]}]});
+        let fixture = Fixture::with(vec![entry.clone()]);
+        let mut app = app(&fixture);
+        assert!(app.read_only());
+        for code in [KeyCode::Char('i'), KeyCode::Char('4'), KeyCode::Esc] {
+            app.handle(key(code), now(), &fixture);
+        }
+        let stored = fixture.stored("2026-12-03", Slot::Morning).unwrap();
+        assert_eq!((stored.mood, stored.revision), (Some(4), 2));
+        assert_eq!(stored.document, entry.document);
+        assert!(app.read_only());
+    }
+
+    #[test]
+    fn a_conflicting_check_in_keeps_the_answers_until_the_saved_version_is_reloaded() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Coffee.")]);
+        let mut app = app(&fixture);
+        for code in [KeyCode::Char('i'), KeyCode::Char('6')] {
+            app.handle(key(code), now(), &fixture);
+        }
+        // The desktop app saved the entry meanwhile.
+        {
+            let mut entries = fixture.entries.borrow_mut();
+            entries[0].revision = 5;
+            entries[0].energy = Some(2);
+        }
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(app.check_in().is_some());
+        assert_eq!(app.save_failure(), Some(SaveFailure::Conflict));
+        assert_eq!(app.save_state(), "Couldn't save");
+        assert_eq!(app.check_in().unwrap().values().mood, Some(6));
+        // A pause does not meet the same newer revision again.
+        app.tick(
+            now() + AUTOSAVE_DELAY * 2,
+            &Preferences::default(),
+            &fixture,
+        );
+        assert_eq!(fixture.saves.get(), 0);
+        app.handle(control('r'), now(), &fixture);
+        let values = app.check_in().unwrap().values();
+        assert_eq!((values.mood, values.energy), (None, Some(2)));
+        assert_eq!(app.save_failure(), None);
+        assert_eq!(app.save_state(), "Saved");
+    }
+
+    #[test]
+    fn quick_check_in_with_hidden_scores_explains_why_nothing_opens() {
+        let preferences = Preferences {
+            show_scores: false,
+            default_depth: Depth::Quick,
+            ..Preferences::default()
+        };
+        let fixture = Fixture::default();
+        let mut app = App::new(&preferences, false, now());
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('i')), now(), &fixture);
+        assert!(app.check_in().is_none());
+        assert_eq!(app.notice(), Some(&Notice::NoCheckIn));
+        assert!(!Notice::NoCheckIn.is_failure());
+    }
+
+    #[test]
+    fn the_end_of_the_check_in_saves_the_answers_and_starts_writing() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        for code in [KeyCode::Char('i'), KeyCode::Char('5')] {
+            app.handle(key(code), now(), &fixture);
+        }
+        for _ in 0..6 {
+            app.handle(key(KeyCode::PageDown), now(), &fixture);
+        }
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert!(app.check_in().is_none());
+        assert!(app.writing().is_some());
+        assert_eq!(
+            fixture.stored("2026-12-03", Slot::Morning).unwrap().mood,
+            Some(5)
+        );
+    }
+
+    #[test]
+    fn quitting_saves_the_answers_or_warns_when_it_cannot() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        for code in [KeyCode::Char('i'), KeyCode::Char('8')] {
+            app.handle(key(code), now(), &fixture);
+        }
+        fixture.failure.set(Some(Error::Storage));
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert_eq!(app.notice(), Some(&Notice::QuitUnsaved));
+        assert_eq!(app.check_in().unwrap().values().mood, Some(8));
+        fixture.failure.set(None);
+        app.handle(key(KeyCode::Char('9')), now(), &fixture);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        assert_eq!(
+            fixture.stored("2026-12-03", Slot::Morning).unwrap().mood,
+            Some(9)
+        );
+    }
+
+    #[test]
+    fn an_empty_check_in_moves_on_to_the_new_date_at_midnight() {
+        let fixture = Fixture::default();
+        // 23:59 in Paris.
+        let mut app = App::new(&Preferences::default(), false, at("2026-12-03T22:59:00Z"));
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('i')), now(), &fixture);
+        app.tick(
+            at("2026-12-03T23:01:00Z"),
+            &Preferences::default(),
+            &fixture,
+        );
+        assert_eq!(app.date(), date("2026-12-04"));
+        assert!(app.check_in().is_some());
+        // A check-in with an answer stays on its date, saved there.
+        app.handle(
+            key(KeyCode::Char('5')),
+            at("2026-12-04T22:59:59Z"),
+            &fixture,
+        );
+        app.tick(
+            at("2026-12-04T23:00:00Z"),
+            &Preferences::default(),
+            &fixture,
+        );
+        assert_eq!(app.date(), date("2026-12-04"));
+        assert_eq!(
+            fixture.stored("2026-12-04", Slot::Morning).unwrap().mood,
+            Some(5)
         );
     }
 }
