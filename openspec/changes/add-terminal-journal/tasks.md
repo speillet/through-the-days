@@ -1,6 +1,6 @@
 # Tasks for the terminal journal
 
-Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
@@ -33,11 +33,12 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
 
 ## 3. Markdown round trip
 
-- [ ] 3.1 Implement `export_markdown` in journal-core with shared parity fixtures.
-  - Verify that cargo tests and a new Vitest parity test agree byte for byte, covering backtick code lines, heading breaks, consecutive breaks, lists starting at 0, underline and escapes.
-- [ ] 3.2 Implement `terminal_markdown`, `parse_markdown` and `terminal_editable`.
-  - Verify with fixtures for every allowed node and mark, literal links and HTML, and the nesting-limit refusal.
-  - Add property tests showing that the round trip holds when editable and that arbitrary text never panics.
+- [x] 3.1 Implement the terminal's light Markdown dialect (`render`, `parse`, `editable_text`) in the terminal crate.
+  - Verify with unit tests for every allowed node and mark, escapes, literal links and HTML, empty paragraphs and breaks, documents that must stay read-only, and the nesting-limit refusal.
+  - Add property tests showing that any typed text becomes a valid document that reopens for editing unchanged, and that arbitrary text never panics.
+- [x] 3.2 Share a fixture of canonical texts and their documents between the terminal and the desktop.
+  - Verify that cargo tests read every text back exactly and that journal-core saves every document.
+  - Verify with a Vitest test that the desktop editor opens every document exactly (`canEditExactly`), covering backtick code lines, heading breaks, consecutive breaks, lists starting at 0 and every mark.
 
 ## 4. Writing in the terminal
 

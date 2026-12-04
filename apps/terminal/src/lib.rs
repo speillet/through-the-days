@@ -12,6 +12,7 @@
 pub mod app;
 pub mod document;
 pub mod launch;
+pub mod markdown;
 pub mod report;
 pub mod sanitize;
 pub mod terminal;

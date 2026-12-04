@@ -23,6 +23,8 @@ unicode-width = "0.2"
 signal-hook = "0.4"
 
 [dev-dependencies]
+# Typed text of every shape for the Markdown round-trip properties.
+proptest = "1"
 # Synthetic older, newer and damaged journals for the launch refusal tests.
 rusqlite = { version = "0.40", features = ["bundled"] }
 tempfile = "3"

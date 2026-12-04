@@ -56,7 +56,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
                          Optional Hugo blog
 ```
 
-**Planned terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, would link journal-core directly. It would claim the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item have already moved into the shared Tauri-free `journal-host` crate. journal-core would gain a Markdown export, editing form and parser kept in parity with the desktop export, so writing saves only through an exact document round trip. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md); none of this is delivered.
+**Planned terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, would link journal-core directly. It would claim the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item have already moved into the shared Tauri-free `journal-host` crate. The terminal crate holds its own light Markdown dialect, and saves writing only through an exact document round trip that the desktop editor accepts. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md); none of this is delivered.
 
 ### 10.3. Data location and security
 

@@ -1,0 +1,829 @@
+[
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Coffee on the balcony.",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "Then two calls.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "content": [
+            {
+              "text": "A second paragraph.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "paragraphs and line breaks",
+    "text": "Coffee on the balcony.\nThen two calls.\n\nA second paragraph."
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "type": "paragraph"
+        },
+        {
+          "content": [
+            {
+              "text": "After one empty paragraph.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "type": "paragraph"
+        },
+        {
+          "type": "paragraph"
+        },
+        {
+          "content": [
+            {
+              "text": "After two more.",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "blank lines as empty paragraphs",
+    "text": "\nAfter one empty paragraph.\n\n\n\nAfter two more.\n"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "attrs": {
+            "level": 1
+          },
+          "content": [
+            {
+              "text": "One",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 2
+          },
+          "content": [
+            {
+              "text": "Two",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 3
+          },
+          "content": [
+            {
+              "text": "Three",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "with a break",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 4
+          },
+          "content": [
+            {
+              "text": "Four",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 5
+          },
+          "content": [
+            {
+              "text": "Five",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 6
+          },
+          "content": [
+            {
+              "text": "Six",
+              "type": "text"
+            }
+          ],
+          "type": "heading"
+        },
+        {
+          "attrs": {
+            "level": 1
+          },
+          "type": "heading"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "headings",
+    "text": "# One\n\n## Two\n\n### Three<br>with a break\n\n#### Four\n\n##### Five\n\n###### Six\n\n#"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "finish the report",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "call Léa",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                },
+                {
+                  "attrs": {
+                    "start": 0
+                  },
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "content": [
+                            {
+                              "text": "zero",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "paragraph"
+                        }
+                      ],
+                      "type": "listItem"
+                    },
+                    {
+                      "content": [
+                        {
+                          "content": [
+                            {
+                              "text": "one",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "paragraph"
+                        }
+                      ],
+                      "type": "listItem"
+                    }
+                  ],
+                  "type": "orderedList"
+                }
+              ],
+              "type": "listItem"
+            }
+          ],
+          "type": "bulletList"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "bulleted list with a numbered list from zero",
+    "text": "- finish the report\n- call Léa\n  0. zero\n  1. one"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "attrs": {
+            "start": 9
+          },
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "nine",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "ten",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "eleven",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            }
+          ],
+          "type": "orderedList"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "numbered list from nine",
+    "text": "9. nine\n10. ten\n11. eleven"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "first",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                },
+                {
+                  "content": [
+                    {
+                      "text": "second paragraph",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "next",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            },
+            {
+              "content": [
+                {
+                  "type": "paragraph"
+                },
+                {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "content": [
+                            {
+                              "text": "nested under an empty item",
+                              "type": "text"
+                            }
+                          ],
+                          "type": "paragraph"
+                        }
+                      ],
+                      "type": "listItem"
+                    }
+                  ],
+                  "type": "bulletList"
+                }
+              ],
+              "type": "listItem"
+            }
+          ],
+          "type": "bulletList"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "items with several blocks",
+    "text": "- first\n\n  second paragraph\n- next\n-\n  - nested under an empty item"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Small steps count.",
+                  "type": "text"
+                }
+              ],
+              "type": "paragraph"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "even in a list",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "paragraph"
+                    }
+                  ],
+                  "type": "listItem"
+                }
+              ],
+              "type": "bulletList"
+            },
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "and quoted again",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "blockquote"
+            }
+          ],
+          "type": "blockquote"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "quotation",
+    "text": "> Small steps count.\n>\n> - even in a list\n>\n> > and quoted again"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "attrs": {
+            "language": "rust"
+          },
+          "content": [
+            {
+              "text": "let a = 1;\n\nlet b = 2;",
+              "type": "text"
+            }
+          ],
+          "type": "codeBlock"
+        },
+        {
+          "attrs": {
+            "language": null
+          },
+          "content": [
+            {
+              "text": "a line of ``` inside",
+              "type": "text"
+            }
+          ],
+          "type": "codeBlock"
+        },
+        {
+          "attrs": {
+            "language": null
+          },
+          "type": "codeBlock"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "code blocks",
+    "text": "```rust\nlet a = 1;\n\nlet b = 2;\n```\n\n````\na line of ``` inside\n````\n\n```\n```"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Before",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "type": "horizontalRule"
+        },
+        {
+          "content": [
+            {
+              "text": "After",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "rule",
+    "text": "Before\n\n---\n\nAfter"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ],
+              "text": "bold",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "italic"
+                }
+              ],
+              "text": "italic",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "strike"
+                }
+              ],
+              "text": "gone",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "underline"
+                }
+              ],
+              "text": "under",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ],
+              "text": "code",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "bold"
+                },
+                {
+                  "type": "italic"
+                }
+              ],
+              "text": "both",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "italic"
+                }
+              ],
+              "text": "a",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ],
+              "text": "b",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "underline"
+                },
+                {
+                  "type": "bold"
+                }
+              ],
+              "text": "mixed",
+              "type": "text"
+            },
+            {
+              "text": " ",
+              "type": "text"
+            },
+            {
+              "marks": [
+                {
+                  "type": "code"
+                }
+              ],
+              "text": "a`b",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "marks",
+    "text": "**bold** *italic* ~~gone~~ <u>under</u> `code` ***both*** *a***b** <u>**mixed**</u> ``a`b``"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "# not a heading",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "- not a list",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "12. not numbered",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "> not quoted",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "*not italic* and ~~not struck~~ and a \\ backslash and <u> literal",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "markup kept as text",
+    "text": "\\# not a heading\n\\- not a list\n12\\. not numbered\n\\> not quoted\n\\*not italic\\* and \\~\\~not struck\\~\\~ and a \\\\ backslash and \\<u> literal"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Café & co <3, [a link](https://example.invalid), <b>bold?</b>, 2 * 3 * 4, ~5 minutes, snake_case",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "links, HTML and symbols stay text",
+    "text": "Café & co <3, [a link](https://example.invalid), <b>bold?</b>, 2 \\* 3 \\* 4, ~5 minutes, snake_case"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "text": "item",
+                      "type": "text"
+                    }
+                  ],
+                  "type": "paragraph"
+                }
+              ],
+              "type": "listItem"
+            }
+          ],
+          "type": "bulletList"
+        },
+        {
+          "content": [
+            {
+              "text": "   indented text",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "a paragraph starting with spaces after a list",
+    "text": "- item\n\n\\   indented text"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "text": "Une journée paisible 🌿 — 平和な一日 — 👩‍💻",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "¡Hola! Привет",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "languages and emoji",
+    "text": "Une journée paisible 🌿 — 平和な一日 — 👩‍💻\n¡Hola! Привет"
+  },
+  {
+    "document": {
+      "content": [
+        {
+          "content": [
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "after a leading break",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "content": [
+            {
+              "text": "a",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "type": "hardBreak"
+            },
+            {
+              "text": "b",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        },
+        {
+          "content": [
+            {
+              "text": "ends with a break",
+              "type": "text"
+            },
+            {
+              "type": "hardBreak"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "doc"
+    },
+    "name": "breaks next to empty lines",
+    "text": "<br>after a leading break\n\na<br>\nb\n\nends with a break<br>"
+  }
+]

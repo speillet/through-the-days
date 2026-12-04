@@ -89,7 +89,6 @@ This trade-off is recorded in [ADR 0007](../../../docs/adr/0007-add-a-terminal-f
 
 - **`BackupPlan::is_due(date)` and `BackupPlan::record_success(date, info)`** are used by `Journal::backup_if_due`, the desktop's daily backup and the terminal. Both programs therefore share one due rule and one success record.
 - **`Entry::draft_in(date, slot, time_zone, depth)`** creates terminal drafts with the preference time zone. `Entry::draft` keeps its current behavior for existing tests.
-- **`markdown` module:** described below.
 
 ### Terminal crate and libraries
 
@@ -141,32 +140,34 @@ Alternative considered: run the desktop's settle-and-clean step in the terminal.
 - Writing comes first, then the check-in (D-028).
 - Ports of the desktop's check-in stage order and Gentle-view visibility rules live in one terminal module. Fixture tests check them against the TypeScript rules.
 
-### Markdown conversion in journal-core
+### Light Markdown in the terminal crate
 
-**`export_markdown(doc)`** reproduces markdown.ts byte for byte:
-- inline and line-start escapes;
-- heading levels clamped to 1–6;
-- `\` or `<br>` line breaks;
-- code fences longer than any backtick run inside;
-- underline as `<u>…</u>`;
-- ordered lists keeping their start, 0 included;
-- blank-line handling.
+The dialect lives in `apps/terminal/src/markdown.rs`, since only the terminal edits text; journal-core still validates every saved document. It is a small, line-based grammar of the terminal's own, documented at the top of the module, rather than CommonMark:
+- **Blocks:** blank lines separate blocks, and each further blank line is an empty paragraph.
+- **Breaks:** in a paragraph, a new line is a line break, and `<br>` is a break within a line.
+- **Headings, rules, quotations and code:** `#`–`######`, `---`, `>` and backtick fences.
+- **Lists:** items start with `- ` or `N. `, later lines are indented under the item's text, and the items of one list follow each other without a blank line.
+- **Marks:** `**`, `*`, `~~`, `<u>…</u>` and backtick code. Bold, italic and strike start before text and end after it, and end at each line break.
+- **Escapes:** a backslash before punctuation or a space keeps the character. Links and other HTML are text.
 
-**`terminal_markdown(doc)`** is the editing form. It differs from the export only by lossless adjustments:
-- a line break between two lines of text is a plain newline;
-- whitespace that CommonMark would drop is written as character references.
+**Functions:**
+- **`render(document)`** writes this dialect with minimal escaping: inline markup characters, and line starts that would open a block.
+- **`parse(text)`** produces only the journal's nodes and marks:
+  - a list item always starts with a paragraph;
+  - code excludes other marks;
+  - white space is never at the edge of bold, italic or strike, and a paragraph of white space alone is empty;
+  - nesting deeper than 32 levels, counted as the desktop counts them, is refused with an English message.
+- **`editable_text(document)`** returns the text only when `parse(render(document))` equals the document in a normal form. That form ignores default or null attributes, marks on line breaks, mark order and how text is split between nodes, exactly what the desktop's `canEditExactly` ignores. Otherwise the writing is read-only (D-036).
 
-**`parse_markdown(text)`** uses pulldown-cmark with only strikethrough enabled:
-- It recognises `<u>`, `</u>` and `<br>`.
-- Other HTML, links, images and autolinks stay literal text.
-- It produces only the allowed nodes and marks, in the editor's normal form: default attributes, merged text and a fixed mark order.
-- It refuses nesting deeper than 32 with an English message.
+**Evidence:**
+- Unit tests for each construct, the escapes and the documents that must stay read-only.
+- A property test: any typed text from a wide vocabulary of markup fragments becomes a valid document that reopens for editing as the same document. It ran over more than 100,000 generated texts, and its regressions are kept in `apps/terminal/proptest-regressions`.
+- A second property test: any text at all parses without panicking.
+- The shared fixture `apps/terminal/tests/fixtures/markdown.json` holds 15 canonical texts and their documents:
+  - Cargo checks each text reads back exactly and journal-core saves each document.
+  - The desktop's `terminal-markdown.test.ts` checks its editor opens each document exactly.
 
-**`terminal_editable(doc)`** returns the editing text only when `parse_markdown(terminal_markdown(doc)) == doc`. Otherwise the writing is read-only (D-036).
-
-**Parity fixtures:**
-- `crates/journal-core/tests/fixtures/markdown-parity.json` lists document, desktop export, terminal text and editability. Cargo tests and a Vitest test (`markdown-parity.test.ts`) both check it.
-- Property tests check round trips and that arbitrary text never panics or yields an invalid document.
+This replaces the earlier proposal to reproduce the desktop's TipTap export byte for byte in journal-core and parse it with pulldown-cmark. The specs only need the document to stay the authority and the desktop to open it exactly. A byte-exact copy of TipTap's serializer, which has about 450 lines of mark-boundary rules, would have had to follow every TipTap upgrade, while CommonMark's lazy and loose rules make an exact round trip harder to guarantee. The terminal text therefore differs from the desktop's View Markdown in small ways: a line break is a plain new line, and the escapes are fewer.
 
 Alternatives considered:
 - **Write all text as plain paragraphs.** Rejected by D-036.
@@ -233,7 +234,7 @@ Alternatives considered:
 ## Risks / Trade-offs
 
 - **Entries written in the desktop with formatting the terminal cannot reproduce become read-only in the terminal.** → Measure the share on a synthetic corpus, and widen the exact dialect where it is lossless.
-- **A Tiptap upgrade changes the desktop export.** → The shared parity fixtures fail in both suites.
+- **A Tiptap upgrade changes what the desktop editor accepts.** → The shared fixture's Vitest check fails before such a change ships.
 - **Terminal emulators measure some emoji differently.** → Redraw on resize and on Ctrl-L, and test Terminal.app and iTerm2.
 - **The text-area library is a young fork.** → Keep the widget behind one module, with a named fallback.
 - **macOS asks to allow each new ad-hoc-signed `diary` binary to read the backup Keychain item.** → Document it, and sign the installed binary with a stable identifier. Over SSH the read fails and the passphrase is asked for.

@@ -36,7 +36,7 @@ The person wants to write and reread their journal from a terminal, in a full-sc
 **Dependencies:**
 - journal-core's public journal, reading, review, emotion and backup API.
 - The desktop shell's ownership lock, data-folder resolution and backup Keychain item.
-- The desktop Markdown export, used as the parity reference.
+- The desktop editor's exact-editing check, which every terminal document must pass.
 
 A `diary` built from a different commit than the installed app refuses a journal it cannot read (ADR 0005); it never upgrades it. Schema work in progress, such as ACT, needs no terminal support beyond that refusal.
 
