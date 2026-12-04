@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Validate the exact branch commit being sent, using the same UI checks as CI.
+set -euo pipefail
+
+repository_root=$(git rev-parse --show-toplevel)
+cd "$repository_root"
+remote_name=${1:-}
+head=
+has_branch=false
+needs_ui=false
+changed_paths=
+trap 'if [ -n "$changed_paths" ]; then rm -f "$changed_paths"; fi' EXIT
+
+fail() {
+  printf 'Through the Days pre-push: %s\n' "$1" >&2
+  exit 1
+}
+
+ui_path() {
+  case "$1" in
+    crates/journal-core/assets/*|crates/journal-core/tests/fixtures/*) return 0 ;;
+    *.md|docs/*|openspec/*|apps/desktop/src-tauri/*.rs|apps/desktop/src-tauri/Cargo.*) return 1 ;;
+    apps/desktop/*|package.json|package-lock.json|tsconfig*.json|.npmrc|.node-version|.nvmrc|.tool-versions|Makefile|.github/workflows/*|.githooks/*|tools/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+while read -r local_ref local_sha remote_ref remote_sha extra; do
+  [ -n "$local_ref" ] || continue
+  [ -n "$local_sha" ] && [ -n "$remote_ref" ] && [ -n "$remote_sha" ] && [ -z "$extra" ] || fail 'Malformed Git ref update; nothing has been validated.'
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  has_branch=true
+  if [ -z "$head" ]; then head=$(git rev-parse --verify HEAD); fi
+  [ "$local_sha" = "$head" ] || fail 'The pushed branch commit is not the current HEAD. Check out the branch being pushed, then push it again.'
+
+  base=
+  case "$remote_sha" in
+    *[!0]*)
+      if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then base=$remote_sha; fi
+      ;;
+    *)
+      if [ -n "$remote_name" ] && git rev-parse --verify "refs/remotes/$remote_name/main^{commit}" >/dev/null 2>&1; then
+        base=$(git merge-base "$local_sha" "refs/remotes/$remote_name/main" || true)
+      fi
+      ;;
+  esac
+  if [ -z "$base" ]; then
+    needs_ui=true
+    continue
+  fi
+  if [ -z "$changed_paths" ]; then changed_paths=$(mktemp "${TMPDIR:-/tmp}/ttd-pre-push.XXXXXX"); fi
+  if ! git diff --name-only --no-renames -z "$base" "$local_sha" > "$changed_paths"; then
+    needs_ui=true
+    continue
+  fi
+  while IFS= read -r -d '' path; do
+    if ui_path "$path"; then needs_ui=true; fi
+  done < "$changed_paths"
+done
+
+if [ "$has_branch" = false ]; then
+  printf '%s\n' 'Through the Days pre-push: no branch update to validate (tags/deletions only).'
+  exit 0
+fi
+if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
+  fail 'The working tree has tracked or untracked changes. Commit, stash or remove them before pushing so checks cover the exact committed tree.'
+fi
+if [ "$needs_ui" = false ]; then
+  printf '%s\n' 'Through the Days pre-push: no UI, shared asset or verification-tooling changes; UI checks are not needed.'
+  exit 0
+fi
+
+printf 'Through the Days pre-push: running npm run verify:ui for %s.\n' "$head"
+status=0
+npm run verify:ui </dev/null || status=$?
+[ "$status" -eq 0 ] || exit "$status"
+[ "$(git rev-parse --verify HEAD)" = "$head" ] || fail 'HEAD changed while checks ran. Push again to validate the new commit.'
+if [ -n "$(git status --porcelain --untracked-files=normal)" ]; then
+  fail 'The working tree changed while checks ran. Commit or clear those changes, then push again.'
+fi
+printf 'Through the Days pre-push: UI checks passed for %s.\n' "$head"

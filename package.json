@@ -10,12 +10,17 @@
     "node": ">=22.20.0"
   },
   "scripts": {
+    "prepare": "bash tools/install-git-hooks.sh",
     "dev": "npm run tauri --workspace @through-the-days/desktop -- dev",
     "dev:web": "npm run dev --workspace @through-the-days/desktop",
     "build": "npm run build --workspace @through-the-days/desktop",
     "build:mac": "npm run tauri --workspace @through-the-days/desktop -- build --bundles app",
     "test": "npm run test --workspace @through-the-days/desktop --",
     "test:e2e": "npm run test:e2e --workspace @through-the-days/desktop --",
+    "test:ci": "CI=true npm test -- --maxWorkers=2 --testTimeout=15000",
+    "test:e2e:ci": "CI=true npm run test:e2e",
+    "test:hooks": "python3 tools/test-git-hooks.py",
+    "verify:ui": "npm run check && npm run test:hooks && npm run test:ci && npm run test:e2e:ci",
     "test:rust": "cargo test --workspace --locked",
     "check": "npm run check --workspace @through-the-days/desktop",
     "openspec": "OPENSPEC_TELEMETRY=0 openspec",
