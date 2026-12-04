@@ -70,6 +70,7 @@ export function JournalAnalysis({
   const range = useRef({ from, to });
   range.current = { from, to };
   const [checking, setChecking] = useState(false);
+  const [sourcesHidden, setSourcesHidden] = useState(false);
   const activePreview = useRef<CbtAnalysisPreview | null>(null),
     sourceCheck = useRef(0);
   activePreview.current = preview;
@@ -96,6 +97,7 @@ export function JournalAnalysis({
     const token = ++serial.current;
     setLoading(true);
     setChecking(false);
+    setSourcesHidden(false);
     setSources([]);
     setPreview(null);
     setResult(null);
@@ -138,6 +140,7 @@ export function JournalAnalysis({
     const invalidate = () => {
       serial.current++;
       setChecking(false);
+      setSourcesHidden(false);
       setPreview(null);
       setResult(null);
       setChosen(null);
@@ -148,7 +151,7 @@ export function JournalAnalysis({
       setRefresh((value) => value + 1);
       void api.cancelCbtJournalAnalysis().catch(() => {});
     };
-    const recheck = () => {
+    const recheck = (event: Event) => {
       if (accepting.current) return;
       const current = activePreview.current;
       if (!current) {
@@ -186,6 +189,7 @@ export function JournalAnalysis({
       const token = ++sourceCheck.current,
         epoch = serial.current;
       setChecking(true);
+      if (event.type === 'journal-changed') setSourcesHidden(true);
       void Promise.all([
         api.cbtSourceManifest(
           current.manifest.sources.map((source) => ({
@@ -205,7 +209,10 @@ export function JournalAnalysis({
             (status.approach ?? 'cbt') !== (current.approach ?? 'cbt')
           )
             invalidate();
-          else setChecking(false);
+          else {
+            setChecking(false);
+            setSourcesHidden(false);
+          }
         })
         .catch(() => {
           if (token === sourceCheck.current && epoch === serial.current) invalidate();
@@ -225,11 +232,18 @@ export function JournalAnalysis({
   }, [preview, result, chosen]);
   function changeApproach(next: CbtApproach) {
     if (next === approach) return;
+    if (targetEdited) {
+      setError(
+        'Save this practice path or discard the analysis before changing the requested approach. Your edited target and choices are still here.',
+      );
+      return;
+    }
     const token = ++serial.current;
     sourceCheck.current++;
     latestApproach.current = next;
     setApproach(next);
     setChecking(false);
+    setSourcesHidden(false);
     setPreview(null);
     setResult(null);
     setChosen(null);
@@ -248,6 +262,7 @@ export function JournalAnalysis({
   function changeSelection(source: CbtJournalSource, checked: boolean) {
     serial.current++;
     setChecking(false);
+    setSourcesHidden(false);
     setPreview(null);
     setResult(null);
     setChosen(null);
@@ -290,7 +305,7 @@ export function JournalAnalysis({
     }
   }
   async function send() {
-    if (!preview || busy) return;
+    if (!preview || busy || checking) return;
     const token = ++serial.current;
     setBusy(true);
     setError(null);
@@ -317,7 +332,7 @@ export function JournalAnalysis({
     }
   }
   async function save() {
-    if (!result || chosen === null || busy) return;
+    if (!result || chosen === null || busy || checking) return;
     const token = serial.current;
     setBusy(true);
     setError(null);
@@ -369,6 +384,7 @@ export function JournalAnalysis({
     setTargetEdited(false);
     setCitation(null);
     setChecking(false);
+    setSourcesHidden(false);
     setPreview(null);
     setResult(null);
     setChosen(null);
@@ -413,30 +429,8 @@ export function JournalAnalysis({
       </Button>
       {error ? <Notice tone="error">{error}</Notice> : null}
       {selectionNotice ? <Notice>{selectionNotice}</Notice> : null}
-      {targetEdited && !result ? (
-        <section aria-label="Edited reflection target">
-          <p>
-            The previous analysis is unavailable. Your own edited target remains here; saving it as
-            a manual path retains no AI material.
-          </p>
-          <TextArea
-            label="My reflection target"
-            value={target}
-            onChange={(event) => {
-              setTarget(event.target.value);
-              operation.current = crypto.randomUUID();
-            }}
-          />
-          <Button busy={busy} disabled={!target.trim()} onClick={() => void saveManualTarget()}>
-            Save as a manual practice path
-          </Button>
-          <Button disabled={busy} variant="quiet" onClick={discard}>
-            Discard edited target
-          </Button>
-        </section>
-      ) : null}
       {checking ? <p role="status">Checking selected sources…</p> : null}
-      <div hidden={checking}>
+      <div hidden={sourcesHidden}>
         {!preview && !result ? (
           <>
             <div className="cbt-source-range">
@@ -548,7 +542,7 @@ export function JournalAnalysis({
               ))}
             </ol>
             <div className="settings-actions">
-              <Button variant="primary" busy={busy} onClick={() => void send()}>
+              <Button variant="primary" busy={busy || checking} onClick={() => void send()}>
                 Send selected journal text
               </Button>
               <Button onClick={discard}>{busy ? 'Cancel analysis' : 'Cancel send preview'}</Button>
@@ -606,88 +600,100 @@ export function JournalAnalysis({
                     </Button>
                   </article>
                 ))}
-                {chosen !== null ? (
-                  <div className="cbt-retain">
-                    <h3>Choose what to practise</h3>
-                    <TextArea
-                      label="My reflection target"
-                      value={target}
-                      onChange={(event) => {
-                        setTarget(event.target.value);
-                        setTargetEdited(true);
-                        operation.current = crypto.randomUUID();
-                      }}
-                    />
-                    <p className="reading-meta">
-                      The starting point came from the selected AI hypothesis. Edit it to say what
-                      you want to explore; worksheet answers stay yours to write.
-                    </p>
-                    <label className="field">
-                      <span className="field__label">Chosen exercise</span>
-                      <select
-                        value={exercise}
-                        onChange={(event) => {
-                          setExercise(event.target.value as CbtExercise);
-                          operation.current = crypto.randomUUID();
-                        }}
-                      >
-                        {Object.entries(EXERCISES).filter(([id]) => approach === 'both' || (id.startsWith('act') ? 'act' : 'cbt') === approach).map(([id, label]) => (
-                          <option key={id} value={id}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <p className="reading-meta">The suggestions above are starting points. You can choose another manual exercise; its answers stay yours.</p>
-                    <TextField
-                      label="First attempt date"
-                      type="date"
-                      min="0001-01-01"
-                      max="9999-12-31"
-                      value={attemptDate}
-                      onChange={(event) => {
-                        setAttemptDate(event.target.value);
-                        operation.current = crypto.randomUUID();
-                      }}
-                    />
-                    <p>
-                      Save only this displayed hypothesis and its quotes, your confirmed target, the
-                      selected source references and AI provenance. The first exercise will be dated{' '}
-                      {attemptDate}. Other hypotheses and the complete request are not saved.
-                    </p>
-                    <details>
-                      <summary>Source references and AI provenance to retain</summary>
-                      <p>
-                        {APPROACHES[result.approach ?? 'cbt']} · OpenAI · {result.model} · {result.promptVersion} · {result.schemaVersion}
-                      </p>
-                      <ul>
-                        {preview?.manifest.sources.map((source) => (
-                          <li key={key(source)}>
-                            {source.date} · {source.slot} · {SOURCE_FIELDS[source.field]}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                    <Button
-                      variant="primary"
-                      busy={busy}
-                      disabled={!target.trim()}
-                      onClick={() => void save()}
-                    >
-                      Save practice path
-                    </Button>
-                  </div>
-                ) : null}
               </>
             )}
-            <Button variant="quiet" disabled={busy} onClick={discard}>
-              Discard analysis
-            </Button>
           </>
         ) : null}
       </div>
+      {chosen !== null || targetEdited ? (
+        <section className="cbt-retain" aria-label={result ? 'Choose what to practise' : 'Edited reflection target'}
+          hidden={sourcesHidden && !targetEdited}>
+          <h3>Choose what to practise</h3>
+          {!result ? (
+            <p>
+              The previous analysis is unavailable. Your own edited target remains here; saving it as
+              a manual path retains no AI material.
+            </p>
+          ) : null}
+          <TextArea
+            label="My reflection target"
+            value={target}
+            onChange={(event) => {
+              setTarget(event.target.value);
+              setTargetEdited(true);
+              operation.current = crypto.randomUUID();
+            }}
+          />
+          {result ? (
+            <p className="reading-meta">
+              The starting point came from the selected AI hypothesis. Edit it to say what
+              you want to explore; worksheet answers stay yours to write.
+            </p>
+          ) : null}
+          <label className="field">
+            <span className="field__label">Chosen exercise</span>
+            <select
+              value={exercise}
+              onChange={(event) => {
+                setExercise(event.target.value as CbtExercise);
+                operation.current = crypto.randomUUID();
+              }}
+            >
+              {Object.entries(EXERCISES).filter(([id]) => approach === 'both' || (id.startsWith('act') ? 'act' : 'cbt') === approach).map(([id, label]) => (
+                <option key={id} value={id}>{label}</option>
+              ))}
+            </select>
+          </label>
+          <p className="reading-meta">You can choose another manual exercise; its answers stay yours.</p>
+          <TextField
+            label="First attempt date"
+            type="date"
+            min="0001-01-01"
+            max="9999-12-31"
+            value={attemptDate}
+            onChange={(event) => {
+              setAttemptDate(event.target.value);
+              operation.current = crypto.randomUUID();
+            }}
+          />
+          {result ? (
+            <div hidden={sourcesHidden}>
+              <p>
+                Save only this displayed hypothesis and its quotes, your confirmed target, the
+                selected source references and AI provenance. The first exercise will be dated{' '}
+                {attemptDate}. Other hypotheses and the complete request are not saved.
+              </p>
+              <details>
+                <summary>Source references and AI provenance to retain</summary>
+                <p>
+                  {APPROACHES[result.approach ?? 'cbt']} · OpenAI · {result.model} · {result.promptVersion} · {result.schemaVersion}
+                </p>
+                <ul>
+                  {preview?.manifest.sources.map((source) => (
+                    <li key={key(source)}>{source.date} · {source.slot} · {SOURCE_FIELDS[source.field]}</li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+          ) : null}
+          <Button
+            variant="primary"
+            busy={busy || checking}
+            disabled={!target.trim()}
+            onClick={() => void (result ? save() : saveManualTarget())}
+          >
+            {result ? 'Save practice path' : 'Save as a manual practice path'}
+          </Button>
+          {!result ? (
+            <Button disabled={busy} variant="quiet" onClick={discard}>Discard edited target</Button>
+          ) : null}
+        </section>
+      ) : null}
+      {result ? (
+        <Button variant="quiet" disabled={busy} onClick={discard}>Discard analysis</Button>
+      ) : null}
       <Dialog
-        open={citation !== null && !checking && preview !== null}
+        open={citation !== null && !sourcesHidden && preview !== null}
         title="Selected journal input"
         onClose={() => setCitation(null)}
         footer={<Button onClick={() => setCitation(null)}>Back to analysis</Button>}
