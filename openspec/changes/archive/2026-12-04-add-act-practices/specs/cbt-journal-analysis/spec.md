@@ -2,6 +2,35 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Requested journal inputs
+
+The system SHALL offer analysis on request from a saved Morning/Evening entry or CBT & ACT Exercises. The person SHALL choose the current entry or individual text fields within a selected period. Only active sources included in insights SHALL be eligible; saving, changing a date range or opening a journal SHALL start no analysis or remote request.
+
+#### Scenario: Current saved input
+
+- **WHEN** a person chooses Explore with CBT or ACT from a saved Morning entry
+- **THEN** the selector starts with that entry's writing, identifies its date and slot, and offers optional additional saved sources without sending anything.
+
+#### Scenario: Several chosen days
+
+- **WHEN** the person chooses a period containing Morning and Evening entries
+- **THEN** entries and eligible fields are individually selectable and removable, and unselected fields remain outside the request.
+
+#### Scenario: Blank, pending or excluded input
+
+- **WHEN** there is no non-empty eligible selection, an entry is excluded or trashed, or its pending changes cannot be saved
+- **THEN** analysis cannot start; the app explains the reason without substituting old text, treating missing input as zero or changing the entry's inclusion setting.
+
+#### Scenario: Unchanged selections survive a source refresh
+
+- **WHEN** the window regains focus or a journal change refreshes the source list before preview, including a writing field preselected from Today
+- **THEN** every selected entry/field whose saved revision remains eligible stays selected, with no automatic preview or remote request.
+
+#### Scenario: Selected source changed before preview
+
+- **WHEN** a source refresh finds that a selected entry/field changed revision or is no longer available
+- **THEN** only affected selections are removed and a notice asks the person to review the remaining inputs before preview; changed text is not substituted under an earlier selection.
+
 ### Requirement: Exact multi-source consent
 
 Before each journal-analysis send, the system SHALL preview the requested approach, provider, tested model, every selected text and its date, slot and field label, plus total character length. Consent SHALL cover only that approach, manifest and saved revisions. D-030 extends the selected-source exception to ACT analysis without granting history access to one-answer assistance or writing corrections.
@@ -23,7 +52,7 @@ Before each journal-analysis send, the system SHALL preview the requested approa
 
 ### Requirement: Relevant bounded exercise proposals
 
-For a selected hypothesis, the system SHALL offer at most two exercises total across the requested CBT/ACT approaches, with short English reasons tied to its evidence. Only delivered, evaluated choices SHALL appear. The person SHALL be able to choose another manual exercise, edit the target or decline. Analysis SHALL assign no personal value, prescribe unsafe tasks or create records automatically.
+For a selected hypothesis, the system SHALL offer at most two AI exercise proposals total across the requested CBT/ACT approaches, with short English reasons tied to its evidence. Only delivered, evaluated choices SHALL appear. The person SHALL be able to choose another manual exercise, edit the target or decline. Analysis SHALL assign no personal value, prescribe unsafe tasks or create records automatically.
 
 #### Scenario: Generalised self-criticism
 
@@ -48,7 +77,12 @@ For a selected hypothesis, the system SHALL offer at most two exercises total ac
 #### Scenario: Both approaches without doubled options
 
 - **WHEN** the person explicitly requests Both and explores one hypothesis
-- **THEN** its visible exercise choices total at most two across CBT and ACT, not two per approach, with each choice naming its method and purpose.
+- **THEN** its visible AI exercise proposals total at most two across CBT and ACT, not two per approach, with each choice naming its method and purpose.
+
+#### Scenario: Person chooses another manual template
+
+- **WHEN** a person chooses a different delivered manual exercise within the requested approach after reviewing the hypothesis
+- **THEN** the original AI proposals remain limited to two, the separate manual choice creates no inferred answers or value and no additional model request is sent.
 
 #### Scenario: No forced thinking error or value
 
@@ -71,13 +105,13 @@ Journal analysis SHALL gate each enabled CBT/ACT approach on its evaluated model
 
 #### Scenario: No fresh information
 
-- **WHEN** the same selected source revisions and fields have already produced a result in the active analysis
-- **THEN** the app offers correction, a chosen exercise, Pause or Return to Journal rather than another identical model request.
+- **WHEN** the same selected source revisions, fields and requested approach have already produced a result in the connection session, including after the analysis view remounts or the person switches away from and back to that approach
+- **THEN** a distinct repeated-input outcome sends nothing and offers correction, a chosen exercise, Pause or Return to Journal instead of a generic failure; replacing/removing the key or erasing app data resets the transient guard without granting new consent.
 
 #### Scenario: Failure, refusal or cancellation
 
-- **WHEN** a synthetic request times out, is refused, returns invalid output, is cancelled or completes after cancellation
-- **THEN** no result or practice is applied, the app reports the actual outcome and does not retry or switch models automatically.
+- **WHEN** a synthetic request times out, is refused, returns invalid output, is cancelled during any unsent stage or completes after cancellation
+- **THEN** no result or practice is applied, provider-neutral English reports the actual outcome without referring to a writing correction, and the app does not retry or switch models automatically; a later explicitly consented request can retry an unsuccessful key check.
 
 #### Scenario: Acute-support result
 

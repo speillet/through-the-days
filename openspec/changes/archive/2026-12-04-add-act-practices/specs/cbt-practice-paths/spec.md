@@ -36,6 +36,16 @@ Every practice attempt SHALL link to exactly one legacy worksheet, action plan o
 - **WHEN** creating or restoring an attempt would associate more than one worksheet, plan or guided exercise with that attempt
 - **THEN** the operation is rejected without creating a partial path or duplicate answer authority.
 
+#### Scenario: Changed retry payload
+
+- **WHEN** an existing creation operation ID is reused with a different target, date, exercise or retained analysis
+- **THEN** the request reports a conflict without creating or replacing records, while an unchanged retry keeps its original attempt identity even after later authored edits.
+
+#### Scenario: Creation retry after path deletion
+
+- **WHEN** a previously used creation operation ID is retried after its path is permanently deleted or expires from trash, including after encrypted recovery
+- **THEN** the operation reports that the original record is unavailable and content-free identity bookkeeping prevents recreating the path or an exercise, without retaining its deleted authored target or generated analysis.
+
 ### Requirement: Neutral longitudinal review
 
 A path SHALL show chronological links to its typed attempts, reported observations and authored review notes. Missing or Not yet outcomes SHALL remain unknown; completion SHALL not imply clinical improvement or value achievement. Path associations SHALL add no journal action, canonical win, goal event or duplicate exercise/plan count to reading views.

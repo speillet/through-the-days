@@ -1,5 +1,15 @@
 # Development status
 
+## Journal-led ACT software on December 4, 2026
+
+D-030 and the exact content approval D-031 are implemented: selected saved journal inputs can be explored with CBT, ACT or an explicitly chosen Both approach; four original ACT reflections also work fully offline. Separate versioned guided answers preserve authored language, optional steps, acknowledged revisions, correction history and 30-day trash. Flexible paths add distinct dated attempts; a separately confirmed action uses the existing plan authority. No value, answer, goal, win or outcome is inferred. [ACT delivery](act-practices.md) records entry routes, contracts and verification.
+
+Schema 7 follows the delivered schema-6 emotion barrier. Protected upgrades and encrypted/safety recovery include guided-only/trash-only journals, typed links and history. Actual older schema-5 and schema-6 readers refuse the new journal before data writes; a checkpointed refusal leaves every file byte-identical. Downgrade uses a compatible older build and its verified pre-upgrade backup while preserving the newer journal aside. Content-free operation identities prevent replay after permanent path deletion, including after recovery; changed live retries conflict without duplicating private request text.
+
+The separate ACT/Both gate enables only `gpt-5.4-mini-2026-03-17` / `journal-act-1` / `journal-act-schema-1`, low reasoning, after twelve authorised synthetic live cases pass (19,243 input and 3,027 output tokens). The original CBT gate remains separate. These checks are prototype evidence, not clinical validation; no personal journal was sent. Weekly/timeline evidence names each ACT template and counts distinct exercises, plans, actions and wins without treating a value as completed.
+
+The final interface suite passes 682 cases; the workspace Rust suite passes 346 cases with four live-only evaluations deliberately ignored. TypeScript, formatting and strict Clippy pass. All 218 compiled-browser cases and fourteen isolated native launches pass; the final browser-only guided-ID parity fix is followed by 36 passing ACT/legacy-practice journeys. The debug bundle builds and passes strict codesign verification; release-mode compilation also passes. [ACT delivery](act-practices.md) records exact boundaries and the fixture regression. Original physical keyboard, VoiceOver, Keychain/file dialogs, exFAT, OS-offline and other native acceptance remain open in their original changes. The installed application and personal journal remain untouched.
+
 ## Expanded-emotion PR test follow-up on December 3, 2026
 
 The first PR #138 interface job passed 641 cases and hit its 15-second deadline in the existing small-win CRUD/insights-choice case. That case simulated every character of four long synthetic texts through the full Today workspace. It now uses real clipboard paste for those texts and retains Enter submission, all three additions, blank-edit feedback, individual insights choice, removal and the final exact persisted answers. Incremental typing/autosave scenarios remain unchanged. No production code, timeout or retry changes.
@@ -24,7 +34,9 @@ Verified scenarios are synchronised to affected main specs; narrowly verified de
 
 ## ACT planning on December 2, 2026
 
-The person confirmed ACT from selected journal analysis plus manual offline exercises (D-030). [add-act-practices](../openspec/changes/add-act-practices/proposal.md) defines four proposed original templates, independent authored values/answers, flexible dated attempts and an ACT-specific evaluation gate for the existing consent-bound journal route. The exact English questions remain reviewable draft content under O-012.
+Historical planning snapshot; the December 4 delivery above supersedes its runtime and content-review status.
+
+The person confirmed ACT from selected journal analysis plus manual offline exercises (D-030). [add-act-practices](../openspec/changes/archive/2026-12-04-add-act-practices/proposal.md) defines four proposed original templates, independent authored values/answers, flexible dated attempts and an ACT-specific evaluation gate for the existing consent-bound journal route. The exact English questions remain reviewable draft content under O-012.
 
 Current seven-answer thought records and three exercise-kind variants are not a generic ACT engine. The plan retains their meaning, proposes separate bounded versioned guided records, reuses the existing action-plan authority and extends typed source/evidence/recovery boundaries. The provisional ACT schema step follows the emotion compatibility barrier and must be checked before implementation. This is specification work only: no ACT runtime support, migration, live model evaluation, main-spec sync or milestone closure is claimed. All new implementation tasks remain unchecked.
 

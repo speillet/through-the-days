@@ -60,3 +60,7 @@ Status: manual implementation authorised on 25 November and continued CBT/OpenAI
 ### Test synchronisation follow-up (2 December 2026)
 
 The post-merge main CI exposed a one-second full-App startup assumption in task 6.2's reminder regression. Its three mounts now await React startup commits before synchronous assertions; no application behavior or completion checkbox changes. All thirteen practice-reliability cases, ten independent reminder runs and all 634 interface cases with CI's worker/timeout flags pass. Main specs stay unchanged because only the test's synchronisation was repaired.
+
+### ACT specification reconciliation (4 December 2026)
+
+The later ACT delivery extends the shared Weekly Review and timeline contracts. Their MODIFIED blocks now preserve the verified ACT scenarios already synchronised to main, so a future companion archive cannot remove them. This does not deliver later library content or change the unchecked physical acceptance task 5.1.

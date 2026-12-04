@@ -1,6 +1,6 @@
 # Technical design
 
-Architecture, storage, repository structure, and data contracts for the macOS application. Milestone 1 (the offline journal) implements the journal storage, protection, backups and commands described for it here; sections about later milestones remain plans.
+Architecture, storage, repository structure, and data contracts for the macOS application. The offline journal, reading, CBT and journal-led/offline ACT software are implemented; their delivery documents distinguish tested behavior from original physical native acceptance. Sections about exploration, analytics and distribution remain plans.
 
 Section numbers match the [detailed product reference](../README_THROUGH_THE_DAYS.md) so existing OpenSpec source references stay meaningful.
 
@@ -24,7 +24,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
 | ChatGPT pipeline | **Python 3.12+, uv, Pydantic, Typer, pytest** | Testable data ingestion and classification |
 | Derived analytics | **DuckDB** (optional) | Local queries and reports; never the journal's primary source of truth |
 | Charts | Recharts, ECharts or Visx; select at prototype stage | Trends, timelines, word counts and goal progress |
-| CBT engine | Versioned guided worksheets + deterministic logic | Seven-step thought records work **without AI** |
+| CBT and ACT exercises | Legacy seven-step thought records plus bounded versioned ACT guided records | Both methods work **without AI**; answers and action outcomes have separate authorities |
 | Optional AI assistance | Remote providers with the person's own API key in Keychain: **Claude**, then OpenAI, then OpenRouter (D-018); no local model | Requested writing corrections, then optional Socratic questions and structured summaries |
 | Blog export | **Hugo**, manually reviewed | Export selected aggregates, never private journal text by default |
 
@@ -36,13 +36,13 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
                  ┌───────────────────────────────────────────┐
                  │             macOS app (Tauri)             │
                  │ React / calendar / book reader / check-in │
-                 │ CBT worksheets / progress timeline / charts│
+                 │ CBT / ACT exercises / timeline / charts    │
                  └─────────────────────┬─────────────────────┘
                                        │ Tauri commands
                                        ▼
                  ┌───────────────────────────────────────────┐
                  │         Local SQLite (source of truth)    │
-                 │ Entries + reflections + goals + CBT + tags│
+                 │ Entries + reflections + CBT / ACT + tags  │
                  └─────────────────────┬─────────────────────┘
                                        │ authorised local snapshots
                                        ▼
@@ -60,7 +60,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
 
 Use a dedicated macOS app data directory, resolved with Tauri's runtime path APIs, typically beneath `~/Library/Application Support/<application identifier>/`.
 
-- `journal.sqlite`: journal entries, emotions, achievements, tags, goals, counters, CBT sessions and local preferences.
+- `journal.sqlite`: implemented entries, reading records, CBT sessions/plans, ACT guided records, practice paths and local preferences; later tags/goals/counters extend this authority.
 - `analytics.duckdb`: derived statistics and imported conversations if analytics is enabled.
 - `backups/`: local backups with a **documented encryption policy**.
 - **Never** store private content in the Git repository.
@@ -69,6 +69,8 @@ Use a dedicated macOS app data directory, resolved with Tauri's runtime path API
 For the first personal MVP, rely on macOS session/disk protections for the live store and describe ordinary SQLite as unencrypted by the application; do not assume FileVault is enabled. A separate application vault password is out of this initial scope. API secrets belong in macOS Keychain.
 
 Before real use, provide encrypted local backups with a dedicated portable passphrase and optional Keychain storage. Back up daily while the app is active, with next-launch catch-up after a missed day. An unavailable passphrase means backup is pending, never falsely successful. A consistent recoverable encrypted backup is required before migrating an existing journal; pause safely if it cannot be made. Fresh database creation needs no prior snapshot. Backups go to a folder the person chooses in the app, and the 30 latest validated backups are kept (D-009); the confirmed 30-day period applies to trash, not backups. The [backup format](backup-format.md) specifies the encryption, validation, retention and recovery contract.
+
+Current writes and normal restore use schema 7, following schema 6's emotion minimum-reader barrier. Supported live schemas 1–6 require the verified encrypted pre-upgrade backup before mutation. The actual older readers refuse schema 7; rollback uses the compatible older build and its pre-upgrade backup with the newer journal kept aside. The encrypted backup envelope remains version 1 and the 72-word vocabulary remains version 2. See [ACT recovery](act-practices.md#persistence-deletion-and-recovery).
 
 Deleted entries stay in local trash for 30 days with explicit restore/permanent deletion. Active cleanup or next launch removes expired live-store records and related retained data. Permanent deletion, the expiry purge and milestone deletion zero the removed text and checkpoint SQLite's write-ahead log at once, so the text leaves the live journal files without waiting for the app to quit ([backup contract](backup-format.md#deleted-content-in-the-live-journal)). Restore never overwrites an occupied date/slot. Older independent backup/export copies have a separate retention/protection policy; ordinary deletion makes no forensic-erasure promise.
 
@@ -119,7 +121,10 @@ Constraints: enforce uniqueness of `(entry_date, slot)` for **active** entries, 
 - `entry_reflections(entry_id, intention, helped_me, learned, gratitude, free_note)`: extend the existing optional reflection entity; depth is a presentation preference, not another entry table.
 - `tracked_goals`, `goal_events`, `goal_periods`, `goal_milestones`: independent counters, reduction goals, milestones and non-destructive history.
 - `keyword_definitions`, `keyword_matches`, `analysis_runs`: versioned dictionaries and auditable occurrences.
-- `cbt_sessions`, `cbt_answers`, `cbt_action_plans`: saved exercises and plans; extend existing plans with prediction, effort, schedule/time zone, observation, lesson, explicit review status, and audit history rather than adding a parallel experiment table.
+- `cbt_sessions` and `cbt_session_history`: the existing fixed seven-answer thought-record aggregate and acknowledged correction history; there is no separate runtime `cbt_answers` table.
+- `cbt_action_plans` and `cbt_plan_history`: finite actions, prediction, effort, schedule/time zone, observation, lesson, explicit review status and history. ACT-origin actions use this same authority with a typed `guidedExerciseId`, separate from the legacy worksheet `sessionId`.
+- `guided_exercises` and `guided_exercise_history`: bounded versioned ACT answers and authored values, independently of journal prose, path notes and AI material; `guided_exercise_ids` and `guided_plan_operations` protect deleted identities and explicit action retries without copying private action text into bookkeeping.
+- `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations` and `cbt_practice_links`: flexible targets/review notes, history and exactly-one typed attempts linked to a worksheet, plan or guided exercise. The separate opaque `cbt_practice_creation_ids` ledger prevents creation retries from resurrecting deleted paths.
 - AI request records: **technical metadata only by default** (surface, provider, model, timestamps, prompt version, outcome, corrections offered and accepted); never the key, and no private prompts or responses unless explicitly opted in. Kept on this Mac outside the journal (D-021), in `ai-requests.jsonl` next to the backup plan, latest 500 only: no journal schema change, and they are neither backed up nor restored.
 - `journal_revisions` (later): recover previous edited versions.
 - `app_settings`: English locale, theme, suggested writing times/depths, time zone, reduced motion, Gentle view, display preferences and sources.
@@ -130,7 +135,15 @@ Constraints: enforce uniqueness of `(entry_date, slot)` for **active** entries, 
 - `timeline_milestones`: explicit private dated milestones, distinct from goal milestones.
 - `pinned_memories`, `insight_runs`, and derived chunks: source-linked cards and versioned analysis metadata; raw content retention is opt-in and deletion/visibility propagates.
 
-These are conceptual entities, not executable migration instructions. Add fields once through versioned migrations; do not copy the appendix's illustrative DDL unchanged. Source-version fingerprints support freshness and reproducibility while authorised revisions exist, not indefinite storage of deleted passages.
+The exercise, practice and reading aggregates above describe delivered authorities; the other future entities remain conceptual rather than executable migration instructions. Add fields once through versioned migrations; do not copy the appendix's illustrative DDL unchanged. Source-version fingerprints support freshness and reproducibility while authorised revisions exist, not indefinite storage of deleted passages.
+
+### 11.2.1. Delivered ACT record and source boundaries
+
+The shared immutable registry in `crates/journal-core/assets/act-templates.json` defines four approved version-1 templates with three to five optional keyed questions. Rust and React use the same IDs, keys and original English wording. Each saved guided exercise owns its chosen date, optional journal source, current step, keyed authored answers, acknowledged revision, explicit status, original timestamps and insight choice. Unknown template versions, extra fields, invalid keys and ambiguous associations are rejected at save/restore boundaries. Empty answers stay missing, values stay person-authored directions and completing reflection records no clinical or action outcome.
+
+A standalone ACT reflection is a first-class typed evidence source even without a path. Shared weekly/timeline queries use its template title and appropriate excerpt instead of assuming every first answer is a CBT situation. Eligible exercises count once on their chosen date; plans, journal actions, canonical wins and path links remain distinct. Transitive origin/source permissions, freshness and Gentle view apply to both methods.
+
+Manual selection and all four flows work offline. Requested journal analysis reuses exact saved-source selection, a visible CBT/ACT/explicit Both choice, fresh preview/consent and tentative corrigible evidence. CBT remains the legacy default. ACT/Both has its own evaluated prompt/schema/model gate; it does not broaden one-answer CBT help or writing corrections. AI proposes at most two exercises total per hypothesis, while the person may explicitly choose another delivered manual exercise within the requested approach. Acceptance creates a path and first typed attempt atomically; later dated attempts preserve earlier answers. An action plan requires its own editable preview and explicit confirmation. See [ACT delivery and evaluation limits](act-practices.md) and [ADR 0006](adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md).
 
 ### 11.3. Fictional sample entry (JSON)
 
@@ -272,6 +285,8 @@ conversations.json
 
 ### 19.1. Additional SQLite schemas (illustrative)
 
+This historical appendix sketch is not the runtime schema. In particular, delivered CBT answers live in their validated seven-answer session aggregate and ACT uses separate versioned guided aggregates as described in §11.2. The current schema and migrations are in `crates/journal-core/src/schema.rs`.
+
 ```sql
 -- Add appropriate foreign keys and created_at_utc/updated_at_utc columns.
 -- These ALTER statements are examples for upgrading an existing database.
@@ -338,7 +353,7 @@ CREATE TABLE keyword_definitions (
 );
 ```
 
-**Other tables requiring DDL, migrations and tests:** `tags`, `tag_aliases`, `entry_tags`, `day_tags`, `entry_reflections`, `goal_milestones`, `keyword_matches`, `analysis_runs`, `cbt_action_plans`. Implement the full DDL before developing the corresponding phases. Do not run these `ALTER` statements against a fresh database that already contains the columns.
+**Later entities requiring DDL, migrations and tests:** `tags`, `tag_aliases`, `entry_tags`, `day_tags`, `goal_milestones`, `keyword_matches`, `analysis_runs`. Reflections, plans and guided exercises already use validated aggregates; inspect those authorities before extending them. Do not run these illustrative `ALTER` statements against a fresh database that already contains the columns.
 
 ### 19.2. Service contracts (pseudo-TypeScript)
 
@@ -379,6 +394,15 @@ interface CbtSession {
   status: 'draft' | 'paused' | 'complete';
   userAnswers: Record<string, string>;
 }
+
+// Current bounded guided-record contract; the earlier interfaces are conceptual sketches.
+interface GuidedExercise {
+  id: string; date: string; sourceEntryId: string | null;
+  templateId: string; revision: number; step: string;
+  status: 'inProgress' | 'paused' | 'completed';
+  answers: Record<string, string>; includeInInsights: boolean;
+  createdAt: number; updatedAt: number; completedAt: number | null;
+}
 ```
 
 ### 19.3. Required application commands
@@ -393,10 +417,15 @@ interface CbtSession {
 | `get_goal_snapshot` | Compute counters based on date convention | Explicit units and time zone |
 | `start_cbt_session` / `save_cbt_step` | Persist guided CBT worksheets | Must work without LLM |
 | `suggest_cbt_next_step` | Optional LLM support | Consent, schema validation, no automatic changes |
+| `guided_exercises` / `guided_exercise` / `save_guided_exercise` / `guided_exercise_history` | Persist and resume bounded versioned ACT reflections | Registry validation, acknowledged revisions, offline use and preserved authored language |
+| `trash_guided_exercise` / `guided_trash` / `restore_guided_exercise` / `delete_guided_exercise` | Independent guided-record lifecycle | 30-day trash/history; retain independently owned plans and journal sources |
+| `create_action_from_guided` | Confirm one existing action plan with a typed ACT origin | Explicit editable preview; operation identity/fingerprint; no automatic value, win or outcome |
 | `request_corrections` / `finish_corrections` | Requested spelling, grammar and punctuation corrections for one field, and the number accepted | Per-request consent, validated corrections, nothing applied until accepted (D-019) |
 | `save_ai_key` / `check_ai_key` / `remove_ai_key` / `select_ai_model` / `ai_status` / `cancel_ai_request` | Provider key in Keychain, key check, tested model choice | Key never returned to the renderer, logged or backed up (D-018) |
 
-Milestone 1 delivers the journal commands defined in `apps/desktop/src/api/types.ts` and `apps/desktop/src-tauri/src/commands.rs`: entries (`entries_on`, `save_entry`, `list_entries`), trash, preferences, backups, restore, protected migration, startup retry and erasure. The reading branch adds search_entries, reading_report, weekly review/notes/summary commands and milestone list/save/delete commands. Shared Rust queries provide timeline ranges and metric denominators, replacing the conceptual get_timeline name. Schema 3 persists weekly notes and private milestones with protected migration and encrypted backup/restore validation. Literal-token FTS5 search is rebuilt in memory from active saved entries. Other conceptual commands belong to later milestones.
+Milestone 1 delivers entries (`entries_on`, `save_entry`, `list_entries`), trash, preferences, backups, restore, protected migration, startup retry and erasure. Reading adds search_entries, reading_report, weekly review/notes/summary commands and milestone list/save/delete commands. Shared Rust queries provide timeline ranges and metric denominators, replacing the conceptual get_timeline name. Schema 3 persists weekly notes and private milestones; schema 4 adds CBT sessions/plans; schema 5 adds practice paths; schema 6 gates expanded emotions; schema 7 adds bounded ACT records and typed associations. Literal-token FTS5 search is rebuilt in memory from active saved entries.
+
+Current command contracts are defined in `apps/desktop/src/api/client.ts`, its typed API modules and `apps/desktop/src-tauri/src/commands.rs`; earlier `start_cbt_session`, `save_cbt_step` and other conceptual names in the table are not literal command names. The delivered selected-journal prepare/send/accept commands include the requested approach in preview identity and retained provenance. Shared practice APIs create/resume typed dated attempts with optimistic revisions and operation IDs, and reading projections navigate exact guided sources. [Journal-led practice](cbt-journal-practice.md) and [ACT delivery](act-practices.md) document these public flows and remaining native acceptance. Other conceptual commands belong to later milestones.
 
 **Cross-cutting invariants:** minimal Tauri permissions, parameterised SQL, no arbitrary filesystem paths supplied by renderer, no API keys in logs, correct recalculation after edits, HTML escaping/sanitisation, tested backups, and exclusively synthetic CI fixtures.
 

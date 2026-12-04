@@ -8,6 +8,8 @@ Sources: README_THROUGH_THE_DAYS.md §§18.1–18.4, 18.6–18.7, 20 case 18.
 
 ## Requirements
 
+Additional sources: D-030–D-031; ACT guided answers and immutable templates are owned by act-practices, journal interpretation by cbt-journal-analysis, flexible attempts by cbt-practice-paths and finite actions by cbt-worksheets.
+
 ### Requirement: Offline thought record
 
 The system SHALL offer D-013’s seven-step manual thought record: situation, emotions with optional intensity, automatic thought, supporting facts, qualifying facts, a believable balanced alternative, and feelings afterwards with an optional next step. All answers SHALL be optional, and first-party questions SHALL use the wording recorded in the design.
@@ -193,3 +195,27 @@ An existing thought record or action plan SHALL optionally belong to one practic
 
 - **WHEN** a linked worksheet or plan appears in Weekly Review or the optional CBT timeline layer
 - **THEN** its existing chosen-date counting and source-permission rules apply once, without an extra observation for its path association or resurfacing stale source-derived analysis.
+
+### Requirement: Explicit ACT-origin action
+
+The system SHALL let the person explicitly create an existing action plan from an ACT reflection while keeping the reflection and plan as separate authorities. Writing a value/action or completing reflection SHALL create no plan automatically. The existing optional schedule, single opt-in reminder and explicit outcomes SHALL apply without a duplicate ACT plan store.
+
+#### Scenario: Action considered without a plan
+
+- **WHEN** a person answers a values/action question and completes or pauses the reflection without confirming a plan
+- **THEN** only the guided answers are saved; no plan, goal, win, reminder or action outcome is created.
+
+#### Scenario: Explicit manageable action
+
+- **WHEN** the person reviews and confirms a small action from an ACT reflection
+- **THEN** one existing action-plan record owns its step, optional schedule/review, later observation, outcome and correction history, with an explicit typed origin link rather than a second plan or outcome store in the guided answers.
+
+#### Scenario: Later review or decline
+
+- **WHEN** the person later chooses Done, Partly, Not yet, No longer relevant or skips the linked action's review
+- **THEN** only the explicit plan outcome is recorded, Skip invents no outcome, and the ACT value is never marked completed or failed.
+
+#### Scenario: Origin removed
+
+- **WHEN** the ACT reflection is trashed or permanently deleted
+- **THEN** active derived evidence follows the linked-source permission rules while the independently authored plan remains available and is not deleted or recreated automatically.

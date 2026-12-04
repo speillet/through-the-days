@@ -1,12 +1,12 @@
-# ACT practices
+# act-practices Specification
 
 ## Purpose
 
 Offer optional, bounded ACT reflection and personally chosen action alongside CBT, preserving independent authored answers and flexible offline continuation without requiring thought disputation or symptom improvement.
 
-Sources: README_THROUGH_THE_DAYS.md §§18.1–18.8; D-013–D-015, D-023–D-025 and D-030. This capability owns ACT template content and guided answers; shared `llm-assistance` owns assistant conduct/consent, `cbt-journal-analysis` owns selected-source interpretation and `cbt-worksheets` owns action plans. Exact proposed wording is in ../../templates.md and remains subject to O-012 review.
+Sources: README_THROUGH_THE_DAYS.md §§18.1–18.8; D-013–D-015, D-023–D-025, D-030 and D-031. This capability owns ACT template content and guided answers; shared `llm-assistance` owns assistant conduct/consent, `cbt-journal-analysis` owns selected-source interpretation and `cbt-worksheets` owns action plans. Exact version-1 wording is reviewed in openspec/changes/archive/2026-12-04-add-act-practices/templates.md under D-031; later P2 content remains subject to O-012.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Bounded original ACT templates
 

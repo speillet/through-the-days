@@ -1,12 +1,12 @@
-# Draft ACT template content
+# Reviewed ACT template content
 
-Status: original proposed product copy for O-012 review, not approved delivered content or a treatment manual. All four templates and supporting copy must be reviewed before their dependent implementation. These are brief reflection tools; no clinical-effectiveness claim is made.
+Status: the person confirmed the exact four original templates, support copy and framing on December 3, 2026 (D-031), resolving the ACT portion of O-012. The immutable IDs and keys below are approved for version-1 implementation. This content review is not delivery evidence or a treatment manual; no clinical-effectiveness claim is made.
 
 Conceptual references: [ACBS's six ACT processes](https://contextualscience.org/six_core_processes_act) explains attention, defusion, acceptance and chosen values/action. [WHO's Doing What Matters in Times of Stress](https://www.who.int/publications/i/item/9789240003927) supplies a public self-help context. The wording below is original; it does not reproduce the WHO guide, artwork or exercises, and those sources do not validate this application's content.
 
 ## Shared framing and behavior
 
-Proposed introductory copy:
+Reviewed introductory copy:
 
 > Every question is optional. This is a space to notice an experience and choose what matters to you. You do not have to change a thought, feel better or complete an action. Skip a question, pause or return to your journal whenever you want.
 
@@ -20,7 +20,7 @@ An optional **Plan a small action** control opens the existing action-plan autho
 
 Purpose copy: "Notice a thought without having to follow it or settle whether it is true."
 
-| Step | Stable key | Exact proposed question |
+| Step | Stable key | Exact reviewed question |
 |---|---|---|
 | 1 | thought | What thought is catching your attention? |
 | 2 | context | What was happening when you noticed it? |
@@ -35,7 +35,7 @@ Optional output: a dated authored reflection and an explicitly chosen small-acti
 
 Purpose copy: "Bring some attention to what is here, using an anchor that feels comfortable."
 
-| Step | Stable key | Exact proposed question |
+| Step | Stable key | Exact reviewed question |
 |---|---|---|
 | 1 | anchor | What around you feels comfortable to notice, such as an object, a sound or contact with a chair? |
 | 2 | noticed | What do you notice about it right now? |
@@ -49,7 +49,7 @@ Optional output: a dated reflection, not a concentration score, prescribed medit
 
 Purpose copy: "Explore whether there is a little room for an internal experience, without needing it to disappear."
 
-| Step | Stable key | Exact proposed question |
+| Step | Stable key | Exact reviewed question |
 |---|---|---|
 | 1 | experience | What feeling or internal experience would you like to name, if any? |
 | 2 | willingness | If it feels comfortable, what might it be like to let this be here briefly without trying to fix it? |
@@ -64,7 +64,7 @@ Optional output: the person's own observations and choice. There is no prescribe
 
 Purpose copy: "Name a direction that matters to you and consider one manageable way to act on it."
 
-| Step | Stable key | Exact proposed question |
+| Step | Stable key | Exact reviewed question |
 |---|---|---|
 | 1 | context | In what part of your life would you like to reflect today? |
 | 2 | value | What quality or direction would you personally like to bring to this situation? |

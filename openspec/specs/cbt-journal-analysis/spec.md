@@ -8,13 +8,15 @@ Sources: README_THROUGH_THE_DAYS.md §§18.1, 18.3, 18.5–18.8; D-008, D-018, D
 
 ## Requirements
 
+Additional sources: D-030–D-031; ACT guided answers and immutable templates are owned by act-practices, journal interpretation by cbt-journal-analysis, flexible attempts by cbt-practice-paths and finite actions by cbt-worksheets.
+
 ### Requirement: Requested journal inputs
 
-The system SHALL offer analysis on request from a saved Morning/Evening entry or CBT Exercises. The person SHALL choose the current entry or individual text fields within a selected period. Only active sources included in insights SHALL be eligible; saving, changing a date range or opening a journal SHALL start no analysis or remote request.
+The system SHALL offer analysis on request from a saved Morning/Evening entry or CBT & ACT Exercises. The person SHALL choose the current entry or individual text fields within a selected period. Only active sources included in insights SHALL be eligible; saving, changing a date range or opening a journal SHALL start no analysis or remote request.
 
 #### Scenario: Current saved input
 
-- **WHEN** a person chooses Analyse journal for CBT from a saved Morning entry
+- **WHEN** a person chooses Explore with CBT or ACT from a saved Morning entry
 - **THEN** the selector starts with that entry's writing, identifies its date and slot, and offers optional additional saved sources without sending anything.
 
 #### Scenario: Several chosen days
@@ -39,7 +41,7 @@ The system SHALL offer analysis on request from a saved Morning/Evening entry or
 
 ### Requirement: Exact multi-source consent
 
-Before each journal-analysis send, the system SHALL preview the provider, tested model, every selected text and its date, slot and field label, plus total character length. Consent SHALL cover only that manifest and its saved revisions. This explicit multi-source exception to D-020 SHALL grant no history access to one-answer assistance or writing corrections.
+Before each journal-analysis send, the system SHALL preview the requested approach, provider, tested model, every selected text and its date, slot and field label, plus total character length. Consent SHALL cover only that approach, manifest and saved revisions. D-030 extends the selected-source exception to ACT analysis without granting history access to one-answer assistance or writing corrections.
 
 #### Scenario: Multilingual preview cancelled
 
@@ -48,7 +50,7 @@ Before each journal-analysis send, the system SHALL preview the provider, tested
 
 #### Scenario: Selection changed after preview
 
-- **WHEN** a source, field, model or saved revision changes after preview
+- **WHEN** an approach, source, field, model or saved revision changes after preview
 - **THEN** the old approval cannot send the changed payload and a new preview and approval are required.
 
 #### Scenario: Fields outside the selection
@@ -110,7 +112,7 @@ Each hypothesis SHALL distinguish source-supported observations from tentative l
 
 ### Requirement: Relevant bounded exercise proposals
 
-For a selected hypothesis, the system SHALL offer at most two relevant exercises from the delivered thought-record, small-action and problem-solving flows, with short English reasons tied to its evidence. The person SHALL be able to choose another manual exercise, edit the target or decline. No prescription, unsafe assignment or automatic completion SHALL result from analysis.
+For a selected hypothesis, the system SHALL offer at most two AI exercise proposals total across the requested CBT/ACT approaches, with short English reasons tied to its evidence. Only delivered, evaluated choices SHALL appear. The person SHALL be able to choose another manual exercise, edit the target or decline. Analysis SHALL assign no personal value, prescribe unsafe tasks or create records automatically.
 
 #### Scenario: Generalised self-criticism
 
@@ -126,6 +128,36 @@ For a selected hypothesis, the system SHALL offer at most two relevant exercises
 
 - **WHEN** the person rejects all hypotheses or exercise proposals
 - **THEN** no practice path, worksheet, plan, outcome, win or goal event is created.
+
+#### Scenario: ACT from selected journal input
+
+- **WHEN** a person requests ACT analysis of selected saved writing that supports a possible thought-entanglement or avoidance hypothesis
+- **THEN** the app can propose a delivered ACT template with evidence, qualifying limits and an editable target, without replacing the requested journal-led flow with an empty manual worksheet.
+
+#### Scenario: Both approaches without doubled options
+
+- **WHEN** the person explicitly requests Both and explores one hypothesis
+- **THEN** its visible AI exercise proposals total at most two across CBT and ACT, not two per approach, with each choice naming its method and purpose.
+
+#### Scenario: Person chooses another manual template
+
+- **WHEN** a person chooses a different delivered manual exercise within the requested approach after reviewing the hypothesis
+- **THEN** the original AI proposals remain limited to two, the separate manual choice creates no inferred answers or value and no additional model request is sent.
+
+#### Scenario: No forced thinking error or value
+
+- **WHEN** selected text supports a proportionate conclusion or expresses the person's preference without evidence of a thinking error
+- **THEN** analysis can offer no hypothesis, cannot invent a distortion or chosen value, and leaves manual ACT access available.
+
+#### Scenario: Defusion without endorsing a factual claim
+
+- **WHEN** a selected thought treats a delayed reply as proof of hostile intent and the person requests ACT
+- **THEN** the AI interpretation acknowledges uncertainty rather than endorsing that motive, while a defusion exercise need not require the person to dispute or replace the thought.
+
+#### Scenario: A real concern can still be explored
+
+- **WHEN** selected writing describes a proportionate concern and the person requests ACT to explore how they respond to it
+- **THEN** an optional ACT invitation may be grounded in that reported experience without labelling the concern distorted, denying the facts or requiring a corrective thought.
 
 ### Requirement: Approved selective retention
 
@@ -172,11 +204,11 @@ The system SHALL recheck source revisions and eligibility before sending, accept
 
 ### Requirement: Bounded evaluated analysis
 
-Journal analysis SHALL have its own evaluated model/prompt gate, cancellation and repetition controls. Unchanged selected inputs SHALL not support repeated reassurance requests in the active analysis. Failures SHALL preserve manual workflows; acute-support output SHALL stop analysis and use the existing verified France support flow without reflection assignments or a risk score.
+Journal analysis SHALL gate each enabled CBT/ACT approach on its evaluated model, versioned prompt/schema and validated output vocabulary. Cancellation and repetition controls SHALL apply to unchanged inputs and approach. Failure SHALL preserve manual work without automatic retry/model switching; acute-support output SHALL stop analysis and use existing verified France support without exercise assignments or a risk score.
 
 #### Scenario: No fresh information
 
-- **WHEN** the same selected source revisions and fields have already produced a result in the connection session, including after the analysis view remounts
+- **WHEN** the same selected source revisions, fields and requested approach have already produced a result in the connection session, including after the analysis view remounts or the person switches away from and back to that approach
 - **THEN** a distinct repeated-input outcome sends nothing and offers correction, a chosen exercise, Pause or Return to Journal instead of a generic failure; replacing/removing the key or erasing app data resets the transient guard without granting new consent.
 
 #### Scenario: Failure, refusal or cancellation
@@ -188,3 +220,37 @@ Journal analysis SHALL have its own evaluated model/prompt gate, cancellation an
 
 - **WHEN** a synthetic selection produces acute-support output
 - **THEN** no hypothesis or exercise proposal is offered and the existing verified France support content remains reachable without a connection.
+
+#### Scenario: ACT model not evaluated
+
+- **WHEN** a configured model has no passing ACT source, stance and structured-output evaluation for the new prompt/schema
+- **THEN** ACT AI analysis is identified as unavailable for that model while legacy evaluated CBT analysis and offline manual exercises remain available; the app neither silently changes models nor presents manual-only support as delivered journal-led ACT.
+
+#### Scenario: Invalid method or template
+
+- **WHEN** an output names an unrequested approach, unavailable template, unsupported field or proposal exceeding the selected-hypothesis bound
+- **THEN** validation rejects it before display or acceptance, with no authored record mutation or private payload logging.
+
+#### Scenario: Approach changed without fresh consent
+
+- **WHEN** the person changes the requested approach after a result or approval
+- **THEN** no request starts automatically, existing result authorship remains explicit and any new send requires its own evaluated configuration, exact preview and consent.
+
+### Requirement: Explicit analysis approach
+
+The system SHALL make the requested CBT or ACT approach visible before analysis, with Both available only as an explicit choice. Existing analysis SHALL default to CBT unless changed by the person. The approach SHALL constrain proposals and be shown with saved generated provenance; changing it SHALL never send journal text automatically.
+
+#### Scenario: Existing CBT route
+
+- **WHEN** a person opens the existing journal-analysis route without requesting ACT
+- **THEN** CBT remains visibly selected and no ACT inference, proposal or model request is added implicitly.
+
+#### Scenario: ACT and manual fallback
+
+- **WHEN** the person selects ACT
+- **THEN** analysis continues from the exact selected saved inputs under the shared consent/evidence contracts, while the separate manual ACT catalogue remains usable without analysis.
+
+#### Scenario: Correct or reject an ACT interpretation
+
+- **WHEN** the person reviews an ACT hypothesis
+- **THEN** its source and qualifying quotes are inspectable, unsupported cycle elements remain unknown, and the person can edit the target or reject it without assigning values or creating a path.

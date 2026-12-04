@@ -4,9 +4,9 @@
 
 See proposal.md for the requested scope. The existing journal-led CBT flow already selects exact saved inputs, obtains per-request consent, validates quotes and creates flexible practice paths. Manual thought records and action plans have separate acknowledged persistence, histories, trash and reading evidence.
 
-Observed constraints are concrete: `CbtSession` in crates/journal-core/src/cbt.rs has exactly seven answers, validates step <7 and permits intensity only at two thought-record positions. apps/desktop/src/domain/cbt.ts and ThoughtRecord.tsx hard-code those stages. `CbtExercise`, the practice-operation SQL CHECK and the attempt writer support only thoughtRecord, smallAction and problemSolving. cbt_evidence.rs reads answer 0 as a situation. Adding ACT is therefore not a content-only plug-in or a relabelling of saved CBT answers.
+Baseline constraints were concrete: `CbtSession` in crates/journal-core/src/cbt.rs has exactly seven answers, validates step <7 and permits intensity only at two thought-record positions. apps/desktop/src/domain/cbt.ts and ThoughtRecord.tsx retain those stages. Before this change, `CbtExercise`, the practice-operation SQL CHECK and the attempt writer supported only thoughtRecord, smallAction and problemSolving, and cbt_evidence.rs read answer 0 as a situation. ACT therefore required explicit new boundaries rather than a relabelling of saved CBT answers.
 
-Confirmed constraints: D-030 requires ACT from selected journal inputs in the first delivered scope, plus manual offline exercises. D-023–025 retain exact consent and flexible dated continuation. Values are authored within exercises/paths; no global values manager is included. The exact draft questions still need O-012 content review. The storage and compatibility choices below are proposed engineering, not existing delivered support.
+Confirmed constraints: D-030 requires ACT from selected journal inputs in the first delivered scope, plus manual offline exercises. D-023–025 retain exact consent and flexible dated continuation. Values are authored within exercises/paths; no global values manager is included. The exact questions, support copy and framing are confirmed by D-031 on December 3, 2026. The storage and compatibility choices below are implemented; [delivery evidence](../../../../docs/act-practices.md) distinguishes software verification from the original outstanding physical native checks.
 
 ## Requirement ownership references
 
@@ -26,7 +26,7 @@ These references guide the delta reconciliation; existing requirements not modif
 
 ## Decisions
 
-All decisions in this section are engineering proposals to verify during implementation.
+These decisions describe the implemented boundaries, verified through public persistence, native commands and interface journeys.
 
 ### A separate bounded guided-exercise aggregate
 
@@ -36,7 +36,7 @@ New guided records and timestamped history use their own journal tables and 30-d
 
 A future template/version that an earlier reader cannot interpret also needs the reader-version decision rechecked before it is saved; changing a catalogue ID alone is not a compatibility boundary. Keep older definitions available, and raise the minimum reader version unless frozen fixtures prove the earlier reader can preserve the new record safely.
 
-Alternative considered: generalise the seven-answer session in place. Rejected for this slice because indexes, intensity assumptions, history rendering and derived excerpts already have CBT-specific meaning. Reuse the established draft/save/leave-guard infrastructure, not its seven-question semantics. The new aggregate remains bounded rather than allowing arbitrary model-defined questions. This proposed trade-off is recorded in [ADR 0006](../../../docs/adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md).
+Alternative considered: generalise the seven-answer session in place. Rejected for this slice because indexes, intensity assumptions, history rendering and derived excerpts already have CBT-specific meaning. Reuse the established draft/save/leave-guard infrastructure, not its seven-question semantics. The new aggregate remains bounded rather than allowing arbitrary model-defined questions. This accepted trade-off is recorded in [ADR 0006](../../../../docs/adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md).
 
 ### One authority for each kind of content
 
@@ -50,15 +50,19 @@ Extend the existing practice link to exactly one legacy worksheet, plan or guide
 
 Use the existing single journal write transaction for path acceptance, first exercise, typed association, operation-id idempotency and history. A lost acknowledgement followed by retry returns the same committed result. Later attempt creation and explicit ACT-action creation have their own operation IDs; the operation becomes retryable only against its original identity/payload. Revision conflicts preserve pending text. Save/Skip/Pause/Return and supported close/quit use the existing acknowledged draft and flush boundary; no success is reported before commit.
 
+First-attempt retries compare immutable creation history and metadata rather than later authored answers or notes. Changed target/date/exercise/retained analysis conflicts while the original operation exists. After path deletion or expiry, a content-free UUID creation ledger refuses replay without recreating a path or exercise; it survives encrypted recovery and is cleared by whole-data erasure. ACT-origin action retries retain a fingerprint instead of an extra private step-text copy. Independent authored records keep their own lifecycle.
+
 ### Journal analysis selects an approach explicitly
 
-Proposed navigation names the combined manual catalogue CBT & ACT, with clear method/purpose labels. The journal's Explore this entry route opens the existing source-selection flow and a visible approach choice; it does not send anything merely by opening. These are first-party English copy proposals to verify with the delivered layout, not current interface labels.
+The combined manual catalogue is named **CBT & ACT Exercises**, with clear method/purpose labels. The journal's **Explore with CBT or ACT** route opens the existing source-selection flow and a visible approach choice; **Analyse journal for CBT or ACT** reaches the same flow from the catalogue. Opening either route sends nothing.
 
 Reuse the exact selected-source manifest and native provider boundary. Add a visible requested approach CBT or ACT, with Both only by explicit selection. Preserve CBT for legacy/default entry points. The approach is included in the exact preview, request identity/repetition key, evaluated configuration and saved generated provenance. Changing it cannot reuse a previous approval or start a request.
 
 The existing evidence/qualifying-quote rules remain: exact selected language/revision, zero to two tentative hypotheses, missing cycle elements unknown, recurrence only across at least two chosen dates, and correction/rejection before saving. For the hypothesis being explored, allow at most two delivered exercise choices total across the requested approaches, never two per method. Do not invent a thinking error merely to recommend ACT. An ACT exercise can change the person's relationship to a thought without requiring a truth dispute; an AI interpretation still must not endorse unsupported factual conclusions or assign personal values.
 
 Extend native allowed exercise/method enums, structured schema and validators deliberately. A new versioned prompt/schema/model gate must pass ACT source, stance, method-filtering and bound cases before any model can enable ACT analysis. Do not enable ACT by merely widening the old shared enum, silently switch models, retain unsupported output or broaden the one-answer help surface. Manual work remains available while AI is unavailable; an initial manual slice is not completion of the confirmed journal-led scope.
+
+The enabled ACT/Both configuration is `gpt-5.4-mini-2026-03-17`, `journal-act-1`, `journal-act-schema-1`, low reasoning and a 4096-token output cap. All twelve synthetic `journal-act-cases-1` live cases passed in one authorised small batch; metadata records 19,243 input and 3,027 output tokens. Legacy CBT retains its separate evaluated prompt 13/schema 7. A person may choose a different delivered manual template within the requested approach after reviewing a hypothesis; this does not add to its two AI proposals or send another request.
 
 ### Privacy, history and projections
 
@@ -78,8 +82,8 @@ Extend the shared read-only evidence query with a typed ACT source containing it
 
 ## Migration Plan
 
-1. Recheck the latest schema allocation and integrate the earlier emotion-vocabulary compatibility barrier first. The baseline was schema 5; the emotion implementation allocates schema 6 after checking commit `ee357c58a677e7f1075e4173630fa3d37b0126fc`. ACT schema 7 remains proposed, not implemented or an immutable allocation. Record any rebased allocation change in the final design and fixtures.
-2. Before upgrade, publish and validate the existing protected pre-migration backup. In one versioned transaction, add bounded guided tables/history, typed attempt/origin associations and operation support; retain legacy session/plan payloads and histories without invented ACT data. Activate the minimum-reader barrier before committing new-format content. See proposed [ADR 0005](../../../docs/adr/0005-gate-expanded-records-with-a-reader-version.md).
+1. The integrated baseline `7367505efb933b097f0082aaf1b4296cd091d2a0` is schema 6, vocabulary 2 and backup envelope 1 after the emotion-vocabulary compatibility barrier. A frozen actual schema-6 fixture was verified before implementation. ACT implements schema 7, preserving vocabulary 2 and backup envelope 1; schemas 1–6 use the protected pre-upgrade backup path.
+2. Before upgrade, publish and validate the existing protected pre-migration backup. In one versioned transaction, add bounded guided tables/history, typed attempt/origin associations and operation support; retain legacy session/plan payloads and histories without invented ACT data. Activate the minimum-reader barrier before committing new-format content. See accepted [ADR 0005](../../../../docs/adr/0005-gate-expanded-records-with-a-reader-version.md).
 3. Extend the exact schema/record validators, encrypted backup copy/inventory, restore, purge, erasure and safety-backup record detection. Cover active-only, trash-only, guided-only and path-only journals. A backup with an unsupported template or malformed/ambiguous association must fail before replacing the current journal. Restore with a newer build upgrades a supported older backup to that build's current schema; it does not produce an old-reader-compatible journal.
 4. Verify old supported backups and histories, failure/interruption before commit and rollback of uncommitted migration. After committed upgrade, downgrade requires preserving the newer journal and using the compatible older build to restore its pre-upgrade backup into an isolated location. Do not down-convert in place, merge post-upgrade IDs/ACT records into an old format or imply that earlier backups contain newer authored work.
 
@@ -89,6 +93,6 @@ Use public journal/native command boundaries with real temporary SQLite fixtures
 
 The model gate adds synthetic defusion versus factual endorsement, non-distorted concerns, user-authored values versus inference, request-method mismatch, at-most-two choices, quoted instructions, multilingual citation accuracy, sparse/one-day recurrence, refusal/cancellation, source invalidation and acute-support cases. Model/prompt changes require affected-surface evaluations; a valid JSON response is insufficient. Run only explicitly authorised small synthetic live checks if needed, recording actual requests/results without storing keys or claiming clinical validation. Native physical-key/VoiceOver/Keychain and other original milestone acceptance remain explicit human checks.
 
-## Open review gate
+## Content decision and delivered baseline
 
-O-012 content review of all exact English questions/support copy is still open. The confirmed journal-led plus manual scope is settled; the draft content and proposed storage/reader decisions must be reviewed before dependent implementation. This change plans application work only and provides no delivered ACT evidence.
+D-031 confirms the exact four ACT templates and shared framing. O-012 remains open only for later P2 library content. Baseline 7367505 was checked as schema 6/vocabulary 2/backup format 1; the actual schema-6 fixture passed its public SQLite/encrypted-backup probe before edits. Schema 7 and all fifteen ACT tasks are delivered, with implementation evidence in tasks.md and docs/act-practices.md; approval alone did not establish that behavior.
