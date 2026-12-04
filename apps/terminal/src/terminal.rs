@@ -1,9 +1,11 @@
-//! The terminal session: the alternate screen, raw keys, and a clean exit.
+//! The terminal session: the alternate screen, raw keys and pastes, and a clean exit.
 //!
 //! Journal text is drawn only on the alternate screen, so the terminal's normal screen and its
 //! scrollback never receive it: quitting returns the window to what it showed before. The
 //! screen is restored on every exit path: quit, an error, a panic, or a termination or hang-up
-//! signal. The journal closes, and the data folder's ownership is released, only after that.
+//! signal, which first saves pending writing when it can. The journal closes, and the data
+//! folder's ownership is released, only after that. A paste arrives whole, as bracketed paste,
+//! so its line breaks do not act as keys.
 
 use crate::{
     app::{App, Control},
@@ -18,7 +20,7 @@ use ratatui::{
     backend::CrosstermBackend,
     crossterm::{
         cursor::{Hide, Show},
-        event::{self, Event},
+        event::{self, DisableBracketedPaste, EnableBracketedPaste, Event},
         execute,
         terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     },
@@ -54,19 +56,32 @@ pub fn run(session: Session) -> io::Result<()> {
     );
     app.load(session.journal());
     let mut screen = Screen::enter()?;
-    while !stop.load(Ordering::Relaxed) {
+    let quit = loop {
+        if stop.load(Ordering::Relaxed) {
+            break false;
+        }
         let mut max_scroll = 0;
         screen.terminal.draw(|frame| {
             max_scroll = view::draw(frame, &app, &theme);
         })?;
         app.set_max_scroll(max_scroll);
-        if event::poll(POLL)?
-            && let Event::Key(key) = event::read()?
-            && app.handle(key, session.journal()) == Control::Quit
-        {
-            break;
+        if event::poll(POLL)? {
+            match event::read()? {
+                Event::Key(key) => {
+                    if app.handle(key, Utc::now(), session.journal()) == Control::Quit {
+                        break true;
+                    }
+                }
+                Event::Paste(text) => app.paste(&text, Utc::now()),
+                _ => {}
+            }
         }
         app.tick(Utc::now(), session.preferences(), session.journal());
+    };
+    if !quit {
+        // A signal ends the session: pending writing is saved when possible. Quitting with a
+        // key already saved it, or the person chose to leave without it.
+        app.flush(session.journal());
     }
     // The screen is restored before the journal closes and the folder is released.
     drop(screen);
@@ -100,14 +115,14 @@ impl Drop for Screen {
     }
 }
 
-/// Switches `out` to the alternate screen and hides the cursor.
+/// Switches `out` to the alternate screen, hides the cursor and asks for pastes as one event.
 pub fn enter_screen(out: &mut impl Write) -> io::Result<()> {
-    execute!(out, EnterAlternateScreen, Hide)
+    execute!(out, EnterAlternateScreen, Hide, EnableBracketedPaste)
 }
 
-/// Shows the cursor and returns `out` to its normal screen.
+/// Ends bracketed paste, shows the cursor and returns `out` to its normal screen.
 pub fn leave_screen(out: &mut impl Write) -> io::Result<()> {
-    execute!(out, Show, LeaveAlternateScreen)
+    execute!(out, DisableBracketedPaste, Show, LeaveAlternateScreen)
 }
 
 /// Returns the terminal to normal use. Safe to call more than once.
@@ -139,9 +154,9 @@ mod tests {
     fn the_session_draws_on_the_alternate_screen_and_leaves_it() {
         let mut entered = Vec::new();
         enter_screen(&mut entered).unwrap();
-        assert_eq!(entered, b"\x1b[?1049h\x1b[?25l");
+        assert_eq!(entered, b"\x1b[?1049h\x1b[?25l\x1b[?2004h");
         let mut left = Vec::new();
         leave_screen(&mut left).unwrap();
-        assert_eq!(left, b"\x1b[?25h\x1b[?1049l");
+        assert_eq!(left, b"\x1b[?2004l\x1b[?25h\x1b[?1049l");
     }
 }

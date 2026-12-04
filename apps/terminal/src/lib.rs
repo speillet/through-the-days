@@ -2,8 +2,10 @@
 //! (openspec/changes/add-terminal-journal).
 //!
 //! It opens the same journal as the desktop app, one program at a time: `launch` claims the
-//! data folder's ownership and refuses, rather than repairs, any journal it cannot read. This
-//! first slice reads only: it shows a date's Morning and Evening entries and navigates dates.
+//! data folder's ownership and refuses, rather than repairs, any journal it cannot read. It shows
+//! a date's Morning and Evening entries, navigates dates, and edits an entry's writing as light
+//! Markdown (`markdown`, `writing`) with the desktop's depth, Gentle view and completion rules
+//! (`rules`).
 //! Journal text appears only on the terminal's alternate screen; nothing else in the crate
 //! prints, apart from `report`, which never prints journal content.
 
@@ -14,7 +16,9 @@ pub mod document;
 pub mod launch;
 pub mod markdown;
 pub mod report;
+pub mod rules;
 pub mod sanitize;
 pub mod terminal;
 pub mod theme;
 pub mod view;
+pub mod writing;

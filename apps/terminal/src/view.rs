@@ -1,7 +1,8 @@
-//! Drawing the terminal view: the date, the Morning and Evening slots, the entry, a status line
-//! and the keys. Below 80×24 only a request for a larger window is drawn, never journal text.
+//! Drawing the terminal view: the date, the Morning and Evening slots, the entry or its editor,
+//! notices, a status line and the keys. Below 80×24 only a request for a larger window is drawn,
+//! never journal text.
 
-use crate::{app::App, document, sanitize::inert, theme::Theme};
+use crate::{app::App, document, rules, sanitize::inert, theme::Theme, writing::Writing};
 use journal_core::{Entry, Slot, document_text, emotion_vocabulary};
 use ratatui::{
     Frame,
@@ -10,13 +11,24 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// The smallest window the view is drawn in.
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
 
-const KEYS: &str = "←/→ day · t today · Tab Morning/Evening · ↑/↓ scroll · ? keys · q quit";
+const READING_KEYS: &str =
+    "←/→ day · Tab slot · Enter write · d depth · c complete · ? keys · q quit";
+/// Gentle view offers no completion.
+const GENTLE_KEYS: &str = "←/→ day · Tab slot · Enter write · d depth · ? keys · q quit";
+const WRITING_KEYS: &str =
+    "Esc done · Control-S save · Control-Z undo · Control-Y redo · Control-Q quit";
+
+/// Shown under writing that the terminal cannot reproduce exactly.
+pub const READ_ONLY_NOTE: &str = "This writing has formatting diary cannot reproduce exactly, so it is read-only here. Edit it in Through the Days.";
+
+/// Rows a notice may take above the status line.
+const NOTICE_ROWS: usize = 4;
 
 /// Draws the view and returns how far its content can scroll.
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
@@ -25,10 +37,13 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         draw_too_small(frame, area);
         return 0;
     }
-    let [header, tabs, body, status, footer] = Layout::vertical([
+    let notice = notice_lines(app, area.width.saturating_sub(4), theme);
+    let notice_rows = u16::try_from(notice.len()).unwrap_or(u16::MAX);
+    let [header, tabs, body, notice_area, status, footer] = Layout::vertical([
         Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Min(1),
+        Constraint::Length(notice_rows),
         Constraint::Length(1),
         Constraint::Length(1),
     ])
@@ -39,17 +54,37 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         horizontal: 2,
         vertical: 1,
     });
-    let lines = body_lines(app, content.width, theme);
-    let rows = u16::try_from(lines.len()).unwrap_or(u16::MAX);
-    let max_scroll = rows.saturating_sub(content.height);
+    let max_scroll = if let Some(writing) = app.writing() {
+        draw_writing(frame, app.entry(), writing, content);
+        0
+    } else {
+        let lines = body_lines(app, content.width, theme);
+        let rows = u16::try_from(lines.len()).unwrap_or(u16::MAX);
+        let max_scroll = rows.saturating_sub(content.height);
+        frame.render_widget(
+            Paragraph::new(lines).scroll((app.scroll().min(max_scroll), 0)),
+            content,
+        );
+        max_scroll
+    };
     frame.render_widget(
-        Paragraph::new(lines).scroll((app.scroll().min(max_scroll), 0)),
-        content,
+        Paragraph::new(notice),
+        notice_area.inner(Margin {
+            horizontal: 2,
+            vertical: 0,
+        }),
     );
     frame.render_widget(Paragraph::new(status_line(app, theme)), status);
-    frame.render_widget(Paragraph::new(Line::styled(KEYS, theme.hint())), footer);
+    let keys = if app.writing().is_some() {
+        WRITING_KEYS
+    } else if app.visibility().completion_prompts {
+        READING_KEYS
+    } else {
+        GENTLE_KEYS
+    };
+    frame.render_widget(Paragraph::new(Line::styled(keys, theme.hint())), footer);
     if app.help() {
-        draw_help(frame, area, theme);
+        draw_help(frame, area, app, theme);
     }
     max_scroll
 }
@@ -57,11 +92,41 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
 fn draw_too_small(frame: &mut Frame, area: Rect) {
     let message = Paragraph::new(vec![
         Line::from("Enlarge this window to at least 80 × 24 to read your journal."),
-        Line::from("q quits."),
+        Line::from("Your writing is kept. Control-Q quits."),
     ])
     .alignment(Alignment::Center)
     .wrap(Wrap { trim: true });
     frame.render_widget(message, area);
+}
+
+/// The editor, under the entry's title when it has one, with the terminal's cursor at the caret.
+fn draw_writing(frame: &mut Frame, entry: Option<&Entry>, writing: &Writing, content: Rect) {
+    let mut area = content;
+    if let Some(title) = entry
+        .map(|entry| entry.title.trim())
+        .filter(|title| !title.is_empty())
+        && area.height > 2
+    {
+        frame.render_widget(
+            Paragraph::new(Line::styled(
+                inert(title).into_owned(),
+                Style::default().add_modifier(Modifier::BOLD),
+            )),
+            Rect { height: 1, ..area },
+        );
+        area.y += 2;
+        area.height -= 2;
+    }
+    frame.render_widget(writing.area(), area);
+    let (row, column) = writing.caret();
+    if let Ok(row) = u16::try_from(row)
+        && row < area.height
+    {
+        let column = u16::try_from(column)
+            .unwrap_or(u16::MAX)
+            .min(area.width.saturating_sub(1));
+        frame.set_cursor_position((area.x + column, area.y + row));
+    }
 }
 
 fn header_line(app: &App, theme: &Theme) -> Line<'static> {
@@ -69,10 +134,11 @@ fn header_line(app: &App, theme: &Theme) -> Line<'static> {
     if app.date() == app.today() {
         label.push_str(" · Today");
     }
-    Line::from(vec![
-        Span::styled(label, theme.heading()),
-        Span::styled("  ·  diary, read only", theme.hint()),
-    ])
+    let mut spans = vec![Span::styled(label, theme.heading())];
+    if app.writing().is_some() {
+        spans.push(Span::styled("  ·  Writing", theme.hint()));
+    }
+    Line::from(spans)
 }
 
 fn slot_line(app: &App, theme: &Theme) -> Line<'static> {
@@ -117,10 +183,7 @@ fn body_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
                 slot_name(app.slot()).to_lowercase()
             )),
             Line::from(""),
-            Line::styled(
-                "This version of diary reads your journal; write in Through the Days.",
-                theme.hint(),
-            ),
+            Line::styled("Press Enter to write.", theme.hint()),
         ];
     };
     let mut lines = Vec::new();
@@ -139,12 +202,16 @@ fn body_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
     let summary = check_in_summary(entry, app.scores_hidden());
     if !summary.is_empty() {
         lines.push(Line::from(""));
-        let paragraph = json!({"type": "doc", "content": [
-            {"type": "paragraph", "content": [{"type": "text", "text": summary}]}
-        ]});
-        lines.extend(document::lines(&paragraph, width, theme));
+        lines.extend(document::lines(&text_document(&summary), width, theme));
     }
     lines
+}
+
+/// One paragraph of plain text, wrapped like writing.
+fn text_document(text: &str) -> Value {
+    json!({"type": "doc", "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": text}]}
+    ]})
 }
 
 /// Mood and energy unless scores are hidden, then the chosen emotion and the person's own word.
@@ -167,6 +234,32 @@ fn check_in_summary(entry: &Entry, scores_hidden: bool) -> String {
     parts.join(" · ")
 }
 
+/// The notice of the last key, a save failure in the editor, or the read-only note.
+fn notice_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
+    let (message, style) = if let Some(notice) = app.notice() {
+        let style = if notice.is_failure() {
+            theme.error()
+        } else {
+            Style::default()
+        };
+        (notice.message(), style)
+    } else if let Some(failure) = app.writing().and_then(Writing::failure) {
+        (failure.message(), theme.error())
+    } else if app.writing().is_none() && app.read_only() {
+        (READ_ONLY_NOTE, theme.hint())
+    } else {
+        return Vec::new();
+    };
+    let mut lines = document::lines(&text_document(message), width, theme);
+    lines.truncate(NOTICE_ROWS);
+    lines
+        .into_iter()
+        .map(|line| line.patch_style(style))
+        .collect()
+}
+
+/// The depth, its duration unless hidden, the entry's status outside Gentle view, and the save
+/// state.
 fn status_line(app: &App, theme: &Theme) -> Line<'static> {
     if app.preferences_unreadable() {
         return Line::styled(
@@ -174,31 +267,71 @@ fn status_line(app: &App, theme: &Theme) -> Line<'static> {
             theme.error(),
         );
     }
-    match app.entry() {
-        Some(entry) if !app.gentle() => Line::styled(
-            if entry.complete { "Complete" } else { "Draft" },
-            theme.hint(),
-        ),
-        _ => Line::from(""),
+    if app.read_failed() {
+        return Line::from("");
     }
+    let depth = app.depth();
+    let mut spans = vec![Span::raw(rules::depth_label(depth))];
+    if app.visibility().durations {
+        spans.push(Span::styled(
+            format!(" · {}", rules::depth_duration(depth)),
+            theme.hint(),
+        ));
+    }
+    if !app.gentle() {
+        spans.push(Span::raw(format!(
+            "  ·  {}",
+            rules::status_label(app.entry())
+        )));
+    }
+    let save_state = app.save_state();
+    if !save_state.is_empty() {
+        let failed = app
+            .writing()
+            .is_some_and(|writing| writing.failure().is_some());
+        spans.push(Span::raw("  ·  "));
+        spans.push(Span::styled(
+            save_state,
+            if failed { theme.error() } else { theme.hint() },
+        ));
+    }
+    Line::from(spans)
 }
 
-fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
-    let lines = vec![
+fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+    let mut lines = vec![
         Line::from("←  →  or  h  l    previous or next day"),
         Line::from("t                 today"),
         Line::from("Tab, m, e         Morning or Evening"),
-        Line::from("↑  ↓  or  k  j    scroll"),
-        Line::from("Page Up, Page Down, Home, End"),
+        Line::from("↑  ↓  or  k  j    scroll; also Page Up, Page Down, Home, End"),
+        Line::from("Enter             write in this slot"),
+        Line::from("d                 next writing depth"),
+    ];
+    if app.visibility().completion_prompts {
+        lines.push(Line::from(
+            "c                 mark complete, or back to draft",
+        ));
+    }
+    lines.extend([
         Line::from("?  or  Esc        close this list"),
         Line::from("q  or  Control-C  quit"),
         Line::from(""),
         Line::styled(
-            "diary reads the journal while Through the Days is closed.",
+            "While writing",
+            Style::default().add_modifier(Modifier::BOLD),
+        ),
+        Line::from("Esc               save and stop writing"),
+        Line::from("Control-S         save now"),
+        Line::from("Control-Z, Control-Y   undo, redo"),
+        Line::from("Control-R         after a conflict, load the saved version"),
+        Line::from("Control-Q         save and quit"),
+        Line::from(""),
+        Line::styled(
+            "diary uses the journal while Through the Days is closed.",
             theme.hint(),
         ),
-    ];
-    let width = 62.min(area.width);
+    ]);
+    let width = 70.min(area.width);
     let height = u16::try_from(lines.len() + 2)
         .unwrap_or(u16::MAX)
         .min(area.height);
@@ -218,22 +351,37 @@ fn draw_help(frame: &mut Frame, area: Rect, theme: &Theme) {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {
-    use super::draw;
+    use super::{READ_ONLY_NOTE, draw};
     use crate::{
-        app::{App, Entries},
+        app::{App, Entries, Store},
         theme::Theme,
     };
     use chrono::{DateTime, Utc};
     use journal_core::{Entry, Error, Preferences, Slot};
-    use ratatui::{Terminal, backend::TestBackend, buffer::Buffer, style::Color};
+    use ratatui::{
+        Terminal,
+        backend::TestBackend,
+        buffer::Buffer,
+        crossterm::event::{KeyCode, KeyEvent, KeyModifiers},
+        layout::Position,
+        style::Color,
+    };
     use serde_json::json;
+    use std::cell::RefCell;
 
-    struct Fixture(Vec<Entry>);
+    struct Fixture(RefCell<Vec<Entry>>);
+
+    impl Fixture {
+        fn new(entries: Vec<Entry>) -> Self {
+            Self(RefCell::new(entries))
+        }
+    }
 
     impl Entries for Fixture {
         fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error> {
             Ok(self
                 .0
+                .borrow()
                 .iter()
                 .filter(|entry| entry.date == date)
                 .cloned()
@@ -241,8 +389,22 @@ mod tests {
         }
     }
 
+    impl Store for Fixture {
+        fn save(&self, mut entry: Entry) -> Result<Entry, Error> {
+            entry.revision += 1;
+            let mut entries = self.0.borrow_mut();
+            entries.retain(|saved| saved.id != entry.id);
+            entries.push(entry.clone());
+            Ok(entry)
+        }
+    }
+
     fn now() -> DateTime<Utc> {
         "2026-12-03T09:00:00Z".parse().unwrap()
+    }
+
+    fn key(code: KeyCode) -> KeyEvent {
+        KeyEvent::new(code, KeyModifiers::NONE)
     }
 
     fn morning(text: &str) -> Entry {
@@ -255,16 +417,29 @@ mod tests {
         ]});
         entry.mood = Some(6);
         entry.energy = Some(4);
+        entry.revision = 1;
         entry
     }
 
-    fn render(app: &App, theme: Theme, width: u16, height: u16) -> (Vec<String>, Buffer) {
+    struct Drawn {
+        rows: Vec<String>,
+        buffer: Buffer,
+        cursor: Option<Position>,
+    }
+
+    fn render(app: &App, theme: Theme, width: u16, height: u16) -> Drawn {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|frame| {
-                draw(frame, app, &theme);
-            })
-            .unwrap();
+        // The second frame draws the editor with the viewport its first frame measured.
+        for _ in 0..2 {
+            terminal
+                .draw(|frame| {
+                    draw(frame, app, &theme);
+                })
+                .unwrap();
+        }
+        let cursor = app
+            .writing()
+            .and_then(|_| terminal.get_cursor_position().ok());
         let buffer = terminal.backend().buffer().clone();
         let rows = (0..height)
             .map(|y| {
@@ -275,28 +450,37 @@ mod tests {
                     .to_owned()
             })
             .collect();
-        (rows, buffer)
+        Drawn {
+            rows,
+            buffer,
+            cursor,
+        }
     }
 
-    fn app_with(entries: Vec<Entry>, preferences: &Preferences) -> App {
+    fn app_with(fixture: &Fixture, preferences: &Preferences) -> App {
         let mut app = App::new(preferences, false, now());
-        app.load(&Fixture(entries));
+        app.load(fixture);
         app
+    }
+
+    fn press(app: &mut App, codes: &[KeyCode], fixture: &Fixture) {
+        for code in codes {
+            app.handle(key(*code), now(), fixture);
+        }
+    }
+
+    fn shows(rows: &[String], text: &str) -> bool {
+        rows.iter().any(|row| row.contains(text))
     }
 
     const COLOR: Theme = Theme { color: true };
 
     #[test]
     fn the_writing_appears_under_the_date_and_slots_at_the_smallest_size() {
-        let app = app_with(
-            vec![morning("Coffee on the balcony.")],
-            &Preferences::default(),
-        );
-        let (rows, _) = render(&app, COLOR, 80, 24);
-        assert_eq!(
-            rows[0],
-            "Thursday 3 December 2026 · Today  ·  diary, read only"
-        );
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let app = app_with(&fixture, &Preferences::default());
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Thursday 3 December 2026 · Today");
         assert!(rows[1].starts_with(" Morning •    Evening"));
         let writing = rows
             .iter()
@@ -304,115 +488,222 @@ mod tests {
             .unwrap();
         assert!(writing > 1);
         assert!(rows[writing + 2].contains("• call Léa"));
-        assert!(
-            rows.iter()
-                .any(|row| row.contains("Mood 6/10 · Energy 4/10"))
+        assert!(shows(&rows, "Mood 6/10 · Energy 4/10"));
+        assert_eq!(rows[22], "Daily Journal · About 5–10 minutes  ·  Draft");
+        assert_eq!(
+            rows[23],
+            "←/→ day · Tab slot · Enter write · d depth · c complete · ? keys · q quit"
         );
-        assert_eq!(rows[22].trim(), "Draft");
-        assert!(rows[23].starts_with("←/→ day"));
     }
 
     #[test]
     fn a_larger_window_shows_the_same_entry() {
-        let app = app_with(
-            vec![morning("Coffee on the balcony.")],
-            &Preferences::default(),
-        );
-        let (rows, _) = render(&app, COLOR, 120, 40);
-        assert!(
-            rows.iter()
-                .any(|row| row.contains("Coffee on the balcony."))
-        );
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let app = app_with(&fixture, &Preferences::default());
+        let rows = render(&app, COLOR, 120, 40).rows;
+        assert!(shows(&rows, "Coffee on the balcony."));
         assert!(rows[39].starts_with("←/→ day"));
     }
 
+    /// terminal-journal — Complete check-in in the terminal / Gentle view.
     #[test]
-    fn gentle_view_hides_scores_and_the_completion_state() {
+    fn gentle_view_hides_scores_durations_and_completion_also_while_writing() {
         let gentle = Preferences {
             gentle: true,
             ..Preferences::default()
         };
-        let app = app_with(vec![morning("Coffee on the balcony.")], &gentle);
-        let (rows, _) = render(&app, COLOR, 80, 24);
-        assert!(
-            rows.iter()
-                .any(|row| row.contains("Coffee on the balcony."))
-        );
-        assert!(
-            !rows
-                .iter()
-                .any(|row| row.contains("Mood") || row.contains("Draft"))
-        );
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &gentle);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "Coffee on the balcony."));
+        assert_eq!(rows[22], "Daily Journal");
+        assert!(!shows(&rows, "Mood") && !shows(&rows, "Draft") && !shows(&rows, "complete"));
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "Coffee on the balcony."));
+        assert!(!shows(&rows, "About") && !shows(&rows, "Draft") && !shows(&rows, "complete"));
+    }
+
+    #[test]
+    fn durations_follow_their_own_preference() {
+        let fixture = Fixture::new(Vec::new());
+        let preferences = Preferences {
+            show_durations: false,
+            ..Preferences::default()
+        };
+        let mut app = app_with(&fixture, &preferences);
+        press(&mut app, &[KeyCode::Char('d')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[22], "Deep Reflection  ·  Not started");
     }
 
     #[test]
     fn an_empty_slot_is_described_neutrally() {
-        let app = app_with(Vec::new(), &Preferences::default());
-        let (rows, _) = render(&app, COLOR, 80, 24);
-        assert!(
-            rows.iter()
-                .any(|row| row.contains("No morning entry on this date."))
-        );
+        let fixture = Fixture::new(Vec::new());
+        let app = app_with(&fixture, &Preferences::default());
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "No morning entry on this date."));
+        assert!(shows(&rows, "Press Enter to write."));
         assert!(rows[1].starts_with(" Morning    Evening"));
+    }
+
+    /// terminal-journal — Writing first in the terminal: the editor, its caret and save state.
+    #[test]
+    fn the_editor_shows_the_text_as_light_markdown_with_the_caret_at_its_end() {
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        let drawn = render(&app, COLOR, 80, 24);
+        assert_eq!(
+            drawn.rows[0],
+            "Thursday 3 December 2026 · Today  ·  Writing"
+        );
+        assert_eq!(drawn.rows[3], "  Coffee on the balcony.");
+        assert_eq!(drawn.rows[5], "  - call Léa");
+        assert_eq!(drawn.cursor, Some(Position::new(12, 5)));
+        assert!(drawn.rows[23].starts_with("Esc done · Control-S save"));
+        press(&mut app, &[KeyCode::Char('!')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Draft  ·  Saving…"
+        );
+        press(&mut app, &[KeyCode::Esc], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Draft  ·  Saved"
+        );
+        assert!(shows(&rows, "• call Léa!"));
+    }
+
+    /// terminal-journal — Accents and emoji: the caret stays after wide characters.
+    #[test]
+    fn the_caret_follows_wide_characters() {
+        let fixture = Fixture::new(Vec::new());
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        app.paste("平和 👩\u{200d}💻 é", now());
+        let drawn = render(&app, COLOR, 80, 24);
+        // The cell after a wide glyph is drawn blank in the test buffer.
+        assert_eq!(drawn.rows[3], "  平 和  👩\u{200d}💻  é");
+        // Two wide ideographs, a space, a wide emoji, a space and é: 2 + 4 + 1 + 2 + 1 + 1.
+        assert_eq!(drawn.cursor, Some(Position::new(2 + 9, 3)));
+    }
+
+    /// The caret stays right after a joined emoji on a wrapped row, where ratatui draws it.
+    #[test]
+    fn the_caret_follows_a_joined_emoji_on_a_wrapped_row() {
+        let fixture = Fixture::new(Vec::new());
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        app.paste(&format!("{}👩\u{200d}💻👍🏽x", "word ".repeat(20)), now());
+        let drawn = render(&app, COLOR, 80, 24);
+        let cursor = drawn.cursor.unwrap();
+        assert_eq!(cursor.y, 4);
+        let x = (0..80)
+            .find(|x| drawn.buffer[(*x, cursor.y)].symbol() == "x")
+            .unwrap();
+        assert_eq!(cursor.x, x + 1);
+        assert!(drawn.rows[4].contains("👩\u{200d}💻"));
+    }
+
+    /// terminal-journal — Complete check-in in the terminal / Completing an entry.
+    #[test]
+    fn a_missing_answer_explains_completion_above_the_status() {
+        let mut entry = morning("Coffee.");
+        entry.energy = None;
+        let fixture = Fixture::new(vec![entry]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('c')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(
+            rows[20],
+            "  To mark this entry complete, add an energy score. It stays a draft until"
+        );
+        assert_eq!(rows[21], "  then, with everything kept.");
+        assert_eq!(rows[22], "Daily Journal · About 5–10 minutes  ·  Draft");
+    }
+
+    /// terminal-journal — Light Markdown writing / Writing the terminal cannot reproduce.
+    #[test]
+    fn read_only_writing_says_where_to_edit_it() {
+        let mut entry = morning("");
+        entry.document = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+            {"type": "text", "text": "two"}, {"type": "text", "text": " nodes", "marks": [{"type": "bold"}]}
+        ]}]});
+        let fixture = Fixture::new(vec![entry]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        assert!(app.writing().is_none());
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "two nodes"));
+        let note = rows[20..22].join(" ");
+        assert!(note.contains("This writing has formatting diary cannot reproduce exactly"));
+        assert!(READ_ONLY_NOTE.ends_with("Edit it in Through the Days."));
     }
 
     /// terminal-journal — Terminal display and input / Small window.
     #[test]
-    fn a_small_window_shows_no_journal_text() {
-        let app = app_with(
-            vec![morning("Coffee on the balcony.")],
-            &Preferences::default(),
-        );
+    fn a_small_window_shows_no_journal_text_and_keeps_the_writing() {
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
         for (width, height) in [(79, 24), (80, 23)] {
-            let (rows, _) = render(&app, COLOR, width, height);
-            let shown = rows.concat();
+            let shown = render(&app, COLOR, width, height).rows.concat();
             assert!(shown.contains("Enlarge this window to at least 80 × 24"));
             assert!(!shown.contains("Coffee"));
             assert!(!shown.contains("Mood"));
         }
+        press(&mut app, &[KeyCode::Enter, KeyCode::Char('!')], &fixture);
+        let shown = render(&app, COLOR, 79, 24).rows.concat();
+        assert!(!shown.contains("Coffee"));
+        assert!(shown.contains("Your writing is kept."));
+        assert_eq!(
+            app.writing().unwrap().text(),
+            "Coffee on the balcony.\n\n- call Léa!"
+        );
     }
 
     /// terminal-journal — Terminal display and input / No colour.
     #[test]
     fn no_colour_draws_every_cell_in_the_terminal_default_colours() {
-        let app = app_with(
-            vec![morning("Coffee on the balcony.")],
-            &Preferences::default(),
-        );
-        let (_, buffer) = render(&app, Theme { color: false }, 80, 24);
-        for y in 0..24 {
-            for x in 0..80 {
-                let cell = &buffer[(x, y)];
-                assert_eq!(
-                    (cell.fg, cell.bg),
-                    (Color::Reset, Color::Reset),
-                    "cell {x},{y}"
-                );
+        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        let check = |app: &App| {
+            let buffer = render(app, Theme { color: false }, 80, 24).buffer;
+            for y in 0..24 {
+                for x in 0..80 {
+                    let cell = &buffer[(x, y)];
+                    assert_eq!(
+                        (cell.fg, cell.bg),
+                        (Color::Reset, Color::Reset),
+                        "cell {x},{y}"
+                    );
+                }
             }
-        }
+        };
+        check(&app);
+        press(&mut app, &[KeyCode::Char('c')], &fixture);
+        check(&app);
+        press(&mut app, &[KeyCode::Tab, KeyCode::Enter], &fixture);
+        check(&app);
     }
 
     #[test]
     fn control_characters_and_the_keys_list_are_drawn_safely() {
-        let app = app_with(
-            vec![morning("before\u{1b}[2Jafter")],
-            &Preferences::default(),
-        );
-        let (rows, _) = render(&app, COLOR, 80, 24);
-        assert!(rows.iter().any(|row| row.contains("before␛[2Jafter")));
-        let mut app = app;
-        app.handle(
-            ratatui::crossterm::event::KeyEvent::new(
-                ratatui::crossterm::event::KeyCode::Char('?'),
-                ratatui::crossterm::event::KeyModifiers::NONE,
-            ),
-            &Fixture(Vec::new()),
-        );
-        let (rows, _) = render(&app, COLOR, 80, 24);
-        assert!(rows.iter().any(|row| row.contains("Keys")));
-        assert!(
-            rows.iter()
-                .any(|row| row.contains("q  or  Control-C  quit"))
-        );
+        let fixture = Fixture::new(vec![morning("before\u{1b}[2Jafter")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "before␛[2Jafter"));
+        // Writing with a control character stays read-only rather than hiding it in the editor.
+        assert!(app.read_only());
+        press(&mut app, &[KeyCode::Char('?')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "Keys"));
+        assert!(shows(&rows, "q  or  Control-C  quit"));
+        assert!(shows(
+            &rows,
+            "Control-R         after a conflict, load the saved version"
+        ));
     }
 }

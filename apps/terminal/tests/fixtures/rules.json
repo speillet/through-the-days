@@ -1,0 +1,384 @@
+{
+  "completion": [
+    {
+      "entry": null,
+      "explanation": "To mark this entry complete, add some writing, a mood score and an energy score. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": null,
+      "explanation": "To mark this entry complete, add some writing, a mood score and an energy score. It stays a draft until then, with everything kept. Scores are hidden at the moment; you can show them in Settings, under Writing.",
+      "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": null
+      },
+      "explanation": "To mark this entry complete, add some writing, a mood score and an energy score. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": null
+      },
+      "explanation": "To mark this entry complete, add some writing, a mood score and an energy score. It stays a draft until then, with everything kept. Scores are hidden at the moment; you can show them in Settings, under Writing.",
+      "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "  　",
+                  "type": "text"
+                },
+                {
+                  "type": "hardBreak"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": 3
+      },
+      "explanation": "To mark this entry complete, add some writing and an energy score. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "  　",
+                  "type": "text"
+                },
+                {
+                  "type": "hardBreak"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": 3
+      },
+      "explanation": "To mark this entry complete, add some writing and an energy score. It stays a draft until then, with everything kept. Scores are hidden at the moment; you can show them in Settings, under Writing.",
+      "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Coffee.",
+                  "type": "text"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 2,
+        "mood": null
+      },
+      "explanation": "To mark this entry complete, add a mood score. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Coffee.",
+                  "type": "text"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 2,
+        "mood": null
+      },
+      "explanation": "To mark this entry complete, add a mood score. It stays a draft until then, with everything kept. Scores are hidden at the moment; you can show them in Settings, under Writing.",
+      "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Coffee.",
+                  "type": "text"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": 0
+      },
+      "explanation": "To mark this entry complete, add an energy score. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "text": "Coffee.",
+                  "type": "text"
+                }
+              ],
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": null,
+        "mood": 0
+      },
+      "explanation": "To mark this entry complete, add an energy score. It stays a draft until then, with everything kept. Scores are hidden at the moment; you can show them in Settings, under Writing.",
+      "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "x",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "paragraph"
+                    }
+                  ],
+                  "type": "listItem"
+                }
+              ],
+              "type": "bulletList"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 0,
+        "mood": 0
+      },
+      "explanation": "This entry could not be marked complete. It stays a draft.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "content": [
+                {
+                  "content": [
+                    {
+                      "content": [
+                        {
+                          "text": "x",
+                          "type": "text"
+                        }
+                      ],
+                      "type": "paragraph"
+                    }
+                  ],
+                  "type": "listItem"
+                }
+              ],
+              "type": "bulletList"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 0,
+        "mood": 0
+      },
+      "explanation": "This entry could not be marked complete. It stays a draft.",
+      "showScores": false
+    }
+  ],
+  "depths": [
+    {
+      "duration": "About 30 seconds",
+      "id": "quick",
+      "label": "Quick Check-in",
+      "next": "daily"
+    },
+    {
+      "duration": "About 5–10 minutes",
+      "id": "daily",
+      "label": "Daily Journal",
+      "next": "deep"
+    },
+    {
+      "duration": "About 15–20 minutes",
+      "id": "deep",
+      "label": "Deep Reflection",
+      "next": "quick"
+    }
+  ],
+  "statuses": [
+    {
+      "entry": null,
+      "label": "Not started"
+    },
+    {
+      "entry": {
+        "complete": false
+      },
+      "label": "Draft"
+    },
+    {
+      "entry": {
+        "complete": true
+      },
+      "label": "Complete"
+    }
+  ],
+  "visibility": [
+    {
+      "preferences": {
+        "gentle": false,
+        "showDurations": false,
+        "showScores": false
+      },
+      "visibility": {
+        "completionPrompts": true,
+        "durations": false,
+        "scores": false
+      }
+    },
+    {
+      "preferences": {
+        "gentle": false,
+        "showDurations": true,
+        "showScores": false
+      },
+      "visibility": {
+        "completionPrompts": true,
+        "durations": true,
+        "scores": false
+      }
+    },
+    {
+      "preferences": {
+        "gentle": false,
+        "showDurations": false,
+        "showScores": true
+      },
+      "visibility": {
+        "completionPrompts": true,
+        "durations": false,
+        "scores": true
+      }
+    },
+    {
+      "preferences": {
+        "gentle": false,
+        "showDurations": true,
+        "showScores": true
+      },
+      "visibility": {
+        "completionPrompts": true,
+        "durations": true,
+        "scores": true
+      }
+    },
+    {
+      "preferences": {
+        "gentle": true,
+        "showDurations": false,
+        "showScores": false
+      },
+      "visibility": {
+        "completionPrompts": false,
+        "durations": false,
+        "scores": false
+      }
+    },
+    {
+      "preferences": {
+        "gentle": true,
+        "showDurations": true,
+        "showScores": false
+      },
+      "visibility": {
+        "completionPrompts": false,
+        "durations": false,
+        "scores": false
+      }
+    },
+    {
+      "preferences": {
+        "gentle": true,
+        "showDurations": false,
+        "showScores": true
+      },
+      "visibility": {
+        "completionPrompts": false,
+        "durations": false,
+        "scores": false
+      }
+    },
+    {
+      "preferences": {
+        "gentle": true,
+        "showDurations": true,
+        "showScores": true
+      },
+      "visibility": {
+        "completionPrompts": false,
+        "durations": false,
+        "scores": false
+      }
+    }
+  ]
+}

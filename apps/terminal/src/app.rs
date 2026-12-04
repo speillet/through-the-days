@@ -3,9 +3,20 @@
 //! The view follows today's journal date in the preference time zone until the person moves to
 //! another date; it opens on Morning, as the desktop's Today does. Dates stay between 1 January
 //! 0001 and 31 December 9999, the range a journal date can take.
+//!
+//! Enter opens the slot's writing in the editor. The draft is created by the first input, edits
+//! are saved after a quiet moment, and Escape saves and returns to reading. While the editor is
+//! open it stays on its date and slot, also across midnight. Writing that the light Markdown
+//! dialect cannot reproduce exactly stays read-only, and the entry's other fields can still be
+//! changed: a save then carries its document unchanged.
 
+use crate::{
+    markdown::{self, MarkdownError},
+    rules::{self, Visibility},
+    writing::{SaveFailure, Writing, is_hidden_control},
+};
 use chrono::{DateTime, Days, NaiveDate, Utc};
-use journal_core::{Entry, Error, Journal, Preferences, Slot};
+use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 /// Rows moved by Page Up and Page Down.
@@ -23,6 +34,18 @@ impl Entries for Journal {
     }
 }
 
+/// Where entries are saved: the journal, or a fixture in tests.
+pub trait Store: Entries {
+    /// Saves `entry` as its next acknowledged revision and returns the entry as stored.
+    fn save(&self, entry: Entry) -> Result<Entry, Error>;
+}
+
+impl Store for Journal {
+    fn save(&self, entry: Entry) -> Result<Entry, Error> {
+        Journal::save(self, entry)
+    }
+}
+
 /// Whether the session goes on after a key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
@@ -30,8 +53,35 @@ pub enum Control {
     Quit,
 }
 
+/// A message about the slot shown, until the next key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// What completion still needs.
+    Completion(String),
+    /// A change of depth or completion could not be saved.
+    NotSaved(SaveFailure),
+    /// The writing could not be saved when the person asked to quit.
+    QuitUnsaved,
+}
+
+impl Notice {
+    pub fn message(&self) -> &str {
+        match self {
+            Self::Completion(explanation) => explanation,
+            Self::NotSaved(failure) => failure.message(),
+            Self::QuitUnsaved => {
+                "Your writing could not be saved. Press Control-Q again to quit without it, or Escape to keep writing."
+            }
+        }
+    }
+
+    /// Whether the notice reports a failure rather than explaining.
+    pub fn is_failure(&self) -> bool {
+        !matches!(self, Self::Completion(_))
+    }
+}
+
 /// The state of the terminal view.
-#[derive(Debug)]
 pub struct App {
     today: NaiveDate,
     date: NaiveDate,
@@ -39,13 +89,27 @@ pub struct App {
     /// The view moves to the new date at midnight until the person picks another date.
     follow_today: bool,
     entries: Vec<Entry>,
+    /// Slots of the date shown whose writing the terminal cannot reproduce exactly.
+    read_only: Vec<Slot>,
     read_failed: bool,
     scroll: u16,
     max_scroll: u16,
     help: bool,
-    scores_hidden: bool,
+    visibility: Visibility,
     gentle: bool,
     preferences_unreadable: bool,
+    /// The time zone recorded by a new draft.
+    time_zone: String,
+    default_depth: Depth,
+    /// The depth chosen before the slot's first input; it becomes the new draft's depth.
+    pending_depth: Option<Depth>,
+    /// The editor, while the person writes.
+    writing: Option<Writing>,
+    notice: Option<Notice>,
+    /// Whether the last change to the slot shown was saved.
+    saved: bool,
+    /// After a failed save on quit, the next Control-Q quits without saving.
+    quit_armed: bool,
 }
 
 impl App {
@@ -55,25 +119,38 @@ impl App {
         now: DateTime<Utc>,
     ) -> Self {
         let today = journal_date(preferences, now);
+        let time_zone = if preferences.journal_date(now).is_ok() {
+            preferences.time_zone.clone()
+        } else {
+            Preferences::default().time_zone
+        };
         Self {
             today,
             date: today,
             slot: Slot::Morning,
             follow_today: true,
             entries: Vec::new(),
+            read_only: Vec::new(),
             read_failed: false,
             scroll: 0,
             max_scroll: 0,
             help: false,
-            scores_hidden: preferences.gentle || !preferences.show_scores,
+            visibility: rules::visibility(preferences),
             gentle: preferences.gentle,
             preferences_unreadable,
+            time_zone,
+            default_depth: preferences.default_depth,
+            pending_depth: None,
+            writing: None,
+            notice: None,
+            saved: false,
+            quit_armed: false,
         }
     }
 
     /// Reads the entries of the date shown.
     pub fn load(&mut self, source: &impl Entries) {
-        match source.entries_on(&self.date.format("%Y-%m-%d").to_string()) {
+        match source.entries_on(&self.date_key()) {
             Ok(entries) => {
                 self.entries = entries;
                 self.read_failed = false;
@@ -83,23 +160,38 @@ impl App {
                 self.read_failed = true;
             }
         }
+        self.refresh_read_only();
         self.scroll = 0;
     }
 
     /// Applies one key.
-    pub fn handle(&mut self, key: KeyEvent, source: &impl Entries) -> Control {
-        if key.kind != KeyEventKind::Press {
+    pub fn handle(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) -> Control {
+        if key.kind == KeyEventKind::Release {
             return Control::Continue;
         }
         let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        if control && matches!(key.code, KeyCode::Char('c' | 'q')) {
+            return self.quit(store);
+        }
+        self.quit_armed = false;
+        self.notice = None;
+        if self.writing.is_some() {
+            self.handle_writing(key, now, store);
+            return Control::Continue;
+        }
+        if key.kind != KeyEventKind::Press {
+            return Control::Continue;
+        }
         match key.code {
-            KeyCode::Char('c' | 'q') if control => return Control::Quit,
             KeyCode::Char('q') => return Control::Quit,
             KeyCode::Esc if self.help => self.help = false,
             KeyCode::Char('?') => self.help = !self.help,
-            KeyCode::Left | KeyCode::Char('h') => self.move_by(-1, source),
-            KeyCode::Right | KeyCode::Char('l') => self.move_by(1, source),
-            KeyCode::Char('t') => self.go_today(source),
+            KeyCode::Enter => self.start_writing(),
+            KeyCode::Char('d') => self.change_depth(store),
+            KeyCode::Char('c') => self.toggle_completion(store),
+            KeyCode::Left | KeyCode::Char('h') => self.move_by(-1, store),
+            KeyCode::Right | KeyCode::Char('l') => self.move_by(1, store),
+            KeyCode::Char('t') => self.go_today(store),
             KeyCode::Tab | KeyCode::BackTab => self.choose(self.other_slot()),
             KeyCode::Char('m') => self.choose(Slot::Morning),
             KeyCode::Char('e') => self.choose(Slot::Evening),
@@ -114,17 +206,44 @@ impl App {
         Control::Continue
     }
 
-    /// Follows the journal date across midnight in the preference time zone.
-    pub fn tick(&mut self, now: DateTime<Utc>, preferences: &Preferences, source: &impl Entries) {
+    /// Inserts pasted text when the editor is open.
+    pub fn paste(&mut self, text: &str, now: DateTime<Utc>) {
+        if let Some(writing) = self.writing.as_mut() {
+            writing.paste(text, now);
+        }
+    }
+
+    /// Saves writing whose quiet moment has passed, and follows the journal date across
+    /// midnight in the preference time zone.
+    pub fn tick(&mut self, now: DateTime<Utc>, preferences: &Preferences, store: &impl Store) {
+        if self
+            .writing
+            .as_ref()
+            .is_some_and(|writing| writing.due(now))
+        {
+            self.save_writing(store);
+        }
         let today = journal_date(preferences, now);
         if today == self.today {
             return;
         }
         let previous = self.today;
         self.today = today;
-        if self.follow_today && self.date == previous {
+        if self.writing.is_some() {
+            // The open entry stays on its date; the view stays there once writing ends.
+            self.follow_today = false;
+        } else if self.follow_today && self.date == previous {
             self.date = today;
-            self.load(source);
+            self.leave_slot();
+            self.load(store);
+        }
+    }
+
+    /// Saves writing not saved yet; returns whether everything typed is saved.
+    pub fn flush(&mut self, store: &impl Store) -> bool {
+        match &self.writing {
+            Some(writing) if writing.is_dirty() => self.save_writing(store),
+            _ => true,
         }
     }
 
@@ -168,9 +287,14 @@ impl App {
         self.help
     }
 
+    /// What the preferences show; Gentle view hides scores, durations and completion.
+    pub fn visibility(&self) -> Visibility {
+        self.visibility
+    }
+
     /// Scores stay hidden in Gentle view and when the person turned scores off.
     pub fn scores_hidden(&self) -> bool {
-        self.scores_hidden
+        !self.visibility.scores
     }
 
     /// Gentle view also hides the completion state.
@@ -180,6 +304,42 @@ impl App {
 
     pub fn preferences_unreadable(&self) -> bool {
         self.preferences_unreadable
+    }
+
+    /// The editor, while the person writes.
+    pub fn writing(&self) -> Option<&Writing> {
+        self.writing.as_ref()
+    }
+
+    /// Whether the slot's writing is read-only here.
+    pub fn read_only(&self) -> bool {
+        self.read_only.contains(&self.slot)
+    }
+
+    pub fn notice(&self) -> Option<&Notice> {
+        self.notice.as_ref()
+    }
+
+    /// The depth of the slot's entry, or the one its draft will take.
+    pub fn depth(&self) -> Depth {
+        self.entry().map_or_else(
+            || self.pending_depth.unwrap_or(self.default_depth),
+            |entry| entry.depth,
+        )
+    }
+
+    /// The desktop's save state: empty, Saving…, Saved or Couldn't save.
+    pub fn save_state(&self) -> &'static str {
+        match &self.writing {
+            Some(writing) if writing.failure().is_some() => "Couldn't save",
+            Some(writing) if writing.is_dirty() => "Saving…",
+            _ if self.saved => "Saved",
+            _ => "",
+        }
+    }
+
+    fn date_key(&self) -> String {
+        self.date.format("%Y-%m-%d").to_string()
     }
 
     fn other_slot(&self) -> Slot {
@@ -193,7 +353,14 @@ impl App {
         if slot != self.slot {
             self.slot = slot;
             self.scroll = 0;
+            self.leave_slot();
         }
+    }
+
+    /// Forgets what belonged to the slot that was shown.
+    fn leave_slot(&mut self) {
+        self.pending_depth = None;
+        self.saved = false;
     }
 
     fn scroll_to(&mut self, scroll: u16) {
@@ -211,6 +378,7 @@ impl App {
         };
         self.date = date;
         self.follow_today = date == self.today;
+        self.leave_slot();
         self.load(source);
     }
 
@@ -218,9 +386,176 @@ impl App {
         self.follow_today = true;
         if self.date != self.today {
             self.date = self.today;
+            self.leave_slot();
             self.load(source);
         }
     }
+
+    fn refresh_read_only(&mut self) {
+        self.read_only = self
+            .entries
+            .iter()
+            .filter(|entry| editable_text(entry).is_none())
+            .map(|entry| entry.slot)
+            .collect();
+    }
+
+    /// Opens the editor on the slot's writing, unless it is read-only here.
+    fn start_writing(&mut self) {
+        if self.read_failed || self.read_only() {
+            return;
+        }
+        let text = self.entry().and_then(editable_text).unwrap_or_default();
+        self.writing = Some(Writing::new(&text));
+        self.help = false;
+    }
+
+    fn handle_writing(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) {
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        match key.code {
+            KeyCode::Esc => {
+                if self.save_writing(store) {
+                    self.writing = None;
+                }
+            }
+            KeyCode::Char('s') if control => {
+                self.save_writing(store);
+            }
+            KeyCode::Char('r') if control => self.reload(store),
+            _ => {
+                if let Some(writing) = self.writing.as_mut() {
+                    writing.input(key, now);
+                }
+            }
+        }
+    }
+
+    /// After a conflict, replaces the typed text with the saved version.
+    fn reload(&mut self, source: &impl Entries) {
+        let conflict = self
+            .writing
+            .as_ref()
+            .is_some_and(|writing| writing.failure() == Some(SaveFailure::Conflict));
+        if conflict {
+            self.writing = None;
+            self.saved = false;
+            self.load(source);
+            self.start_writing();
+        }
+    }
+
+    fn quit(&mut self, store: &impl Store) -> Control {
+        if self.quit_armed || self.flush(store) {
+            return Control::Quit;
+        }
+        self.quit_armed = true;
+        self.notice = Some(Notice::QuitUnsaved);
+        Control::Continue
+    }
+
+    /// Saves the editor's text; returns whether it is saved. A failure keeps the text.
+    fn save_writing(&mut self, store: &impl Store) -> bool {
+        let Some(text) = self.writing.as_ref().map(Writing::text) else {
+            return true;
+        };
+        let outcome = self.save_text(&text, store);
+        let Some(writing) = self.writing.as_mut() else {
+            return true;
+        };
+        match outcome {
+            Ok(()) => {
+                writing.mark_saved(text);
+                true
+            }
+            Err(failure) => {
+                writing.mark_failed(failure);
+                self.saved = false;
+                false
+            }
+        }
+    }
+
+    fn save_text(&mut self, text: &str, store: &impl Store) -> Result<(), SaveFailure> {
+        let document = markdown::parse(text).map_err(|error| match error {
+            MarkdownError::TooDeep => SaveFailure::TooDeep,
+        })?;
+        let entry = match self.entry() {
+            Some(entry) if entry.document == document => return Ok(()),
+            Some(entry) => Entry {
+                document,
+                ..entry.clone()
+            },
+            // Nothing typed yet: no draft.
+            None if text.is_empty() => return Ok(()),
+            None => Entry {
+                document,
+                ..Entry::draft_in(&self.date_key(), self.slot, &self.time_zone, self.depth())
+            },
+        };
+        self.store(entry, store)
+    }
+
+    /// Cycles the writing depth; a saved entry is saved with its new depth.
+    fn change_depth(&mut self, store: &impl Store) {
+        if self.read_failed {
+            return;
+        }
+        let depth = rules::next_depth(self.depth());
+        match self.entry().cloned() {
+            Some(entry) => self.save_change(Entry { depth, ..entry }, store),
+            None => self.pending_depth = Some(depth),
+        }
+    }
+
+    /// Marks the entry complete, or back to draft. Completion is never automatic, and an entry
+    /// without what completion needs stays a draft with an explanation.
+    fn toggle_completion(&mut self, store: &impl Store) {
+        if !self.visibility.completion_prompts || self.read_failed {
+            return;
+        }
+        match self.entry().cloned() {
+            Some(entry) if entry.complete || entry.can_complete() => {
+                let complete = !entry.complete;
+                self.save_change(Entry { complete, ..entry }, store);
+            }
+            entry => {
+                self.notice = Some(Notice::Completion(rules::completion_explanation(
+                    entry.as_ref(),
+                    self.visibility.scores,
+                )));
+            }
+        }
+    }
+
+    fn save_change(&mut self, entry: Entry, store: &impl Store) {
+        match self.store(entry, store) {
+            Ok(()) => self.saved = true,
+            Err(failure) => {
+                self.saved = false;
+                self.notice = Some(Notice::NotSaved(failure));
+            }
+        }
+    }
+
+    /// Saves `entry` and keeps the stored revision.
+    fn store(&mut self, entry: Entry, store: &impl Store) -> Result<(), SaveFailure> {
+        let saved = store.save(entry).map_err(|error| match error {
+            Error::Conflict | Error::NotFound | Error::Occupied => SaveFailure::Conflict,
+            _ => SaveFailure::Storage,
+        })?;
+        self.entries.retain(|entry| entry.slot != saved.slot);
+        self.entries.push(saved);
+        self.refresh_read_only();
+        self.pending_depth = None;
+        self.saved = true;
+        Ok(())
+    }
+}
+
+/// The entry's writing as light Markdown, when the terminal reproduces it exactly and can show
+/// every character of it.
+pub fn editable_text(entry: &Entry) -> Option<String> {
+    markdown::editable_text(&entry.document).filter(|text| !text.chars().any(is_hidden_control))
 }
 
 /// The first journal date: 1 January 0001.
@@ -247,17 +582,39 @@ fn journal_date(preferences: &Preferences, now: DateTime<Utc>) -> NaiveDate {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {
-    use super::{App, Control, Entries};
-    use chrono::{DateTime, NaiveDate, Utc};
-    use journal_core::{Entry, Error, Preferences, Slot};
+    use super::{App, Control, Entries, Notice, Store};
+    use crate::writing::{AUTOSAVE_DELAY, SaveFailure};
+    use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
+    use journal_core::{Depth, Entry, Error, Preferences, Slot};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-    use std::cell::RefCell;
+    use serde_json::{Value, json};
+    use std::cell::{Cell, RefCell};
 
-    /// Entries for a few dates, counting reads.
+    /// An in-memory journal that checks revisions as journal-core does, counts reads and saves,
+    /// and fails on request.
     #[derive(Default)]
     struct Fixture {
-        entries: Vec<Entry>,
+        entries: RefCell<Vec<Entry>>,
         reads: RefCell<Vec<String>>,
+        saves: Cell<usize>,
+        failure: Cell<Option<Error>>,
+    }
+
+    impl Fixture {
+        fn with(entries: Vec<Entry>) -> Self {
+            Self {
+                entries: RefCell::new(entries),
+                ..Self::default()
+            }
+        }
+
+        fn stored(&self, date: &str, slot: Slot) -> Option<Entry> {
+            self.entries
+                .borrow()
+                .iter()
+                .find(|entry| entry.date == date && entry.slot == slot)
+                .cloned()
+        }
     }
 
     impl Entries for Fixture {
@@ -265,6 +622,7 @@ mod tests {
             self.reads.borrow_mut().push(date.to_owned());
             Ok(self
                 .entries
+                .borrow()
                 .iter()
                 .filter(|entry| entry.date == date)
                 .cloned()
@@ -272,12 +630,61 @@ mod tests {
         }
     }
 
+    impl Store for Fixture {
+        fn save(&self, mut entry: Entry) -> Result<Entry, Error> {
+            if let Some(error) = self.failure.get() {
+                return Err(error);
+            }
+            let mut entries = self.entries.borrow_mut();
+            let position = entries.iter().position(|saved| saved.id == entry.id);
+            match position {
+                Some(index) if entries[index].revision != entry.revision => {
+                    return Err(Error::Conflict);
+                }
+                None if entry.revision != 0 => return Err(Error::NotFound),
+                None if entries
+                    .iter()
+                    .any(|saved| saved.date == entry.date && saved.slot == entry.slot) =>
+                {
+                    return Err(Error::Occupied);
+                }
+                _ => {}
+            }
+            entry.revision += 1;
+            match position {
+                Some(index) => entries[index] = entry.clone(),
+                None => entries.push(entry.clone()),
+            }
+            self.saves.set(self.saves.get() + 1);
+            Ok(entry)
+        }
+    }
+
     fn at(instant: &str) -> DateTime<Utc> {
         instant.parse().unwrap()
     }
 
+    fn now() -> DateTime<Utc> {
+        at("2026-12-03T09:00:00Z")
+    }
+
     fn key(code: KeyCode) -> KeyEvent {
         KeyEvent::new(code, KeyModifiers::NONE)
+    }
+
+    fn control(character: char) -> KeyEvent {
+        KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL)
+    }
+
+    fn type_text(app: &mut App, text: &str, fixture: &Fixture) {
+        for character in text.chars() {
+            let code = if character == '\n' {
+                KeyCode::Enter
+            } else {
+                KeyCode::Char(character)
+            };
+            app.handle(key(code), now(), fixture);
+        }
     }
 
     fn auckland() -> Preferences {
@@ -289,6 +696,25 @@ mod tests {
 
     fn date(text: &str) -> NaiveDate {
         NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap()
+    }
+
+    fn paragraph(text: &str) -> Value {
+        json!({"type": "doc", "content": [
+            {"type": "paragraph", "content": [{"type": "text", "text": text}]}
+        ]})
+    }
+
+    fn saved(date: &str, slot: Slot, text: &str) -> Entry {
+        let mut entry = Entry::draft(date, slot);
+        entry.document = paragraph(text);
+        entry.revision = 1;
+        entry
+    }
+
+    fn app(fixture: &Fixture) -> App {
+        let mut app = App::new(&Preferences::default(), false, now());
+        app.load(fixture);
+        app
     }
 
     #[test]
@@ -303,24 +729,20 @@ mod tests {
 
     #[test]
     fn keys_move_between_days_and_slots_and_back_to_today() {
-        let fixture = Fixture {
-            entries: vec![Entry::draft("2026-12-02", Slot::Evening)],
-            ..Fixture::default()
-        };
-        let mut app = App::new(&Preferences::default(), false, at("2026-12-03T09:00:00Z"));
-        app.load(&fixture);
+        let fixture = Fixture::with(vec![Entry::draft("2026-12-02", Slot::Evening)]);
+        let mut app = app(&fixture);
         assert!(app.entry().is_none());
-        app.handle(key(KeyCode::Left), &fixture);
+        app.handle(key(KeyCode::Left), now(), &fixture);
         assert_eq!(app.date(), date("2026-12-02"));
-        app.handle(key(KeyCode::Tab), &fixture);
+        app.handle(key(KeyCode::Tab), now(), &fixture);
         assert_eq!(app.slot(), Slot::Evening);
         assert_eq!(app.entry().unwrap().date, "2026-12-02");
-        app.handle(key(KeyCode::Char('m')), &fixture);
+        app.handle(key(KeyCode::Char('m')), now(), &fixture);
         assert_eq!(app.slot(), Slot::Morning);
-        app.handle(key(KeyCode::Right), &fixture);
-        app.handle(key(KeyCode::Right), &fixture);
+        app.handle(key(KeyCode::Right), now(), &fixture);
+        app.handle(key(KeyCode::Right), now(), &fixture);
         assert_eq!(app.date(), date("2026-12-04"));
-        app.handle(key(KeyCode::Char('t')), &fixture);
+        app.handle(key(KeyCode::Char('t')), now(), &fixture);
         assert_eq!(app.date(), date("2026-12-03"));
         assert_eq!(
             *fixture.reads.borrow(),
@@ -337,11 +759,13 @@ mod tests {
     #[test]
     fn dates_stop_at_the_first_and_last_journal_dates() {
         let fixture = Fixture::default();
-        let mut app = App::new(&Preferences::default(), false, at("0001-01-01T12:00:00Z"));
-        app.handle(key(KeyCode::Left), &fixture);
+        let first = at("0001-01-01T12:00:00Z");
+        let mut app = App::new(&Preferences::default(), false, first);
+        app.handle(key(KeyCode::Left), first, &fixture);
         assert_eq!(app.date(), date("0001-01-01"));
-        let mut app = App::new(&Preferences::default(), false, at("9999-12-31T12:00:00Z"));
-        app.handle(key(KeyCode::Right), &fixture);
+        let last = at("9999-12-31T12:00:00Z");
+        let mut app = App::new(&Preferences::default(), false, last);
+        app.handle(key(KeyCode::Right), last, &fixture);
         assert_eq!(app.date(), date("9999-12-31"));
     }
 
@@ -353,24 +777,43 @@ mod tests {
         let mut app = App::new(&preferences, false, at("2026-12-03T10:59:00Z"));
         app.tick(at("2026-12-03T11:00:00Z"), &preferences, &fixture);
         assert_eq!(app.date(), date("2026-12-04"));
-        app.handle(key(KeyCode::Left), &fixture);
+        app.handle(key(KeyCode::Left), now(), &fixture);
         app.tick(at("2026-12-04T11:00:00Z"), &preferences, &fixture);
         assert_eq!(app.today(), date("2026-12-05"));
         assert_eq!(app.date(), date("2026-12-03"));
     }
 
+    /// terminal-journal — Writing first in the terminal / Entry open across midnight.
+    #[test]
+    fn an_entry_open_across_midnight_stays_on_its_date() {
+        let fixture = Fixture::default();
+        let preferences = auckland();
+        let before = at("2026-12-03T10:59:00Z");
+        let mut app = App::new(&preferences, false, before);
+        app.load(&fixture);
+        app.handle(key(KeyCode::Enter), before, &fixture);
+        app.handle(key(KeyCode::Char('a')), before, &fixture);
+        app.tick(at("2026-12-03T11:00:00Z"), &preferences, &fixture);
+        assert_eq!(app.today(), date("2026-12-04"));
+        assert_eq!(app.date(), date("2026-12-03"));
+        assert!(fixture.stored("2026-12-03", Slot::Morning).is_some());
+        app.handle(key(KeyCode::Esc), before, &fixture);
+        assert_eq!(app.date(), date("2026-12-03"));
+        assert!(fixture.stored("2026-12-04", Slot::Morning).is_none());
+    }
+
     #[test]
     fn scrolling_stays_within_the_drawn_content() {
         let fixture = Fixture::default();
-        let mut app = App::new(&Preferences::default(), false, at("2026-12-03T09:00:00Z"));
+        let mut app = app(&fixture);
         app.set_max_scroll(3);
         for _ in 0..5 {
-            app.handle(key(KeyCode::Down), &fixture);
+            app.handle(key(KeyCode::Down), now(), &fixture);
         }
         assert_eq!(app.scroll(), 3);
-        app.handle(key(KeyCode::Home), &fixture);
+        app.handle(key(KeyCode::Home), now(), &fixture);
         assert_eq!(app.scroll(), 0);
-        app.handle(key(KeyCode::End), &fixture);
+        app.handle(key(KeyCode::End), now(), &fixture);
         assert_eq!(app.scroll(), 3);
         app.set_max_scroll(1);
         assert_eq!(app.scroll(), 1);
@@ -379,22 +822,24 @@ mod tests {
     #[test]
     fn q_and_control_keys_quit_and_help_toggles() {
         let fixture = Fixture::default();
-        let mut app = App::new(&Preferences::default(), false, at("2026-12-03T09:00:00Z"));
+        let mut app = app(&fixture);
         assert_eq!(
-            app.handle(key(KeyCode::Char('?')), &fixture),
+            app.handle(key(KeyCode::Char('?')), now(), &fixture),
             Control::Continue
         );
         assert!(app.help());
-        app.handle(key(KeyCode::Esc), &fixture);
+        app.handle(key(KeyCode::Esc), now(), &fixture);
         assert!(!app.help());
-        assert_eq!(app.handle(key(KeyCode::Char('q')), &fixture), Control::Quit);
-        let control_c = KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL);
-        assert_eq!(app.handle(control_c, &fixture), Control::Quit);
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(app.handle(control('c'), now(), &fixture), Control::Quit);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
     }
 
     #[test]
     fn gentle_view_and_the_scores_preference_hide_scores() {
-        let now = at("2026-12-03T09:00:00Z");
         let gentle = Preferences {
             gentle: true,
             ..Preferences::default()
@@ -403,8 +848,309 @@ mod tests {
             show_scores: false,
             ..Preferences::default()
         };
-        assert!(App::new(&gentle, false, now).scores_hidden());
-        assert!(App::new(&hidden, false, now).scores_hidden());
-        assert!(!App::new(&Preferences::default(), false, now).scores_hidden());
+        assert!(App::new(&gentle, false, now()).scores_hidden());
+        assert!(App::new(&hidden, false, now()).scores_hidden());
+        assert!(!App::new(&Preferences::default(), false, now()).scores_hidden());
+    }
+
+    /// terminal-journal — Writing first in the terminal / First input creates the draft.
+    #[test]
+    fn the_first_input_creates_one_draft_in_the_preference_time_zone() {
+        let fixture = Fixture::default();
+        let preferences = auckland();
+        // 23:30 in Paris on 2 December, already 3 December in Auckland.
+        let typed = at("2026-12-02T22:30:00Z");
+        let mut app = App::new(&preferences, false, typed);
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('e')), typed, &fixture);
+        app.handle(key(KeyCode::Enter), typed, &fixture);
+        assert_eq!(app.save_state(), "");
+        app.handle(key(KeyCode::Char('A')), typed, &fixture);
+        assert_eq!(app.save_state(), "Saving…");
+        app.tick(typed + TimeDelta::milliseconds(699), &preferences, &fixture);
+        assert_eq!(fixture.saves.get(), 0);
+        app.tick(typed + AUTOSAVE_DELAY, &preferences, &fixture);
+        assert_eq!(app.save_state(), "Saved");
+        let entry = fixture.stored("2026-12-03", Slot::Evening).unwrap();
+        assert_eq!(entry.created_time_zone, "Pacific/Auckland");
+        assert_eq!(entry.depth, Depth::Daily);
+        assert_eq!(entry.document, paragraph("A"));
+        assert_eq!(fixture.entries.borrow().len(), 1);
+        // Later edits update the same entry as its next revision.
+        app.handle(key(KeyCode::Char('h')), typed, &fixture);
+        app.handle(key(KeyCode::Esc), typed, &fixture);
+        assert!(app.writing().is_none());
+        let entry = fixture.stored("2026-12-03", Slot::Evening).unwrap();
+        assert_eq!((entry.revision, entry.document), (2, paragraph("Ah")));
+        assert_eq!(fixture.entries.borrow().len(), 1);
+    }
+
+    /// terminal-journal — Writing first in the terminal / Opening without typing.
+    #[test]
+    fn opening_and_moving_without_typing_creates_nothing() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        for code in [
+            KeyCode::Enter,
+            KeyCode::Left,
+            KeyCode::Right,
+            KeyCode::Esc,
+            KeyCode::Left,
+            KeyCode::Tab,
+            KeyCode::Char('d'),
+            KeyCode::Char('t'),
+            KeyCode::Enter,
+        ] {
+            app.handle(key(code), now(), &fixture);
+            app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        }
+        // A character typed and erased before the quiet moment leaves nothing to save.
+        app.handle(key(KeyCode::Char('x')), now(), &fixture);
+        app.handle(key(KeyCode::Backspace), now(), &fixture);
+        app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        assert_eq!(fixture.saves.get(), 0);
+        assert!(fixture.entries.borrow().is_empty());
+    }
+
+    /// terminal-journal — Writing first in the terminal / Save failure keeps the text.
+    #[test]
+    fn a_failed_save_keeps_the_text_and_quitting_asks_twice() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "Full disk", &fixture);
+        fixture.failure.set(Some(Error::Storage));
+        app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        let writing = app.writing().unwrap();
+        assert_eq!(writing.text(), "Full disk");
+        assert_eq!(writing.failure(), Some(SaveFailure::Storage));
+        assert_eq!(app.save_state(), "Couldn't save");
+        // Escape keeps the editor open while the text is unsaved.
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(app.writing().is_some());
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert_eq!(app.notice(), Some(&Notice::QuitUnsaved));
+        assert_eq!(app.writing().unwrap().text(), "Full disk");
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        // Another key in between asks again; a retry that works saves the text.
+        let mut app = App::new(&Preferences::default(), false, now());
+        app.load(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "Kept", &fixture);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        app.handle(key(KeyCode::Char('!')), now(), &fixture);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        fixture.failure.set(None);
+        app.handle(control('s'), now(), &fixture);
+        assert_eq!(app.save_state(), "Saved");
+        assert_eq!(
+            fixture
+                .stored("2026-12-03", Slot::Morning)
+                .unwrap()
+                .document,
+            paragraph("Kept!")
+        );
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+    }
+
+    /// terminal-journal — Writing first in the terminal / Save failure keeps the text: a
+    /// conflict offers the saved version.
+    #[test]
+    fn a_conflict_keeps_the_text_until_the_saved_version_is_reloaded() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Saved")]);
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert_eq!(app.writing().unwrap().text(), "Saved");
+        // The saved entry changes behind the editor.
+        fixture.entries.borrow_mut()[0] = Entry {
+            revision: 2,
+            document: paragraph("Changed elsewhere"),
+            ..saved("2026-12-03", Slot::Morning, "")
+        };
+        fixture.entries.borrow_mut()[0].id = app.entry().unwrap().id.clone();
+        type_text(&mut app, " and typed", &fixture);
+        app.handle(control('s'), now(), &fixture);
+        assert_eq!(
+            app.writing().unwrap().failure(),
+            Some(SaveFailure::Conflict)
+        );
+        // Typing on keeps the conflict and its reload offer, without saving again.
+        type_text(&mut app, "!", &fixture);
+        app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        assert_eq!(
+            app.writing().unwrap().failure(),
+            Some(SaveFailure::Conflict)
+        );
+        assert_eq!(app.save_state(), "Couldn't save");
+        assert_eq!(app.writing().unwrap().text(), "Saved and typed!");
+        app.handle(control('r'), now(), &fixture);
+        assert_eq!(app.writing().unwrap().text(), "Changed elsewhere");
+        assert_eq!(app.writing().unwrap().failure(), None);
+    }
+
+    /// terminal-journal — Light Markdown writing / Nesting beyond the limit.
+    #[test]
+    fn nesting_beyond_the_limit_is_not_saved_and_the_text_stays() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        let deep = "> ".repeat(40) + "too deep";
+        app.paste(&deep, now());
+        app.handle(control('s'), now(), &fixture);
+        assert_eq!(app.writing().unwrap().failure(), Some(SaveFailure::TooDeep));
+        assert_eq!(app.writing().unwrap().text(), deep);
+        assert_eq!(fixture.saves.get(), 0);
+    }
+
+    /// terminal-journal — Light Markdown writing / Writing the terminal cannot reproduce.
+    #[test]
+    fn writing_the_terminal_cannot_reproduce_is_read_only_and_kept_on_other_saves() {
+        // Bold that starts with a space: the terminal would move the space out of the bold.
+        let document = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+            {"type": "text", "text": "two"}, {"type": "text", "text": " nodes", "marks": [{"type": "bold"}]}
+        ]}]});
+        let mut entry = saved("2026-12-03", Slot::Morning, "");
+        entry.document = document.clone();
+        entry.mood = Some(5);
+        entry.energy = Some(5);
+        let control_character = saved("2026-12-03", Slot::Evening, "bell \u{7} here");
+        let fixture = Fixture::with(vec![entry, control_character]);
+        let mut app = app(&fixture);
+        assert!(app.read_only());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert!(app.writing().is_none());
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        let stored = fixture.stored("2026-12-03", Slot::Morning).unwrap();
+        assert_eq!(
+            (stored.depth, stored.complete, stored.revision),
+            (Depth::Deep, true, 3)
+        );
+        assert_eq!(stored.document, document);
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        assert!(app.read_only());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert!(app.writing().is_none());
+    }
+
+    /// The depth chosen before the first input becomes the draft's; later it is saved.
+    #[test]
+    fn depth_cycles_before_and_after_the_draft_exists() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        assert_eq!(app.depth(), Depth::Daily);
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        assert_eq!(app.depth(), Depth::Deep);
+        assert_eq!(fixture.saves.get(), 0);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "x", &fixture);
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert_eq!(
+            fixture.stored("2026-12-03", Slot::Morning).unwrap().depth,
+            Depth::Deep
+        );
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        assert_eq!(app.depth(), Depth::Quick);
+        assert_eq!(
+            fixture.stored("2026-12-03", Slot::Morning).unwrap().depth,
+            Depth::Quick
+        );
+        // Another slot starts again from the default depth.
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        assert_eq!(app.depth(), Depth::Daily);
+    }
+
+    /// terminal-journal — Complete check-in in the terminal / Completing an entry.
+    #[test]
+    fn completion_is_explicit_and_explains_what_is_missing() {
+        let mut entry = saved("2026-12-03", Slot::Morning, "Coffee.");
+        entry.mood = Some(6);
+        let fixture = Fixture::with(vec![entry]);
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert_eq!(
+            app.notice().unwrap().message(),
+            "To mark this entry complete, add an energy score. It stays a draft until then, with everything kept."
+        );
+        assert_eq!(fixture.saves.get(), 0);
+        fixture.entries.borrow_mut()[0].energy = Some(4);
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert_eq!(app.notice(), None);
+        assert!(
+            fixture
+                .stored("2026-12-03", Slot::Morning)
+                .unwrap()
+                .complete
+        );
+        assert_eq!(app.save_state(), "Saved");
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert!(
+            !fixture
+                .stored("2026-12-03", Slot::Morning)
+                .unwrap()
+                .complete
+        );
+        // An empty slot explains everything completion needs.
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert_eq!(
+            app.notice().unwrap().message(),
+            "To mark this entry complete, add some writing, a mood score and an energy score. It stays a draft until then, with everything kept."
+        );
+    }
+
+    /// terminal-journal — Complete check-in in the terminal / Gentle view.
+    #[test]
+    fn gentle_view_offers_no_completion() {
+        let mut entry = saved("2026-12-03", Slot::Morning, "Coffee.");
+        entry.mood = Some(6);
+        entry.energy = Some(4);
+        let fixture = Fixture::with(vec![entry]);
+        let gentle = Preferences {
+            gentle: true,
+            ..Preferences::default()
+        };
+        let mut app = App::new(&gentle, false, now());
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert_eq!(app.notice(), None);
+        assert_eq!(fixture.saves.get(), 0);
+        assert!(!app.visibility().durations);
+    }
+
+    #[test]
+    fn a_failed_depth_change_says_so_and_keeps_the_entry() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Coffee.")]);
+        let mut app = app(&fixture);
+        fixture.failure.set(Some(Error::Storage));
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        assert_eq!(app.notice(), Some(&Notice::NotSaved(SaveFailure::Storage)));
+        assert_eq!(app.depth(), Depth::Daily);
+        assert_eq!(app.save_state(), "");
+    }
+
+    #[test]
+    fn a_paste_reaches_only_the_open_editor() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.paste("ignored", now());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        app.paste("Une journée 🌿\nsuite", now());
+        assert_eq!(app.writing().unwrap().text(), "Une journée 🌿\nsuite");
+        assert!(app.flush(&fixture));
+        assert_eq!(
+            fixture
+                .stored("2026-12-03", Slot::Morning)
+                .unwrap()
+                .document,
+            json!({"type": "doc", "content": [{"type": "paragraph", "content": [
+                {"type": "text", "text": "Une journée 🌿"},
+                {"type": "hardBreak"},
+                {"type": "text", "text": "suite"}
+            ]}]})
+        );
     }
 }
