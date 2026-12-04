@@ -69,6 +69,7 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   const closeRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const finish = useRef<(() => void) | null>(null);
+  const pendingRequest = useRef<object | null>(null);
   const acceptedCount = useRef(0);
   const actionFocus = useRef<'next' | 'heading' | null>(null);
 
@@ -76,8 +77,14 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   const model = status?.models.find((candidate) => candidate.id === status.selectedModel) ?? null;
   const available = !readOnly && Boolean(status?.ready) && model !== null;
 
-  // A review left open when the entry closes still records how many corrections were accepted.
-  useEffect(() => () => finish.current?.(), []);
+  // Pending work belongs to this view; completed reviews still record accepted corrections once.
+  useEffect(() => () => {
+    if (pendingRequest.current) {
+      pendingRequest.current = null;
+      void api.cancelAiRequest().catch(() => {});
+    }
+    finish.current?.();
+  }, [api]);
 
   useEffect(() => {
     if (state.phase !== 'review') return;
@@ -126,9 +133,13 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
   }
 
   async function send(segments: string[], chosen: AiModel) {
+    const request = {};
+    pendingRequest.current = request;
     setState({ phase: 'sending', model: chosen });
     try {
       const result = await api.requestCorrections({ surface, model: chosen.id, segments });
+      if (pendingRequest.current !== request) return;
+      pendingRequest.current = null;
       const items: Item[] = result.corrections.map((correction, id) => ({
         ...correction,
         id,
@@ -142,6 +153,8 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
       };
       setState({ phase: 'review', requestId, versions: [items], rejected: [] });
     } catch (caught) {
+      if (pendingRequest.current !== request) return;
+      pendingRequest.current = null;
       const error = toCommandError(caught);
       if (['aiKeyRejected', 'aiModelUnavailable', 'aiNotReady', 'aiNoKey'].includes(error.code)) void ai.refresh();
       setState({

@@ -127,6 +127,8 @@ struct Session {
     key: Option<Zeroizing<String>>,
     /// Changes with every key change, so a check that started earlier is discarded.
     generation: u64,
+    /// Changes only when request records are erased, so late operations cannot restore them.
+    records_epoch: u64,
     /// The key was accepted by a check in this session; until then, a check runs before the
     /// first request.
     checked: bool,
@@ -210,6 +212,7 @@ impl Ai {
                 settings,
                 key: None,
                 generation: 0,
+                records_epoch: 0,
                 checked: false,
             }),
             requests: Requests::default(),
@@ -374,6 +377,7 @@ impl Ai {
                 corrections: Vec::new(),
             });
         }
+        let records_epoch = self.session().records_epoch;
         let token = self.requests.token();
         let (key, generation) = self.saved_key()?;
         self.ensure_current(generation, token)?;
@@ -449,19 +453,22 @@ impl Ai {
             ),
             Err(outcome) => (*outcome, None),
         };
-        self.record(Record {
-            id: Some(id.clone()),
-            surface: Surface::TodayWriting,
-            provider: self.provider.to_owned(),
-            model: Some(request.model.clone()),
-            prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
-            schema_version: None,
-            started_at: now.timestamp(),
-            ended_at: Utc::now().timestamp().max(now.timestamp()),
-            outcome,
-            corrections_offered: offered,
-            corrections_accepted: offered.map(|_| 0),
-        });
+        self.record(
+            records_epoch,
+            Record {
+                id: Some(id.clone()),
+                surface: Surface::TodayWriting,
+                provider: self.provider.to_owned(),
+                model: Some(request.model.clone()),
+                prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
+                schema_version: None,
+                started_at: now.timestamp(),
+                ended_at: Utc::now().timestamp().max(now.timestamp()),
+                outcome,
+                corrections_offered: offered,
+                corrections_accepted: offered.map(|_| 0),
+            },
+        );
         if result == Err(records::Outcome::KeyRejected) {
             let mut session = self.session();
             if session.generation == generation {
@@ -496,6 +503,7 @@ impl Ai {
         now: DateTime<Utc>,
     ) -> Result<CbtResult, CommandError> {
         use std::hash::{Hash, Hasher};
+        let records_epoch = self.session().records_epoch;
         let token = self.requests.token();
         if self.provider != "openai" || request.model != cbt::MODEL {
             return Err(CommandError::ai_model());
@@ -571,19 +579,22 @@ impl Ai {
                 _ => records::Outcome::Unreachable,
             },
         };
-        self.record(Record {
-            id: None,
-            surface: Surface::CbtSuggestions,
-            provider: self.provider.into(),
-            model: Some(request.model),
-            prompt_version: Some(cbt::PROMPT_VERSION.into()),
-            schema_version: None,
-            started_at: now.timestamp(),
-            ended_at: Utc::now().timestamp().max(now.timestamp()),
-            outcome,
-            corrections_offered: None,
-            corrections_accepted: None,
-        });
+        self.record(
+            records_epoch,
+            Record {
+                id: None,
+                surface: Surface::CbtSuggestions,
+                provider: self.provider.into(),
+                model: Some(request.model),
+                prompt_version: Some(cbt::PROMPT_VERSION.into()),
+                schema_version: None,
+                started_at: now.timestamp(),
+                ended_at: Utc::now().timestamp().max(now.timestamp()),
+                outcome,
+                corrections_offered: None,
+                corrections_accepted: None,
+            },
+        );
         self.ensure_current(generation, token)?;
         let mut session = self.session();
         if outcome == records::Outcome::KeyRejected {
@@ -606,6 +617,8 @@ impl Ai {
         if request_id.is_empty() {
             return;
         }
+        // Erasure and every metadata publication share this lock, including review counts.
+        let _session = self.session();
         let stored = records::set_accepted(&self.files.records, request_id, accepted);
         if stored.is_err() {
             diagnostics::record("store AI request record", "storage");
@@ -626,6 +639,7 @@ impl Ai {
         let keychain = self.keychain.delete();
         let mut session = self.session();
         session.generation = session.generation.wrapping_add(1);
+        session.records_epoch = session.records_epoch.wrapping_add(1);
         self.reset_repetition();
         session.key = None;
         session.checked = false;
@@ -703,29 +717,33 @@ impl Ai {
         token: Token,
         now: DateTime<Utc>,
     ) -> Result<(), CommandError> {
+        let records_epoch = self.session().records_epoch;
         self.ensure_current(generation, token)?;
         let mut checked = self.list_models(key, token);
         if self.ensure_current(generation, token).is_err() {
             checked = Checked::Cancelled;
         }
-        self.record(Record {
-            id: None,
-            surface: Surface::KeyCheck,
-            provider: self.provider.to_owned(),
-            model: None,
-            prompt_version: None,
-            schema_version: None,
-            started_at: now.timestamp(),
-            ended_at: Utc::now().timestamp().max(now.timestamp()),
-            outcome: match &checked {
-                Checked::Accepted(_) => records::Outcome::Completed,
-                Checked::Rejected => records::Outcome::KeyRejected,
-                Checked::Unreachable => records::Outcome::Unreachable,
-                Checked::Cancelled => records::Outcome::Cancelled,
+        self.record(
+            records_epoch,
+            Record {
+                id: None,
+                surface: Surface::KeyCheck,
+                provider: self.provider.to_owned(),
+                model: None,
+                prompt_version: None,
+                schema_version: None,
+                started_at: now.timestamp(),
+                ended_at: Utc::now().timestamp().max(now.timestamp()),
+                outcome: match &checked {
+                    Checked::Accepted(_) => records::Outcome::Completed,
+                    Checked::Rejected => records::Outcome::KeyRejected,
+                    Checked::Unreachable => records::Outcome::Unreachable,
+                    Checked::Cancelled => records::Outcome::Cancelled,
+                },
+                corrections_offered: None,
+                corrections_accepted: None,
             },
-            corrections_offered: None,
-            corrections_accepted: None,
-        });
+        );
         let mut session = self.session();
         if session.generation != generation || !self.requests.is_current(token) {
             return Err(CommandError::ai_cancelled());
@@ -801,7 +819,14 @@ impl Ai {
         }
     }
 
-    fn record(&self, record: Record) {
+    fn record(&self, epoch: u64, record: Record) {
+        paths::interruption_point();
+        // Keep the check and append atomic with erasure. Ordinary cancellation and key changes
+        // still keep their technical records; only whole-data erasure invalidates the epoch.
+        let session = self.session();
+        if session.records_epoch != epoch {
+            return;
+        }
         let stored = paths::create_private_dir(&self.files.data_dir)
             .and_then(|()| records::append(&self.files.records, &record));
         if stored.is_err() {

@@ -205,6 +205,41 @@ describe('Spelling and grammar corrections of Today’s writing', () => {
     expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
   });
 
+  it.each(['unmount', 'slot'] as const)('cancels abandoned corrections on %s and ignores a late reply', async (leave) => {
+    const user = userEvent.setup(), api = await journalWith(WRITING);
+    let answer!: (result: Awaited<ReturnType<JournalApi['requestCorrections']>>) => void;
+    vi.spyOn(api, 'requestCorrections').mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const cancel = vi.spyOn(api, 'cancelAiRequest'), finish = vi.spyOn(api, 'finishCorrections');
+    const view = await renderToday(api);
+    await user.click(within(await openPreview(user)).getByRole('button', { name: 'Send' }));
+    await screen.findByText(/Waiting for Claude Opus 5\.5/);
+    if (leave === 'unmount') view.unmount();
+    else {
+      await user.click(screen.getByRole('tab', { name: /^Evening/ }));
+      await screen.findByRole('textbox', { name: /^Evening journal,/ });
+    }
+    expect(cancel).toHaveBeenCalledOnce();
+    await act(async () => answer({ requestId: 'late-abandoned-request', corrections: [
+      { segment: 0, start: 11, end: 14, original: 'teh', replacement: 'the' },
+    ] }));
+    expect(screen.queryByRole('region', { name: 'Suggested corrections' })).not.toBeInTheDocument();
+    expect(finish).not.toHaveBeenCalled();
+    expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
+    expect(await api.entriesOn(DATE)).toHaveLength(1);
+  });
+
+  it('finishes a completed review once on unmount without cancelling a settled request', async () => {
+    const user = userEvent.setup(), api = await journalWith(WRITING);
+    const cancel = vi.spyOn(api, 'cancelAiRequest'), finish = vi.spyOn(api, 'finishCorrections');
+    const view = await renderToday(api);
+    const review = await sendAndReview(user);
+    await user.click(within(review).getByRole('button', { name: 'Accept “teh” to “the”' }));
+    await waitForSaved();
+    view.unmount();
+    expect(finish).toHaveBeenCalledExactlyOnceWith('preview-request-1', 1);
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
   it('asks for consent again for every request', async () => {
     const user = userEvent.setup();
     const api = await journalWith(WRITING);

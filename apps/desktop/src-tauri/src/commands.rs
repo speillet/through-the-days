@@ -627,15 +627,29 @@ pub async fn restore_backup(
 ) -> Result<RestoreOutcome, CommandError> {
     let passphrase = Zeroizing::new(passphrase);
     blocking(app, "restore_backup", move |app, state| {
-        if let Some(ai) = app.try_state::<OpenAi>() {
-            ai.0.cancel();
-        }
-        let outcome = state.restore_backup(source, &passphrase, without_safety_backup, Utc::now)?;
-        // The restored journal brings its own preferences.
-        appearance::apply_stored(app, state);
-        Ok(outcome)
+        restore_journal(app, state, source, &passphrase, without_safety_backup)
     })
     .await
+}
+
+/// The restore workflow, shared by the command and its isolated native-runtime tests.
+fn restore_journal<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    source: RestoreSource,
+    passphrase: &str,
+    without_safety_backup: bool,
+) -> Result<RestoreOutcome, CommandError> {
+    if let Some(ai) = app.try_state::<Ai>() {
+        ai.cancel();
+    }
+    if let Some(ai) = app.try_state::<OpenAi>() {
+        ai.0.cancel();
+    }
+    let outcome = state.restore_backup(source, passphrase, without_safety_backup, Utc::now)?;
+    // The restored journal brings its own preferences.
+    appearance::apply_stored(app, state);
+    Ok(outcome)
 }
 
 /// Upgrades an older journal; a `null` passphrase uses the one already in this session.
@@ -662,25 +676,37 @@ pub async fn erase_app_data(
     confirmation: String,
 ) -> Result<StartupStatus, CommandError> {
     blocking(app, "erase_app_data", move |app, state| {
-        state.lock().require_data_owner()?;
-        if let Some(ai) = app.try_state::<OpenAi>() {
-            ai.0.cancel();
-        }
-        let erased = state.erase_app_data(&confirmation, Utc::now());
-        // A fresh journal has the default, system appearance.
-        appearance::apply_stored(app, state);
-        let ai_erased = match app.try_state::<Ai>() {
-            Some(ai) if confirmation == ERASE_CONFIRMATION => ai.erase(),
-            _ => Ok(()),
-        };
-        let openai_erased = match app.try_state::<OpenAi>() {
-            Some(ai) if confirmation == ERASE_CONFIRMATION => ai.0.erase(),
-            _ => Ok(()),
-        };
-        let status = erased?;
-        ai_erased.and(openai_erased).map(|()| status)
+        erase_journal(app, state, &confirmation)
     })
     .await
+}
+
+/// The erasure workflow, shared by the command and its isolated native-runtime tests.
+fn erase_journal<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    state: &AppState,
+    confirmation: &str,
+) -> Result<StartupStatus, CommandError> {
+    state.lock().require_data_owner()?;
+    if let Some(ai) = app.try_state::<Ai>() {
+        ai.cancel();
+    }
+    if let Some(ai) = app.try_state::<OpenAi>() {
+        ai.0.cancel();
+    }
+    let erased = state.erase_app_data(confirmation, Utc::now());
+    // A fresh journal has the default, system appearance.
+    appearance::apply_stored(app, state);
+    let ai_erased = match app.try_state::<Ai>() {
+        Some(ai) if confirmation == ERASE_CONFIRMATION => ai.erase(),
+        _ => Ok(()),
+    };
+    let openai_erased = match app.try_state::<OpenAi>() {
+        Some(ai) if confirmation == ERASE_CONFIRMATION => ai.0.erase(),
+        _ => Ok(()),
+    };
+    let status = erased?;
+    ai_erased.and(openai_erased).map(|()| status)
 }
 
 /// Whether AI assistance is connected, with the tested models offered. Never the key.
@@ -863,6 +889,10 @@ pub async fn create_action_from_guided(
     })
     .await
 }
+
+#[cfg(test)]
+#[path = "command_lifecycle_tests.rs"]
+mod lifecycle_tests;
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
