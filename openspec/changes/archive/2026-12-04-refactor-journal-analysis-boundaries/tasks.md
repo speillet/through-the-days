@@ -11,7 +11,7 @@
 
 ## 3. Integrated verification and reconciliation
 
-- [ ] 3.1 Run the shared UI pipeline, compile the debug app and run isolated native smoke. Record actual evidence, review the final diff against existing specs/acceptance and complete PR reconciliation with the explicit no-behavior-change rationale. Leave original physical acceptance and product milestones open.
+- [x] 3.1 Run the shared UI pipeline, compile the debug app and run isolated native smoke. Record actual evidence, review the final diff against existing specs/acceptance and complete PR reconciliation with the explicit no-behavior-change rationale. Leave original physical acceptance and product milestones open.
 
 ## Workflow follow-up
 

@@ -170,6 +170,8 @@ These values are **illustrative** and do not describe any actual user.
 
 ## 12. Recommended repository structure
 
+The delivered [renderer module structure](renderer-structure.md) separates transport contracts, React composition and the journal-analysis lifecycle, with import guards preserving dependency direction.
+
 Milestone 1 layout:
 
 ```text
