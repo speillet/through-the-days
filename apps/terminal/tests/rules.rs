@@ -12,7 +12,8 @@ use journal_core::{Depth, Entry, Preferences, Slot};
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 use through_the_days_terminal::rules::{
-    completion_explanation, depth_duration, depth_label, next_depth, status_label, visibility,
+    DESKTOP_HIDDEN_SCORES, completion_explanation, depth_duration, depth_label, next_depth,
+    status_label, visibility,
 };
 
 fn fixture_path() -> PathBuf {
@@ -39,6 +40,8 @@ fn completion_entries() -> Vec<Value> {
         json!({"document": {"type": "doc", "content": [{"type": "bulletList", "content": [
             {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "x"}]}]}
         ]}]}, "mood": 0, "energy": 0}),
+        // Both scores recorded and no writing: hidden scores need no note.
+        json!({"document": {"type": "doc", "content": [{"type": "paragraph"}]}, "mood": 4, "energy": 5}),
     ]
 }
 
@@ -108,7 +111,7 @@ fn expected() -> Value {
             completions.push(json!({
                 "entry": case,
                 "showScores": show_scores,
-                "explanation": completion_explanation(entry.as_ref(), show_scores),
+                "explanation": completion_explanation(entry.as_ref(), show_scores, DESKTOP_HIDDEN_SCORES),
             }));
         }
     }
@@ -147,6 +150,7 @@ fn the_fixture_covers_each_completion_need_and_the_hidden_scores_note() {
     for part in [
         "add some writing, a mood score and an energy score.",
         "add some writing and an energy score.",
+        "add some writing. It stays a draft",
         "add a mood score.",
         "add an energy score.",
         "Scores are hidden at the moment",
@@ -159,4 +163,11 @@ fn the_fixture_covers_each_completion_need_and_the_hidden_scores_note() {
             "{part}"
         );
     }
+    // With both scores recorded, hidden scores are not mentioned.
+    assert!(
+        explanations
+            .iter()
+            .filter(|explanation| explanation.contains("add some writing. It stays a draft"))
+            .all(|explanation| !explanation.contains("Scores are hidden"))
+    );
 }

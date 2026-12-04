@@ -1,14 +1,15 @@
 //! What the terminal shows, and how keys move through it.
 //!
 //! The view follows today's journal date in the preference time zone until the person moves to
-//! another date; it opens on Morning, as the desktop's Today does. Dates stay between 1 January
-//! 0001 and 31 December 9999, the range a journal date can take.
+//! another date; it opens on Morning, as the desktop's Today does. At midnight an entry open,
+//! saved or being typed, stays on its date, while a view with no entry open moves on to the new
+//! date. Dates stay between 1 January 0001 and 31 December 9999, the range a journal date can
+//! take.
 //!
 //! Enter opens the slot's writing in the editor. The draft is created by the first input, edits
-//! are saved after a quiet moment, and Escape saves and returns to reading. While the editor is
-//! open it stays on its date and slot, also across midnight. Writing that the light Markdown
-//! dialect cannot reproduce exactly stays read-only, and the entry's other fields can still be
-//! changed: a save then carries its document unchanged.
+//! are saved after a quiet moment, and Escape saves and returns to reading. Writing that the
+//! light Markdown dialect cannot reproduce exactly stays read-only, and the entry's other fields
+//! can still be changed: a save then carries its document unchanged.
 
 use crate::{
     markdown::{self, MarkdownError},
@@ -50,6 +51,9 @@ impl Store for Journal {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
     Continue,
+    /// Control-L: draw the whole screen again, for example after the terminal measured a glyph
+    /// differently from diary.
+    Redraw,
     Quit,
 }
 
@@ -58,8 +62,9 @@ pub enum Control {
 pub enum Notice {
     /// What completion still needs.
     Completion(String),
-    /// A change of depth or completion could not be saved.
-    NotSaved(SaveFailure),
+    /// A change of depth or completion could not be saved. After a conflict the saved version is
+    /// read again, since nothing typed is at stake.
+    ChangeNotSaved { reloaded: bool },
     /// The writing could not be saved when the person asked to quit.
     QuitUnsaved,
 }
@@ -68,7 +73,12 @@ impl Notice {
     pub fn message(&self) -> &str {
         match self {
             Self::Completion(explanation) => explanation,
-            Self::NotSaved(failure) => failure.message(),
+            Self::ChangeNotSaved { reloaded: true } => {
+                "This entry changed since diary read it, so the change was not saved. The saved version is shown now; try again."
+            }
+            Self::ChangeNotSaved { reloaded: false } => {
+                "The change could not be saved. Check the available disk space, then try again."
+            }
             Self::QuitUnsaved => {
                 "Your writing could not be saved. Press Control-Q again to quit without it, or Escape to keep writing."
             }
@@ -86,7 +96,8 @@ pub struct App {
     today: NaiveDate,
     date: NaiveDate,
     slot: Slot,
-    /// The view moves to the new date at midnight until the person picks another date.
+    /// The date shown was reached as today's, not chosen; at midnight a view with no entry
+    /// open then moves on to the new date.
     follow_today: bool,
     entries: Vec<Entry>,
     /// Slots of the date shown whose writing the terminal cannot reproduce exactly.
@@ -96,7 +107,6 @@ pub struct App {
     max_scroll: u16,
     help: bool,
     visibility: Visibility,
-    gentle: bool,
     preferences_unreadable: bool,
     /// The time zone recorded by a new draft.
     time_zone: String,
@@ -106,8 +116,6 @@ pub struct App {
     /// The editor, while the person writes.
     writing: Option<Writing>,
     notice: Option<Notice>,
-    /// Whether the last change to the slot shown was saved.
-    saved: bool,
     /// After a failed save on quit, the next Control-Q quits without saving.
     quit_armed: bool,
 }
@@ -136,14 +144,12 @@ impl App {
             max_scroll: 0,
             help: false,
             visibility: rules::visibility(preferences),
-            gentle: preferences.gentle,
             preferences_unreadable,
             time_zone,
             default_depth: preferences.default_depth,
             pending_depth: None,
             writing: None,
             notice: None,
-            saved: false,
             quit_armed: false,
         }
     }
@@ -173,13 +179,22 @@ impl App {
         if control && matches!(key.code, KeyCode::Char('c' | 'q')) {
             return self.quit(store);
         }
+        if control && key.code == KeyCode::Char('l') {
+            return Control::Redraw;
+        }
         self.quit_armed = false;
         self.notice = None;
         if self.writing.is_some() {
             self.handle_writing(key, now, store);
             return Control::Continue;
         }
-        if key.kind != KeyEventKind::Press {
+        // Reading keys are plain keys. Control and Option combinations, which arrive from other
+        // habits such as Control-D or Option-arrows, do nothing rather than change the entry.
+        if key.kind != KeyEventKind::Press
+            || key
+                .modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        {
             return Control::Continue;
         }
         match key.code {
@@ -192,9 +207,9 @@ impl App {
             KeyCode::Left | KeyCode::Char('h') => self.move_by(-1, store),
             KeyCode::Right | KeyCode::Char('l') => self.move_by(1, store),
             KeyCode::Char('t') => self.go_today(store),
-            KeyCode::Tab | KeyCode::BackTab => self.choose(self.other_slot()),
-            KeyCode::Char('m') => self.choose(Slot::Morning),
-            KeyCode::Char('e') => self.choose(Slot::Evening),
+            KeyCode::Tab | KeyCode::BackTab => self.choose(self.other_slot(), store),
+            KeyCode::Char('m') => self.choose(Slot::Morning, store),
+            KeyCode::Char('e') => self.choose(Slot::Evening, store),
             KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
             KeyCode::Down | KeyCode::Char('j') => self.scroll_to(self.scroll.saturating_add(1)),
             KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(PAGE),
@@ -206,15 +221,20 @@ impl App {
         Control::Continue
     }
 
-    /// Inserts pasted text when the editor is open.
+    /// Inserts pasted text when the editor is open. Like a typed key, a paste ends a pending
+    /// request to quit without saving.
     pub fn paste(&mut self, text: &str, now: DateTime<Utc>) {
         if let Some(writing) = self.writing.as_mut() {
             writing.paste(text, now);
+            self.quit_armed = false;
+            self.notice = None;
         }
     }
 
     /// Saves writing whose quiet moment has passed, and follows the journal date across
-    /// midnight in the preference time zone.
+    /// midnight in the preference time zone, as the desktop's Today view does: an entry open,
+    /// saved or being typed, stays on its date, and a view with no entry open moves on to the
+    /// new date with the same slot, keeping an empty editor open.
     pub fn tick(&mut self, now: DateTime<Utc>, preferences: &Preferences, store: &impl Store) {
         if self
             .writing
@@ -223,28 +243,22 @@ impl App {
         {
             self.save_writing(store);
         }
-        let today = journal_date(preferences, now);
-        if today == self.today {
-            return;
-        }
-        let previous = self.today;
-        self.today = today;
-        if self.writing.is_some() {
-            // The open entry stays on its date; the view stays there once writing ends.
-            self.follow_today = false;
-        } else if self.follow_today && self.date == previous {
-            self.date = today;
+        self.today = journal_date(preferences, now);
+        let typed = self.writing.as_ref().is_some_and(Writing::is_dirty);
+        if self.stale() && self.entry().is_none() && !typed {
+            let writing = self.writing.take().is_some();
+            self.date = self.today;
             self.leave_slot();
             self.load(store);
+            if writing {
+                self.start_writing();
+            }
         }
     }
 
     /// Saves writing not saved yet; returns whether everything typed is saved.
     pub fn flush(&mut self, store: &impl Store) -> bool {
-        match &self.writing {
-            Some(writing) if writing.is_dirty() => self.save_writing(store),
-            _ => true,
-        }
+        self.save_writing(store)
     }
 
     /// Records how far the drawn content can scroll, keeping the position within it.
@@ -297,11 +311,6 @@ impl App {
         !self.visibility.scores
     }
 
-    /// Gentle view also hides the completion state.
-    pub fn gentle(&self) -> bool {
-        self.gentle
-    }
-
     pub fn preferences_unreadable(&self) -> bool {
         self.preferences_unreadable
     }
@@ -328,14 +337,20 @@ impl App {
         )
     }
 
-    /// The desktop's save state: empty, Saving…, Saved or Couldn't save.
+    /// The desktop's save state: Couldn't save from a failed save until one succeeds, Saving…
+    /// while typed text waits, Saved for a saved entry, and nothing before the first input.
     pub fn save_state(&self) -> &'static str {
         match &self.writing {
             Some(writing) if writing.failure().is_some() => "Couldn't save",
             Some(writing) if writing.is_dirty() => "Saving…",
-            _ if self.saved => "Saved",
+            _ if self.entry().is_some() => "Saved",
             _ => "",
         }
+    }
+
+    /// Today moved on, at midnight or with a new time zone, while the date shown was today's.
+    fn stale(&self) -> bool {
+        self.follow_today && self.date != self.today
     }
 
     fn date_key(&self) -> String {
@@ -349,18 +364,24 @@ impl App {
         }
     }
 
-    fn choose(&mut self, slot: Slot) {
-        if slot != self.slot {
-            self.slot = slot;
-            self.scroll = 0;
-            self.leave_slot();
+    /// Shows `slot`. On a date left over from before midnight, an empty slot would hold a new
+    /// entry, and a new entry belongs to today, so the view moves on to today.
+    fn choose(&mut self, slot: Slot, source: &impl Entries) {
+        if slot == self.slot {
+            return;
+        }
+        self.slot = slot;
+        self.scroll = 0;
+        self.leave_slot();
+        if self.stale() && self.entry().is_none() {
+            self.date = self.today;
+            self.load(source);
         }
     }
 
     /// Forgets what belonged to the slot that was shown.
     fn leave_slot(&mut self) {
         self.pending_depth = None;
-        self.saved = false;
     }
 
     fn scroll_to(&mut self, scroll: u16) {
@@ -438,7 +459,6 @@ impl App {
             .is_some_and(|writing| writing.failure() == Some(SaveFailure::Conflict));
         if conflict {
             self.writing = None;
-            self.saved = false;
             self.load(source);
             self.start_writing();
         }
@@ -453,9 +473,16 @@ impl App {
         Control::Continue
     }
 
-    /// Saves the editor's text; returns whether it is saved. A failure keeps the text.
+    /// Saves the editor's text when it changed; returns whether it is saved. Text that did not
+    /// change is never written again, so opening and closing the editor leaves the entry as it
+    /// was. A failure keeps the text.
     fn save_writing(&mut self, store: &impl Store) -> bool {
-        let Some(text) = self.writing.as_ref().map(Writing::text) else {
+        let Some(text) = self
+            .writing
+            .as_ref()
+            .filter(|writing| writing.is_dirty())
+            .map(Writing::text)
+        else {
             return true;
         };
         let outcome = self.save_text(&text, store);
@@ -469,7 +496,6 @@ impl App {
             }
             Err(failure) => {
                 writing.mark_failed(failure);
-                self.saved = false;
                 false
             }
         }
@@ -522,18 +548,19 @@ impl App {
                 self.notice = Some(Notice::Completion(rules::completion_explanation(
                     entry.as_ref(),
                     self.visibility.scores,
+                    rules::TERMINAL_HIDDEN_SCORES,
                 )));
             }
         }
     }
 
     fn save_change(&mut self, entry: Entry, store: &impl Store) {
-        match self.store(entry, store) {
-            Ok(()) => self.saved = true,
-            Err(failure) => {
-                self.saved = false;
-                self.notice = Some(Notice::NotSaved(failure));
-            }
+        if let Err(failure) = self.store(entry, store) {
+            let reloaded = failure == SaveFailure::Conflict && {
+                self.load(store);
+                !self.read_failed
+            };
+            self.notice = Some(Notice::ChangeNotSaved { reloaded });
         }
     }
 
@@ -547,7 +574,6 @@ impl App {
         self.entries.push(saved);
         self.refresh_read_only();
         self.pending_depth = None;
-        self.saved = true;
         Ok(())
     }
 }
@@ -800,6 +826,86 @@ mod tests {
         app.handle(key(KeyCode::Esc), before, &fixture);
         assert_eq!(app.date(), date("2026-12-03"));
         assert!(fixture.stored("2026-12-04", Slot::Morning).is_none());
+    }
+
+    /// terminal-journal — Writing first in the terminal / Entry open across midnight. An editor
+    /// opened just before midnight with nothing typed holds no entry yet, so it moves on with
+    /// the view, as on the desktop: the first words belong to the new date.
+    #[test]
+    fn an_empty_editor_moves_on_to_the_new_date_at_midnight() {
+        let fixture = Fixture::default();
+        let preferences = auckland();
+        let before = at("2026-12-03T10:59:30Z");
+        let mut app = App::new(&preferences, false, before);
+        app.load(&fixture);
+        app.handle(key(KeyCode::Enter), before, &fixture);
+        app.tick(at("2026-12-03T11:00:30Z"), &preferences, &fixture);
+        assert_eq!(app.date(), date("2026-12-04"));
+        assert!(app.writing().is_some());
+        app.handle(key(KeyCode::Char('a')), now(), &fixture);
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(fixture.stored("2026-12-04", Slot::Morning).is_some());
+        assert!(fixture.stored("2026-12-03", Slot::Morning).is_none());
+    }
+
+    /// terminal-journal — Writing first in the terminal / Entry open across midnight. After
+    /// writing across midnight, the entry stays on its date, and an empty slot chosen there
+    /// opens on today, where a new entry belongs.
+    #[test]
+    fn an_empty_slot_chosen_on_a_day_left_from_before_midnight_opens_on_today() {
+        let fixture = Fixture::default();
+        let preferences = auckland();
+        let before = at("2026-12-03T10:59:00Z");
+        let mut app = App::new(&preferences, false, before);
+        app.load(&fixture);
+        app.handle(key(KeyCode::Tab), before, &fixture);
+        app.handle(key(KeyCode::Enter), before, &fixture);
+        app.handle(key(KeyCode::Char('a')), before, &fixture);
+        app.tick(at("2026-12-03T11:00:00Z"), &preferences, &fixture);
+        app.handle(key(KeyCode::Esc), before, &fixture);
+        assert_eq!(app.date(), date("2026-12-03"));
+        assert!(fixture.stored("2026-12-03", Slot::Evening).is_some());
+        app.handle(key(KeyCode::Char('m')), before, &fixture);
+        assert_eq!(app.date(), date("2026-12-04"));
+        assert_eq!(app.slot(), Slot::Morning);
+        // A slot with an entry on the day shown stays on it.
+        app.handle(key(KeyCode::Left), before, &fixture);
+        app.handle(key(KeyCode::Char('t')), before, &fixture);
+        assert_eq!(app.date(), date("2026-12-04"));
+    }
+
+    /// terminal-journal — Writing first in the terminal / Entry open across midnight. A saved
+    /// entry on screen is open, as on the desktop, so it stays on its date.
+    #[test]
+    fn a_saved_entry_on_screen_stays_on_its_date_at_midnight() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Coffee.")]);
+        let preferences = auckland();
+        let mut app = App::new(&preferences, false, at("2026-12-03T10:59:00Z"));
+        app.load(&fixture);
+        app.tick(at("2026-12-03T11:00:00Z"), &preferences, &fixture);
+        assert_eq!(app.today(), date("2026-12-04"));
+        assert_eq!(app.date(), date("2026-12-03"));
+        assert_eq!(app.save_state(), "Saved");
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        assert_eq!(app.date(), date("2026-12-04"));
+        assert_eq!(app.slot(), Slot::Evening);
+    }
+
+    /// The terminal has no settings of its own, so the hidden-scores note points to Through the
+    /// Days.
+    #[test]
+    fn hidden_scores_are_shown_again_in_through_the_days() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Coffee.")]);
+        let preferences = Preferences {
+            show_scores: false,
+            ..Preferences::default()
+        };
+        let mut app = App::new(&preferences, false, now());
+        app.load(&fixture);
+        app.handle(key(KeyCode::Char('c')), now(), &fixture);
+        assert!(app.notice().unwrap().message().ends_with(
+            "Scores are hidden at the moment; you can show them in Through the Days, in Settings, under Writing."
+        ));
     }
 
     #[test]
@@ -1127,9 +1233,110 @@ mod tests {
         let mut app = app(&fixture);
         fixture.failure.set(Some(Error::Storage));
         app.handle(key(KeyCode::Char('d')), now(), &fixture);
-        assert_eq!(app.notice(), Some(&Notice::NotSaved(SaveFailure::Storage)));
+        assert_eq!(
+            app.notice(),
+            Some(&Notice::ChangeNotSaved { reloaded: false })
+        );
         assert_eq!(app.depth(), Depth::Daily);
-        assert_eq!(app.save_state(), "");
+        // The entry as saved is unchanged and still saved.
+        assert_eq!(app.save_state(), "Saved");
+    }
+
+    /// A conflicting depth or completion change has no typed text to keep, so the saved version
+    /// is read again and the next change applies to it.
+    #[test]
+    fn a_conflicting_change_shows_the_saved_version_again() {
+        let fixture = Fixture::with(vec![saved("2026-12-03", Slot::Morning, "Coffee.")]);
+        let mut app = app(&fixture);
+        {
+            let mut entries = fixture.entries.borrow_mut();
+            entries[0].revision = 4;
+            entries[0].depth = Depth::Quick;
+        }
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        assert_eq!(
+            app.notice(),
+            Some(&Notice::ChangeNotSaved { reloaded: true })
+        );
+        assert_eq!(app.depth(), Depth::Quick);
+        app.handle(key(KeyCode::Char('d')), now(), &fixture);
+        assert_eq!(app.notice(), None);
+        assert_eq!(
+            fixture.stored("2026-12-03", Slot::Morning).unwrap().depth,
+            Depth::Daily
+        );
+    }
+
+    /// Opening the editor and leaving it without a change never rewrites the entry, even when
+    /// its stored document is shaped differently from what the editor would save.
+    #[test]
+    fn leaving_the_editor_without_a_change_saves_nothing() {
+        let mut entry = saved("2026-12-03", Slot::Morning, "");
+        let document = json!({"type": "doc", "content": [{"type": "paragraph", "attrs": {"textAlign": null}, "content": [
+            {"type": "text", "text": "split "}, {"type": "text", "text": "text"}
+        ]}]});
+        entry.document = document.clone();
+        let fixture = Fixture::with(vec![entry]);
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert_eq!(app.writing().unwrap().text(), "split text");
+        app.handle(control('s'), now(), &fixture);
+        type_text(&mut app, "x", &fixture);
+        app.handle(key(KeyCode::Backspace), now(), &fixture);
+        app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(app.writing().is_none());
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        assert_eq!(fixture.saves.get(), 0);
+        assert_eq!(
+            fixture
+                .stored("2026-12-03", Slot::Morning)
+                .unwrap()
+                .document,
+            document
+        );
+    }
+
+    #[test]
+    fn a_paste_after_the_quit_warning_asks_again() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "Typed", &fixture);
+        fixture.failure.set(Some(Error::Storage));
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        app.paste(" and pasted", now());
+        assert_eq!(app.notice(), None);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert_eq!(app.notice(), Some(&Notice::QuitUnsaved));
+        assert_eq!(app.writing().unwrap().text(), "Typed and pasted");
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+    }
+
+    #[test]
+    fn reading_ignores_control_and_option_combinations() {
+        let mut entry = saved("2026-12-03", Slot::Morning, "Coffee.");
+        entry.mood = Some(5);
+        entry.energy = Some(5);
+        let fixture = Fixture::with(vec![entry]);
+        let mut app = app(&fixture);
+        let alt = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::ALT);
+        for event in [control('d'), alt('d'), control('e'), alt('c'), control('t')] {
+            assert_eq!(app.handle(event, now(), &fixture), Control::Continue);
+        }
+        let shifted = KeyEvent::new(KeyCode::Right, KeyModifiers::ALT);
+        app.handle(shifted, now(), &fixture);
+        assert_eq!(fixture.saves.get(), 0);
+        assert_eq!(
+            (app.date(), app.slot()),
+            (date("2026-12-03"), Slot::Morning)
+        );
+        assert_eq!(app.depth(), Depth::Daily);
+        // Control-L asks for a full redraw while reading and writing, and changes nothing.
+        assert_eq!(app.handle(control('l'), now(), &fixture), Control::Redraw);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert_eq!(app.handle(control('l'), now(), &fixture), Control::Redraw);
+        assert_eq!(app.writing().unwrap().text(), "Coffee.");
     }
 
     #[test]

@@ -26,6 +26,8 @@ unicode-width = "0.2"
 signal-hook = "0.4"
 
 [dev-dependencies]
+# A pseudo-terminal for the tests that close diary's terminal while it runs.
+libc = "0.2"
 # Typed text of every shape for the Markdown round-trip properties.
 proptest = "1"
 # Synthetic older, newer and damaged journals for the launch refusal tests.

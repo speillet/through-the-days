@@ -43,19 +43,20 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
 ## 4. Writing in the terminal
 
 - [x] 4.1 Run the text-area spike (CJK and emoji widths, a 50,000-word entry, remapped undo and redo), then record the chosen widget in design.md and verify the spike results in the PR.
-- [x] 4.2 Deliver writing with draft creation on first input, autosave of acknowledged revisions, save states, conflict reload, and read-only writing that keeps the check-in editable.
+- [x] 4.2 Deliver writing with draft creation on first input, autosave of acknowledged revisions, save states, conflict reload, saving pending writing when the terminal closes, and read-only writing whose depth and completion still save with the document unchanged.
   - Verify with integration tests:
     - write, autosave and reopen;
     - opening without typing creates nothing;
     - a failed save keeps the text;
-    - after another save of the entry, a read-only document is byte-identical. This slice saves depth and completion; task 5.1 repeats the check for check-in saves.
+    - after another save of the entry, a read-only document is byte-identical. This slice saves depth and completion; task 5.1 repeats the check for check-in saves;
+    - closing the terminal while writing saves the text and releases the data folder.
   - Verify a desktop reopen of the same entry through the public journal API.
 - [x] 4.3 Apply writing depths, Gentle view and the explicit completion action.
   - Verify with fixture tests against the desktop's TypeScript rules, and with view tests for Gentle view and the missing-answer completion message.
 
 ## 5. Complete check-in
 
-- [ ] 5.1 Deliver mood and energy as 0–10 or unanswered, emotion search over the shared catalogue with Clear and the person's own word, the stage order by slot, actions, small wins, pride, progress and reflection answers.
+- [ ] 5.1 Deliver mood and energy as 0–10 or unanswered, emotion search over the shared catalogue with Clear and the person's own word, the stage order by slot, actions, small wins, pride, progress and reflection answers, also on entries whose writing is read-only in the terminal.
   - Verify with unit and view tests:
     - unanswered is never saved as 0;
     - searching saves nothing;

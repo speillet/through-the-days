@@ -83,7 +83,7 @@ make terminal-dev
 
 It needs a terminal window of at least 80 × 24. ←/→ change the day, `t` returns to today, Tab switches between Morning and Evening, `?` lists the keys and `q` quits.
 
-Enter opens the writing of the slot shown, in light Markdown: `- ` for lists, `> ` for quotations, `**bold**` and `*italic*`. Your text is saved after a short pause and when you press Escape, which returns to reading. Control-Z undoes and Control-Y redoes. `d` changes the writing depth, and `c` marks the entry complete once it has writing, mood and energy. Writing with formatting the terminal cannot reproduce exactly stays read-only; edit it in the app.
+Enter opens the writing of the slot shown, in light Markdown: `- ` for lists, `> ` for quotations, `**bold**` and `*italic*`. Your text is saved after a short pause, when you press Escape, which returns to reading, and when you quit or close the window. Control-Z undoes and Control-Y redoes, and Control-L draws the screen again. `d` changes the writing depth, and `c` marks the entry complete once it has writing, mood and energy. Writing with formatting the terminal cannot reproduce exactly stays read-only; edit it in the app.
 
 A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthedays.app.dev` folder, never your journal. It refuses while Through the Days has that journal open, and it never creates, upgrades or restores a journal. `make install-terminal` installs a release `diary` in `~/.local/bin`, which opens your real journal; it is not needed for trying it out.
 
