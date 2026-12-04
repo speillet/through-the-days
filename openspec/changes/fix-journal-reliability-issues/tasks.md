@@ -16,7 +16,7 @@
 
 ## 4. Accurate privacy and bounded correction lifecycles
 
-- [ ] 4.1 Fix #149 with focused privacy/provider/erase/restore disclosure tests, including CBT/ACT-only safety backup and partial provider-key removal; reconcile the two affected capability deltas.
+- [x] 4.1 Fix #149 with focused privacy/provider/erase/restore disclosure tests, including CBT/ACT-only safety backup and partial provider-key removal; reconcile the two affected capability deltas.
 - [ ] 4.2 Fix #151 with delayed correction unmount/slot-switch tests and native restore/erase cancellation tests using fake transports and credentials; verify completed review counts remain correct and reconcile lifecycle wording.
 
 ## 5. Integration and PR reconciliation

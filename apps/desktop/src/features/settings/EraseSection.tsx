@@ -36,7 +36,7 @@ function incompleteErasureNotice(error: CommandError): string {
     return `Your journal and backup settings on this Mac were erased, but the backup passphrase could not be removed from macOS Keychain. ${KEYCHAIN_ACCESS_HINT} Backup files in your backup folder were not deleted.`;
   }
   if (error.code === 'aiKeychain') {
-    return `Your journal, backup settings and AI settings on this Mac were erased, but the API key could not be removed from macOS Keychain. ${KEYCHAIN_ACCESS_HINT} Backup files in your backup folder were not deleted.`;
+    return `Your journal, backup settings and AI settings on this Mac were erased, but at least one of the Claude or OpenAI keys could not be removed from macOS Keychain. ${KEYCHAIN_ACCESS_HINT} Backup files in your backup folder were not deleted.`;
   }
   return 'Erasing did not finish, so some app data may still be on this Mac. The app reopened the journal as it is now: check what is left, then try erasing again.';
 }
@@ -45,13 +45,16 @@ function EraseScope() {
   return (
     <ul className="settings-list">
       <li>every journal entry, with its writing and check-in answers</li>
-      <li>the trash</li>
+      <li>your CBT thought records and ACT reflections</li>
+      <li>your action plans and practice paths, including dated attempts</li>
+      <li>saved AI prompts and accepted journal-analysis material</li>
+      <li>correction histories and all journal and exercise trash</li>
       <li>your weekly notes and private milestones</li>
       <li>local weekly summaries</li>
       <li>your display preferences</li>
       <li>the backup settings on this Mac: the chosen folder and the backup history</li>
       <li>the backup passphrase, including the copy remembered in macOS Keychain</li>
-      <li>the AI provider key saved in macOS Keychain, the chosen model and the record of AI requests</li>
+      <li>the Claude and OpenAI keys saved in macOS Keychain, their model and connection settings, and their local AI request records</li>
     </ul>
   );
 }

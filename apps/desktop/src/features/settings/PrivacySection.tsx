@@ -1,6 +1,6 @@
 // How the journal is protected (D-004, D-006, D-003, D-009), stated accurately:
 // the live journal relies on macOS, backups are encrypted separately, nothing is
-// uploaded, copies kept by Time Machine or a sync service are outside the app's
+// uploaded without exact AI consent, copies kept by Time Machine or a sync service are outside the app's
 // reach, and deleting is not forensic erasure. Local weekly summaries can be cleared
 // here; backups made before that still contain them. SettingsView renders the h2.
 
@@ -48,8 +48,8 @@ export function PrivacySection() {
       <div className="privacy__block">
         <h3 className="backup-group__title">Offline and private</h3>
         <p className="settings-text">
-          The app works offline. It has no account, sends no analytics, and never uploads your writing or your backups.
-          The only exception is writing you choose to send for corrections, after a preview of exactly what will be sent.
+          The app works offline. It has no account and sends no analytics. Your writing stays on this Mac unless you
+          explicitly send selected text for optional AI assistance. The app never uploads your backups.
         </p>
       </div>
 
@@ -58,28 +58,53 @@ export function PrivacySection() {
         <p className="settings-text">
           AI assistance is off unless you save an API key for a provider. The key stays in macOS Keychain on this Mac and
           is never saved in the journal or backups. Saving it sends one check to the provider, with no journal content.
-          When you ask for spelling and grammar corrections, the app shows the provider, the model and exactly what will
-          be sent, and sends it only if you agree. The provider’s own retention rules then apply to that text.
+        </p>
+        <p className="settings-text">
+          Claude receives one writing field for corrections. OpenAI receives only the current CBT answer and stage for
+          worksheet prompts. Journal analysis sends only the selected saved text fields and their displayed date,
+          Morning/Evening slot and field labels for the requested CBT, ACT or Both approach, with the app’s instructions.
+        </p>
+        <p className="settings-text">
+          Each send has a fresh preview naming the provider and model, showing exactly what will be sent and its length.
+          Nothing is sent until you agree. The provider’s own retention rules then apply to that text.
+        </p>
+        <p className="settings-text">
+          Writing corrections, worksheet prompts, CBT journal analysis and ACT/Both journal analysis each need their own
+          passing model checks. Connecting a provider does not enable every feature, and these checks do not establish
+          clinical effectiveness.
+        </p>
+        <p className="settings-text">
+          AI replies stay temporary unless you explicitly save a worksheet prompt or accept selected journal analysis as
+          a practice path. Only that selected material, including its quotes and AI authorship, is saved in the journal
+          and included in encrypted backups.
+        </p>
+        <p className="settings-text">
+          Saved worksheet prompts remain in correction history even after you edit or delete the current prompt, until
+          the worksheet is permanently deleted. Clear saved AI material removes generated path content from its current
+          and historical records while keeping your authored targets, notes and exercise answers. Earlier backups can
+          still contain that material until those backups are removed.
         </p>
         <p className="settings-text">
           The app keeps a record of each AI request on this Mac: when it ran, the provider, the model and its outcome,
-          never the key or your writing.
+          never the key or your writing. These records stay outside the journal and are not backed up or restored.
         </p>
       </div>
 
       <div className="privacy__block">
-        <h3 className="backup-group__title">Deleting entries</h3>
+        <h3 className="backup-group__title">Deleting journal records</h3>
         <p className="settings-text">
-          Deleted entries stay in the trash for 30 days. After that, they are removed from the journal on this Mac.
+          Deleted entries, CBT thought records, ACT reflections, action plans and practice paths stay in their respective
+          trash for 30 days. You can restore them during that time or explicitly delete them permanently. After that,
+          their retained content and correction history are removed from the journal on this Mac.
         </p>
         <p className="settings-text">
           Backups follow their own rule: the {BACKUPS_KEPT} most recent backups are kept, whatever their dates. A backup
-          made before you deleted an entry can still contain it until that backup is removed, or until you delete the
-          backup file yourself.
+          made before you deleted a record can still contain it and its history until that backup is removed, or until
+          you delete the backup file yourself.
         </p>
         <p className="settings-text">
           Time Machine and other backups of this Mac keep their own copies of your journal, unencrypted unless the backup
-          disk is encrypted. Deleting entries or erasing app data doesn’t remove those copies, nor the copies that a
+          disk is encrypted. Deleting records or erasing app data doesn’t remove those copies, nor the copies that a
           service such as iCloud Drive keeps when it syncs your backup folder.
         </p>
         <p className="settings-text">

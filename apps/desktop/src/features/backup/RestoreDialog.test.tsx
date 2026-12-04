@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryApi, createMemoryStorage, ERROR_MESSAGES, MEMORY_STORAGE_KEY } from '../../api/memory';
 import type { BackupStatus, RestoreOutcome } from '../../api/types';
 import { newDraft } from '../../domain/entry';
+import { ACT_TEMPLATES, newGuidedExercise } from '../../domain/guided';
 import { registerFlusher, setPendingInputOpener, type PendingInput } from '../../state/flush';
 import { renderWithProviders, TEST_NOW } from '../../test/render';
 import {
@@ -42,10 +43,10 @@ async function journal({ damaged = false } = {}) {
   return { api, kept, backup, status: await api.backupStatus() };
 }
 
-function renderDialog(api: ReturnType<typeof createMemoryApi>, target: RestoreTarget, status: BackupStatus) {
+function renderDialog(api: ReturnType<typeof createMemoryApi>, target: RestoreTarget, status: BackupStatus, context: 'settings' | 'startup' = 'settings') {
   const onRestored = vi.fn<(outcome: RestoreOutcome) => void>();
   const onClose = vi.fn();
-  renderWithProviders(<RestoreDialog target={target} status={status} onClose={onClose} onRestored={onRestored} />, {
+  renderWithProviders(<RestoreDialog target={target} status={status} context={context} onClose={onClose} onRestored={onRestored} />, {
     api,
     initialView: 'settings',
   });
@@ -76,13 +77,39 @@ describe('restore dialog', () => {
     await expect(api.listEntries()).resolves.toEqual([kept]);
   });
 
-  it('says what the safety backup protects: entries, weekly notes or milestones', async () => {
+  it.each(['settings', 'startup'] as const)('discloses the complete replacement inventory from %s', async (context) => {
     const { api, backup, status } = await journal();
-    renderDialog(api, { source: { kind: 'registered', name: backup.name }, label: 'Backup' }, status);
+    renderDialog(api, { source: { kind: 'registered', name: backup.name }, label: 'Backup' }, status, context);
     const dialog = await screen.findByRole('alertdialog', { name: 'Restore this backup?' });
-    expect(dialog).toHaveAccessibleDescription(
-      /If your current journal has entries, weekly notes or milestones, a safety backup of it is made in your backup folder first\./,
-    );
+    for (const scope of ['entries and check-in answers', 'CBT thought records', 'ACT reflections', 'action plans', 'practice paths and dated attempts', 'correction histories and trash', 'weekly notes', 'private milestones', 'local summaries', 'display preferences']) {
+      expect(dialog).toHaveAccessibleDescription(expect.stringContaining(scope));
+    }
+    if (context === 'startup') expect(dialog).toHaveAccessibleDescription(/kept aside in the app’s data folder; it is not deleted/);
+    else expect(dialog).toHaveAccessibleDescription(/Backup settings on this Mac stay as they are/);
+  });
+
+  it('explains and makes a safety backup before replacing an ACT-only journal with trashed reflection history', async () => {
+    const user = userEvent.setup();
+    const { api, kept, backup, status } = await journal();
+    await api.trashEntry(kept.id, kept.revision);
+    await api.deleteEntryPermanently(kept.id);
+    const first = await api.saveGuidedExercise(newGuidedExercise(ACT_TEMPLATES[0], '2026-11-22'));
+    const reflection = await api.saveGuidedExercise({ ...first, answers: { ...first.answers, thought: 'A fictional later reflection.' } });
+    await api.trashGuidedExercise(reflection.id, reflection.revision);
+    await expect(api.listEntries()).resolves.toEqual([]);
+    await expect(api.listTrash()).resolves.toEqual([]);
+    const { onRestored } = renderDialog(api, { source: { kind: 'registered', name: backup.name }, label: 'Backup' }, status);
+    const dialog = await screen.findByRole('alertdialog', { name: 'Restore this backup?' });
+    expect(dialog).toHaveAccessibleDescription(/A safety backup is made in your backup folder first whenever/);
+    expect(dialog).toHaveAccessibleDescription(/CBT thought records, ACT reflections, action plans or practice paths, including records in trash/);
+    await user.type(within(dialog).getByLabelText('Passphrase for this backup'), PASSPHRASE);
+    await user.click(within(dialog).getByRole('button', { name: 'Replace journal and restore' }));
+    await vi.waitFor(() => expect(onRestored).toHaveBeenCalledWith({ entries: 1, safetyBackup: true, setAside: null }));
+    const safety = (await api.listBackups()).find((item) => item.name !== backup.name);
+    expect(safety).toBeDefined();
+    await api.restoreBackup({ kind: 'registered', name: safety!.name }, PASSPHRASE);
+    expect((await api.guidedTrash())[0].exercise).toEqual(reflection);
+    expect(await api.guidedExerciseHistory(reflection.id)).toEqual([first, reflection]);
   });
 
   it('restores nothing while writing is still waiting to be saved', async () => {
