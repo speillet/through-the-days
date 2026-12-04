@@ -188,17 +188,36 @@ impl AppState {
     /// Opens the journal again after a failed or unsupported start; the cause, such as another
     /// process holding the file, may have gone. Otherwise the status is returned unchanged.
     pub fn retry_startup(&self, now: DateTime<Utc>) -> StartupStatus {
-        let _launch = recover(&self.launch);
-        // Opening again can find an older journal, which is upgraded after its backup.
-        let _publishing = self.backup();
-        let mut core = self.lock();
-        if matches!(
-            core.startup.state,
-            StartupState::Failed | StartupState::Unsupported
-        ) {
+        let pending = {
+            let launch = recover(&self.launch);
+            // Opening again can find an older journal, which is upgraded after its backup.
+            let _publishing = self.backup();
+            let mut core = self.lock();
+            if !matches!(
+                core.startup.state,
+                StartupState::Failed | StartupState::Unsupported
+            ) {
+                return core.startup_status();
+            }
             core.open_journal(now);
-        }
-        core.startup_status()
+            // A denied owner has only now loaded its plan. Rejoin normal credential adoption,
+            // but leave an earlier launch read in charge when its prompt is still unanswered.
+            let keychain_read =
+                (core.plan.remember && core.passphrase.is_none() && core.launch_read.is_none())
+                    .then_some(core.secret_generation);
+            if keychain_read.is_some() {
+                core.launch_read = keychain_read;
+            }
+            let unsettled =
+                keychain_read.is_some() && core.startup.state == StartupState::NeedsMigration;
+            PendingLaunch {
+                _unsettled: unsettled.then_some(launch),
+                keychain_read,
+            }
+        };
+        // Neither the journal nor backup-publication lock is held during a Keychain prompt.
+        self.finish_launch(pending, now);
+        self.startup_status()
     }
 
     /// Replaces the journal with a validated backup ([`Core::restore_backup`]) once no other

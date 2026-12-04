@@ -375,6 +375,119 @@ fn a_data_folder_owner_blocks_another_state_before_cleanup_or_mutation() {
 }
 
 #[test]
+fn retry_after_the_owner_exits_recovers_the_remembered_backup_passphrase() {
+    let fixture = Fixture::remembering();
+    let owner = fixture.launch();
+    let blocked = fixture.launch();
+    assert_eq!(blocked.startup_status().state, StartupState::Failed);
+    drop(owner);
+
+    assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
+    let status = blocked.backup_status(noon());
+    assert!(status.remembered && status.passphrase_available);
+    assert_eq!(
+        blocked.run_daily_backup(noon).unwrap().state,
+        BackupState::UpToDate
+    );
+    let backup = blocked.list_backups().unwrap().remove(0);
+    verify_backup(&fixture.folder().join(backup.name), PASSPHRASE).unwrap();
+}
+
+#[test]
+fn retry_after_the_owner_exits_protects_and_upgrades_a_schema_six_journal() {
+    let fixture = Fixture::remembering();
+    execute(
+        &fixture.paths().journal,
+        include_str!("../../../../../crates/journal-core/tests/common/schema-v6.sql"),
+    );
+    // Holding the folder, rather than opening it, leaves its actual previous schema intact.
+    let owner = crate::single_instance::lock_data_folder(&fixture.paths().data_dir).unwrap();
+    let before = fixture.journal_bytes();
+    let blocked = fixture.launch();
+    assert_eq!(blocked.startup_status().state, StartupState::Failed);
+    assert_eq!(fixture.journal_bytes(), before);
+    drop(owner);
+
+    assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
+    assert_eq!(
+        journal_core::schema_version(&fixture.paths().journal).unwrap(),
+        Some(7)
+    );
+    assert_eq!(blocked.lock().list_entries().unwrap().len(), 2);
+    let backups = blocked.list_backups().unwrap();
+    assert_eq!(backups.len(), 1);
+    verify_backup(&fixture.folder().join(&backups[0].name), PASSPHRASE).unwrap();
+}
+
+fn retry_keychain_read_preserves_writing_and_the_new_choice(forget: bool) {
+    const NEW: &str = "synthetic replacement during startup retry";
+    let fixture = Fixture::remembering();
+    let owner = fixture.launch();
+    let app = Arc::new(fixture.launch());
+    assert_eq!(app.startup_status().state, StartupState::Failed);
+    drop(owner);
+    fixture.keychain.show_read_prompt();
+    let retrying = thread::spawn({
+        let app = Arc::clone(&app);
+        move || app.retry_startup(noon())
+    });
+    fixture.keychain.wait_for_prompt();
+    // Keep the earlier remembered value in Keychain to test that its late read is discarded.
+    fixture.keychain.contents().failing = true;
+    let (sent, received) = mpsc::channel();
+    let changing = thread::spawn({
+        let app = Arc::clone(&app);
+        move || {
+            let startup = app.startup_status();
+            let saved = app.lock().save_entry(draft(
+                "2026-11-22",
+                Slot::Morning,
+                "Synthetic writing while the retry waits for Keychain.",
+            ));
+            let changed = if forget {
+                app.forget_backup_passphrase(noon())
+            } else {
+                app.set_backup_passphrase(secret(NEW), true, noon())
+            };
+            sent.send((startup, saved, changed)).unwrap();
+        }
+    });
+    let result = received.recv_timeout(Wait::from_secs(5));
+    fixture.keychain.contents().failing = false;
+    fixture.keychain.answer();
+    assert_eq!(retrying.join().unwrap().state, StartupState::Ready);
+    changing.join().unwrap();
+    let (startup, saved, changed) = result.expect("writing or the new choice waited for Keychain");
+    assert_eq!(startup.state, StartupState::Ready);
+    assert_eq!(app.lock().list_entries().unwrap(), vec![saved.unwrap()]);
+    let changed = changed.unwrap();
+    assert!(!changed.remembered && !changed.keychain_pending);
+    let status = app.backup_status(noon());
+    assert_eq!(status.passphrase_available, !forget);
+    assert!(!status.remembered && !status.keychain_pending);
+    if forget {
+        assert_eq!(status.state, BackupState::NeedsPassphrase);
+    } else {
+        assert_eq!(
+            app.run_daily_backup(noon).unwrap().state,
+            BackupState::UpToDate
+        );
+        let backup = app.list_backups().unwrap().remove(0);
+        verify_backup(&fixture.folder().join(backup.name), NEW).unwrap();
+    }
+}
+
+#[test]
+fn retry_keychain_read_allows_writing_and_a_new_passphrase() {
+    retry_keychain_read_preserves_writing_and_the_new_choice(false);
+}
+
+#[test]
+fn retry_keychain_read_allows_writing_and_never_revives_a_forgotten_passphrase() {
+    retry_keychain_read_preserves_writing_and_the_new_choice(true);
+}
+
+#[test]
 fn a_data_folder_owner_survives_erasure_and_separate_folders_are_independent() {
     let fixture = Fixture::new();
     let owner = fixture.launch();
