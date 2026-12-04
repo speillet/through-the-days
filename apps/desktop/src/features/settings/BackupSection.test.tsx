@@ -241,7 +241,8 @@ describe('Backups settings', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Restore this backup?' });
     expect(dialog).toHaveAccessibleDescription(/Backup from 22 November 2026 at 10:00/);
     expect(dialog).toHaveAccessibleDescription(/Restoring replaces the journal on this Mac/);
-    expect(dialog).toHaveAccessibleDescription(/a safety backup of it is made in your backup folder first/);
+    expect(dialog).toHaveAccessibleDescription(/A safety backup is made in your backup folder first/);
+    expect(dialog).toHaveAccessibleDescription(/ACT reflections, action plans or practice paths, including records in trash/);
     await user.type(within(dialog).getByLabelText('Passphrase for this backup'), PASSPHRASE);
     await user.click(within(dialog).getByRole('button', { name: 'Replace journal and restore' }));
 

@@ -35,6 +35,9 @@ interface RestoreDialogProps {
 
 const JOURNAL_UNCHANGED = 'Your current journal is unchanged.';
 
+const JOURNAL_CONTENTS =
+  'entries and check-in answers, CBT thought records, ACT reflections, action plans, practice paths and dated attempts, correction histories and trash, weekly notes, private milestones, local summaries and display preferences';
+
 /** Shown with the unsaved writing, which the refused restore opens. */
 export const UNSAVED_WRITING_SHOWN_NOT_RESTORED =
   'Some writing hasn’t been saved yet, so the backup was not restored. Once it is saved, you can try again.';
@@ -143,19 +146,19 @@ function OpenRestoreDialog({
           <p className="restore-dialog__source">{target.label}</p>
           {context === 'startup' ? (
             <p>
-              Restoring makes a new journal on this Mac from this backup, with its entries, trash and display
-              preferences. The journal that can’t be opened is kept aside in the app’s data folder; it is not deleted.
+              Restoring makes a new journal on this Mac from this backup, including its {JOURNAL_CONTENTS}.
+              The journal that can’t be opened is kept aside in the app’s data folder; it is not deleted.
             </p>
           ) : (
             <>
               <p>
-                Restoring replaces the journal on this Mac (entries, trash and display preferences) with the content of
-                this backup. Backup settings on this Mac stay as they are.
+                Restoring replaces the journal on this Mac, including its {JOURNAL_CONTENTS}, with the content of this
+                backup. Backup settings on this Mac stay as they are.
               </p>
               <p>
                 {safetyBackupPossible
-                  ? 'If your current journal has entries, weekly notes or milestones, a safety backup of it is made in your backup folder first.'
-                  : 'A safety backup of your current journal can’t be made first, because no backup folder is chosen or the backup passphrase hasn’t been entered in this session.'}
+                  ? 'A safety backup is made in your backup folder first whenever the current journal has entries, weekly notes, milestones, CBT thought records, ACT reflections, action plans or practice paths, including records in trash.'
+                  : 'A safety backup of your current journal can’t be made first, because no backup folder is chosen or the backup passphrase isn’t available in this session.'}
               </p>
             </>
           )}
