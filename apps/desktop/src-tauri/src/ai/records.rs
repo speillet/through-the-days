@@ -22,6 +22,7 @@ pub enum Surface {
     TodayWriting,
     CbtSuggestions,
     CbtJournalAnalysis,
+    ActJournalAnalysis,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
