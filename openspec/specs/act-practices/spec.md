@@ -69,6 +69,11 @@ Guided ACT answers SHALL save as an independent versioned exercise, separate fro
 - **WHEN** an answer cannot be acknowledged before navigation or quit
 - **THEN** it remains pending for retry and supported leave/quit protection does not discard it or report an unacknowledged save as complete.
 
+#### Scenario: Initial creation response is lost
+
+- **WHEN** a manual reflection is committed but its creation response is lost and the person retries the same template, date and source
+- **THEN** the same reflection identity, recording times and original history are acknowledged without creating another exercise; a separately confirmed choice after acknowledgement can start a distinct reflection.
+
 #### Scenario: Unknown question or version
 
 - **WHEN** an exercise references an unsupported template version or unknown answer field

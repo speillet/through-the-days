@@ -120,6 +120,83 @@ describe('manual ACT reflection through the application', () => {
     expect((await api.cbtActionPlans())[0].outcome).toBe('notYet');
   });
 
+  it('keeps an edited action preview when its opener is activated again', async () => {
+    const api = createTestApi(), user = userEvent.setup();
+    const initial = newGuidedExercise(ACT_TEMPLATES[3], '2026-11-22');
+    initial.answers.action = 'A fictional starting idea.';
+    await api.saveGuidedExercise(initial);
+    render(<App api={api} initialView="cbt" />);
+    await user.click(await screen.findByRole('button', { name: 'ACT reflections' }));
+    await user.click(await screen.findByRole('button', { name: 'Resume ACT reflection' }));
+    await user.click(screen.getByRole('button', { name: 'Plan a small action' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Action to plan' }), { target: { value: 'A smaller fictional step I chose.' } });
+    await user.click(screen.getByRole('button', { name: 'Plan a small action' }));
+    expect(screen.getByRole('textbox', { name: 'Action to plan' })).toHaveValue('A smaller fictional step I chose.');
+    expect(await api.cbtActionPlans()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Create action plan' }));
+    await screen.findByRole('region', { name: 'Small action plan' });
+    expect((await api.cbtActionPlans())[0].step).toBe('A smaller fictional step I chose.');
+  });
+
+  it('retries the same proposed action after its creation acknowledgement is lost', async () => {
+    const api = createTestApi(), user = userEvent.setup();
+    const initial = newGuidedExercise(ACT_TEMPLATES[3], '2026-11-22');
+    initial.answers.action = 'A fictional starting idea.';
+    await api.saveGuidedExercise(initial);
+    const create = api.createActionFromGuided;
+    let loseReply = true;
+    const calls = vi.spyOn(api, 'createActionFromGuided').mockImplementation(async (request) => {
+      const saved = await create(request);
+      if (loseReply) { loseReply = false; throw { code: 'storage', message: 'Synthetic lost action acknowledgement.' }; }
+      return saved;
+    });
+    render(<App api={api} initialView="cbt" />);
+    await user.click(await screen.findByRole('button', { name: 'ACT reflections' }));
+    await user.click(await screen.findByRole('button', { name: 'Resume ACT reflection' }));
+    await user.click(screen.getByRole('button', { name: 'Plan a small action' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Action to plan' }), { target: { value: 'A smaller fictional retry step.' } });
+    await user.click(screen.getByRole('button', { name: 'Create action plan' }));
+    await screen.findByText('Synthetic lost action acknowledgement.');
+    const stored = await api.cbtActionPlans();
+    expect(stored).toHaveLength(1);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your ACT answer' }), { target: { value: 'A later fictional reflection answer.' } });
+    await user.click(screen.getByRole('button', { name: 'Plan a small action' }));
+    expect(screen.getByRole('textbox', { name: 'Action to plan' })).toHaveValue('A smaller fictional retry step.');
+    await user.click(screen.getByRole('button', { name: 'Create action plan' }));
+    await screen.findByRole('region', { name: 'Small action plan' });
+    expect(await api.cbtActionPlans()).toEqual(stored);
+    expect(calls).toHaveBeenCalledTimes(2);
+    expect(calls.mock.calls[1][0]).toEqual(calls.mock.calls[0][0]);
+    expect((await api.guidedExercise(initial.id)).answers.context).toBe('A later fictional reflection answer.');
+  });
+
+  it('protects the confirmed action text while its reflection save is pending', async () => {
+    const api = createTestApi(), user = userEvent.setup();
+    const initial = newGuidedExercise(ACT_TEMPLATES[3], '2026-11-22');
+    await api.saveGuidedExercise(initial);
+    render(<App api={api} initialView="cbt" />);
+    await user.click(await screen.findByRole('button', { name: 'ACT reflections' }));
+    await user.click(await screen.findByRole('button', { name: 'Resume ACT reflection' }));
+    const save = api.saveGuidedExercise;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const calls = vi.spyOn(api, 'saveGuidedExercise').mockImplementation(async (exercise) => { await pending; return save(exercise); });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your ACT answer' }), { target: { value: 'A fictional reflection awaiting its save.' } });
+    await user.click(screen.getByRole('button', { name: 'Plan a small action' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Action to plan' }), { target: { value: 'The fictional step explicitly confirmed.' } });
+    await user.click(screen.getByRole('button', { name: 'Create action plan' }));
+    await waitFor(() => expect(calls).toHaveBeenCalled());
+    try {
+      expect(screen.getByRole('textbox', { name: 'Action to plan' })).toBeDisabled();
+      await user.click(screen.getByRole('textbox', { name: 'Action to plan' }));
+      await user.keyboard('Unconfirmed text');
+      expect(screen.getByRole('textbox', { name: 'Action to plan' })).toHaveValue('The fictional step explicitly confirmed.');
+    } finally { release(); }
+    await screen.findByRole('region', { name: 'Small action plan' });
+    expect((await api.cbtActionPlans())[0].step).toBe('The fictional step explicitly confirmed.');
+    expect((await api.guidedExercise(initial.id)).answers.context).toBe('A fictional reflection awaiting its save.');
+  });
+
   it('retries a lost save acknowledgement without a duplicate revision or history entry', async () => {
     const api = createTestApi(), user = userEvent.setup();
     render(<App api={api} initialView="cbt" />);
