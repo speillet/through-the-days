@@ -24,7 +24,8 @@ diary opens the same journal as the Through the Days app while the app is closed
 change the day, t returns to today, Tab switches between Morning and Evening, ↑/↓ scroll,
 ? lists the keys and q quits. Enter writes in the slot shown, in light Markdown, and i
 opens its check-in; what you type is saved after a short pause, and Escape saves it and
-returns to reading.";
+returns to reading. r rereads the journal: recent entries, the month calendar, search
+and the week with its notes.";
 
 const DEVELOPMENT_NOTE: &str = "\
 This is a development build: it reads TTD_DATA_DIR, or the com.throughthedays.app.dev

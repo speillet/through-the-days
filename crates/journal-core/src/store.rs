@@ -180,6 +180,33 @@ impl Journal {
         )
     }
 
+    /// Returns the active entries from `from` to `to`, both inclusive journal dates, oldest
+    /// first and Morning before Evening on a date. Dates are compared as `YYYY-MM-DD` text,
+    /// which orders the journal's years 0001 to 9999 as dates.
+    pub fn entries_between(&self, from: &str, to: &str) -> Result<Vec<Entry>, Error> {
+        if parse_date(from)? > parse_date(to)? {
+            return Err(Error::Date);
+        }
+        payloads(
+            &self.connection,
+            "SELECT payload FROM journal_entries
+             WHERE entry_date>=?1 AND entry_date<=?2 AND trashed_at IS NULL
+             ORDER BY entry_date, CASE slot WHEN 'morning' THEN 0 ELSE 1 END",
+            [from, to],
+        )
+    }
+
+    /// Returns at most `limit` active entries in the order of [`Journal::list`]: newest journal
+    /// date first and Morning before Evening on a date.
+    pub fn recent(&self, limit: usize) -> Result<Vec<Entry>, Error> {
+        payloads(
+            &self.connection,
+            "SELECT payload FROM journal_entries WHERE trashed_at IS NULL
+             ORDER BY entry_date DESC, CASE slot WHEN 'morning' THEN 0 ELSE 1 END LIMIT ?1",
+            [i64::try_from(limit).unwrap_or(i64::MAX)],
+        )
+    }
+
     /// Moves an active entry at `revision` to trash at `now` (Unix seconds).
     pub fn trash(&self, id: &str, revision: u32, now: i64) -> Result<(), Error> {
         let changed = self.connection.execute(

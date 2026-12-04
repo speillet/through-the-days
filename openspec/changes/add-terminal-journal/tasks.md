@@ -1,6 +1,6 @@
 # Tasks for the terminal journal
 
-Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture), 4.1–4.3 (writing, depths, Gentle view and completion) and 5.1 (the complete check-in) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture), 4.1–4.3 (writing, depths, Gentle view and completion), 5.1 (the complete check-in) and 6.1 (recent entries, the calendar, search and the weekly review with its notes) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
@@ -66,7 +66,7 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
 
 ## 6. Reading
 
-- [ ] 6.1 Deliver recent entries, the month calendar with Morning and Evening markers, local search over the D-017 fields, and the weekly review with editable notes saved as acknowledged revisions.
+- [x] 6.1 Deliver recent entries, the month calendar with Morning and Evening markers, local search over the D-017 fields, and the weekly review with editable notes saved as acknowledged revisions.
   - Verify with tests for:
     - a match found only in a reflection answer;
     - calendar month preservation;
