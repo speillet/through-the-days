@@ -102,7 +102,7 @@ A person-chosen reflection target and the exercises they return to over time, wi
 _Avoid_: Prescribed treatment, automatic therapy programme.
 
 **Practice attempt**:
-One dated worksheet or small-action trial within a CBT practice path, with its own answers and any explicitly reported observation or outcome.
+One dated worksheet, ACT reflection or small-action trial within a practice path, with its own answers and any explicitly reported observation or outcome.
 _Avoid_: Successful day, inferred completion.
 
 **AI suggestion**:
