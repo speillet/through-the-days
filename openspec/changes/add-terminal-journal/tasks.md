@@ -1,6 +1,6 @@
 # Tasks for the terminal journal
 
-Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1 and 1.2, the shared host boundary without desktop behavior change, are delivered with the evidence in docs/development-status.md; every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
@@ -16,7 +16,7 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1 and 1.2, 
 
 ## 2. A read-only `diary` with refusals in both directions
 
-- [ ] 2.1 Create the terminal crate and its launch path: ownership before any read, refusal before raw mode, alternate screen, panic hook, and only `--help` and `--version` arguments.
+- [x] 2.1 Create the terminal crate and its launch path: ownership before any read, refusal before raw mode, alternate screen, panic hook, and only `--help` and `--version` arguments.
   - Verify with integration tests on temporary folders:
     - a missing folder or journal creates nothing;
     - a held lock gives a refusal and leaves the folder byte-identical;
@@ -24,9 +24,9 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1 and 1.2, 
     - older, newer and damaged journals are refused and stay unchanged;
     - a non-interactive terminal is refused.
   - Verify that the desktop's refusal message names both programs.
-- [ ] 2.2 Deliver date and slot navigation with the read-only document reader, the control-character sanitiser, quit, and the 80×24 and `NO_COLOR` displays.
+- [x] 2.2 Deliver date and slot navigation with the read-only document reader, the control-character sanitiser, quit, and the 80×24 and `NO_COLOR` displays.
   - Verify with `TestBackend` view tests at 80×24 and 120×40, and that quitting leaves no journal text on the normal screen.
-- [ ] 2.3 Add the Make targets (`terminal`, `terminal-dev`, `install-terminal`) and a macOS CI job running clippy and tests for the host and terminal crates.
+- [x] 2.3 Add the Make targets (`terminal`, `terminal-dev`, `install-terminal`) and a macOS CI job running clippy and tests for the host and terminal crates.
   - Verify the CI job on the PR.
   - Verify that `make terminal-dev` uses the `.dev` folder or `TTD_DATA_DIR`.
   - Document development use in README.md.

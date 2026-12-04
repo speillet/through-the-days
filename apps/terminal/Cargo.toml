@@ -1,0 +1,31 @@
+[package]
+name = "through-the-days-terminal"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "diary, a full-screen terminal interface for the Through the Days journal"
+
+[[bin]]
+name = "diary"
+path = "src/main.rs"
+
+[dependencies]
+journal-core = { path = "../../crates/journal-core" }
+journal-host = { path = "../../crates/journal-host" }
+# Full-screen terminal drawing, with its crossterm backend re-exported as `ratatui::crossterm`.
+ratatui = { version = "0.30", default-features = false, features = ["crossterm", "layout-cache"] }
+chrono = "0.4"
+serde_json = "1"
+unicode-segmentation = "1.13"
+unicode-width = "0.2"
+# Ends the session cleanly when the terminal or another process asks it to stop.
+signal-hook = "0.4"
+
+[dev-dependencies]
+# Synthetic older, newer and damaged journals for the launch refusal tests.
+rusqlite = { version = "0.40", features = ["bundled"] }
+tempfile = "3"
+
+[lints]
+workspace = true

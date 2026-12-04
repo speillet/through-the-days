@@ -538,6 +538,21 @@ fn concurrent_launches_have_exactly_one_data_folder_owner() {
     );
 }
 
+/// desktop-shell — One running copy / Desktop app and terminal journal: the refusal names both
+/// programs, since the lock does not tell which one holds the folder.
+#[test]
+fn a_refused_launch_names_both_programs_that_can_own_the_folder() {
+    let fixture = Fixture::new();
+    let owner = fixture.launch();
+    let refused = fixture.launch();
+    let status = refused.startup_status();
+    assert_eq!(status.state, StartupState::Failed);
+    let message = status.message.unwrap();
+    assert!(message.contains("Through the Days"), "{message}");
+    assert!(message.contains("diary"), "{message}");
+    drop(owner);
+}
+
 #[test]
 fn a_data_folder_lock_error_never_opens_or_cleans_the_journal() {
     let fixture = Fixture::new();
