@@ -7,7 +7,7 @@
 
 ## 2. Quiet background saves
 
-- [ ] 2.1 Fix #147 through the flush/creation-guard boundary with regressions for background saves, unconfirmed creation drafts and explicit leave/quit protection; reconcile desktop-shell behavior.
+- [x] 2.1 Fix #147 through the flush/creation-guard boundary with regressions for background saves, unconfirmed creation drafts and explicit leave/quit protection; reconcile desktop-shell behavior.
 
 ## 3. Reliable native recovery
 

@@ -38,7 +38,7 @@ export interface PageEvents {
  */
 export function installBackgroundFlush(page: PageEvents = { window, document }): () => void {
   const flushPending = () => {
-    if (hasPending()) void flushAll();
+    if (hasPending()) void flushAll(undefined, 'background');
   };
   const onVisibilityChange = () => {
     if (page.document.visibilityState === 'hidden') flushPending();

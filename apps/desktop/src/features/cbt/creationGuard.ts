@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { registerFlusher } from '../../state/flush';
+import { registerFlusher, type FlushReason } from '../../state/flush';
 import { useLeaveGuard } from '../../state/navigation';
 
 /** Creation requires explicit confirmation, so pending text can block exit but never autosave a record. */
 export function useCreationGuard(pending: boolean, explain: () => void) {
   const current = useRef({ pending, explain });
   current.current = { pending, explain };
-  const flush = useCallback(() => {
+  const flush = useCallback((reason: FlushReason = 'explicit') => {
     if (!current.current.pending) return true;
-    current.current.explain();
+    if (reason === 'explicit') current.current.explain();
     return false;
   }, []);
   useLeaveGuard(flush);

@@ -5,7 +5,8 @@
 
 import type { Slot } from '../api/types';
 
-export type FlushFn = () => unknown;
+export type FlushReason = 'explicit' | 'background';
+export type FlushFn = (reason?: FlushReason) => unknown;
 
 /** Unsaved input, by the place that shows it: an entry in Today, or a week's notes in Weekly Review. */
 export type PendingInput = { kind: 'entry'; date: string; slot: Slot } | { kind: 'weeklyNotes'; week: string }
@@ -51,9 +52,14 @@ export function hasPending(): boolean {
   return false;
 }
 
-/** Flushes every registered editor and settles when all finish, or after the timeout. */
-export async function flushAll(timeoutMs: number = FLUSH_TIMEOUT_MS): Promise<void> {
-  const work = Promise.allSettled(Array.from(flushers, (flusher) => Promise.resolve().then(flusher.flush)));
+/** Flushes every editor; background attempts save writing without leave-only warnings for creation drafts. */
+export async function flushAll(
+  timeoutMs: number = FLUSH_TIMEOUT_MS,
+  reason: FlushReason = 'explicit',
+): Promise<void> {
+  const work = Promise.allSettled(
+    Array.from(flushers, (flusher) => Promise.resolve().then(() => flusher.flush(reason))),
+  );
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, timeoutMs);
