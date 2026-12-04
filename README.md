@@ -69,7 +69,9 @@ npm run build:mac
 open -n "target/release/bundle/macos/Through the Days.app"
 ```
 
-`npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` run the checks; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
+Before pushing interface changes, run `make check` (or `npm run verify:ui`): it checks TypeScript and runs the interface/browser suites with the CI settings and a fresh test server. Install the two test browsers once with `npx playwright install webkit chromium`. `npm ci` installs the managed pre-push check when no custom hook is configured; it verifies the clean commit being pushed rather than unsaved local edits. See [CI checks and failure diagnosis](docs/ci-reliability.md) for scope, existing hooks and reports.
+
+`npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` remain available separately; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
 
 ## Learn more
 
