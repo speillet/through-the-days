@@ -645,6 +645,10 @@ impl App {
                 self.show(date, slot, store);
             }
         }
+        // The keys list never covers a field being typed in, nor follows to the day view.
+        if !self.browsing || self.reading.typing() {
+            self.help = false;
+        }
         Control::Continue
     }
 

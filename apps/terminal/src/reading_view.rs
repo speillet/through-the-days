@@ -60,6 +60,8 @@ pub const CHECK_IN_ONLY: &str = "A saved check-in, ready to revisit.";
 
 /// Rows the notes editor takes.
 const NOTES_ROWS: u16 = 6;
+/// Columns a week's day label takes, such as "Wed 30 ".
+const DAY_LABEL_WIDTH: usize = 7;
 /// The indentation of an entry's second line and of the week's second entry.
 const INDENT: &str = "    ";
 
@@ -181,7 +183,7 @@ pub fn help_lines(theme: &Theme) -> Vec<Line<'static>> {
         Line::from("Page Down, Page Up  next or previous month, as Control-N, Control-P"),
         Line::from("t                 today"),
         Line::styled("Search", bold),
-        Line::from("Type words; results follow after a pause; Enter opens the highlighted one"),
+        Line::from("Type words; results follow after a short pause"),
         Line::styled("Week", bold),
         Line::from("←  →              previous or next week; also Page Down, Page Up"),
         Line::from("t                 this week"),
@@ -670,26 +672,30 @@ fn week_lines(app: &App, week: &Week, width: u16, theme: &Theme) -> WeekPage {
         let start = lines.len();
         let focused = !week.editing() && week.row() == WeekRow::Day(index);
         let marker = if focused { "› " } else { "  " };
-        let label = date.format("%a %-d %b").to_string();
+        // The weekday and the day of the month; the title gives the months. Seven columns
+        // keep a day with all four scores at 10 within 80 columns.
+        let label = date.format("%a %-d").to_string();
+        let padding = " ".repeat(DAY_LABEL_WIDTH.saturating_sub(label.width()));
         let label_style = if focused { theme.selected() } else { bold };
         let entries: Vec<&Entry> = week.entries_on(date).collect();
         if entries.is_empty() {
             lines.push(Line::from(vec![
                 Span::raw(marker),
-                Span::styled(format!("{label:<11}"), label_style),
+                Span::styled(label.clone(), label_style),
+                Span::raw(padding.clone()),
                 Span::styled("No entry", theme.hint()),
             ]));
         }
         for (position, entry) in entries.iter().enumerate() {
-            let lead = if position == 0 {
+            let mut spans = if position == 0 {
                 vec![
                     Span::raw(marker),
-                    Span::styled(format!("{label:<11}"), label_style),
+                    Span::styled(label.clone(), label_style),
+                    Span::raw(padding.clone()),
                 ]
             } else {
-                vec![Span::raw("  "), Span::raw(" ".repeat(11))]
+                vec![Span::raw(" ".repeat(2 + DAY_LABEL_WIDTH))]
             };
-            let mut spans = lead;
             spans.push(Span::styled(format!("{:<8}", slot_name(entry.slot)), bold));
             spans.push(Span::raw(day_values(entry, app, scores_hidden)));
             lines.push(Line::from(spans));

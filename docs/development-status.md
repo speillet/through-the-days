@@ -33,7 +33,7 @@ Verification:
 - **journal-core test:** `entries_between` oldest first with its limits and date errors, `recent` in the order of `list`, both without trashed entries.
 - **Pseudo-terminal run.** A development `diary` at 80×24 on a synthetic journal in a temporary `TTD_DATA_DIR` listed its recent entries, opened one, paged the calendar to the previous month and back from an opened day with the month kept, found "fatigue" in a difficulty answer and opened that entry, showed the week of that day and then this week with its counts, saved notes with an emoji after a pause (status "Notes · Saved", stored at revision 1), showed an empty previous week with "No entry" on every day, and quit with status 0 after leaving the alternate screen.
 - **Totals:**
-  - the terminal crate passes 167 tests, and `cargo test --workspace` passes 524 tests with 4 ignored;
+  - the terminal crate passes 170 tests, and `cargo test --workspace` passes 527 tests with 4 ignored;
   - strict Clippy and `cargo fmt` are clean, and `npm run spec:validate` passes 32 items;
   - no desktop TypeScript changed, so Vitest is as in the check-in slice.
 

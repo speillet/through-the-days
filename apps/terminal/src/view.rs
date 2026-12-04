@@ -423,7 +423,7 @@ fn day_help_lines(app: &App, theme: &Theme) -> Vec<Line<'static>> {
         Line::from("↑  ↓  or  k  j    scroll; also Page Up, Page Down, Home, End"),
         Line::from("Enter             write in this slot"),
         Line::from("i                 answer the check-in"),
-        Line::from("r  or  /          reread: recent entries, the calendar, search, the week"),
+        Line::from("r  or  /          reread the journal, or search it"),
         Line::from("d                 next writing depth"),
     ];
     if app.visibility().completion_prompts {
@@ -1283,10 +1283,10 @@ mod tests {
             &rows,
             "0 approved small wins and 0 reported actions."
         ));
-        assert!(shows(&rows, "› Mon 30 Nov No entry"));
+        assert!(shows(&rows, "› Mon 30 No entry"));
         assert!(shows(
             &rows,
-            "  Thu 3 Dec  Morning Mood 6/10 · Energy 4/10 · Pride — · Progress —"
+            "  Thu 3  Morning Mood 6/10 · Energy 4/10 · Pride — · Progress —"
         ));
         assert!(!shows(&rows, "streak") && !shows(&rows, "missed"));
         assert_eq!(rows[22], "Notes");
@@ -1354,7 +1354,7 @@ mod tests {
             "Gentle view keeps recorded dates visible and hides optional measures and"
         ));
         assert!(!shows(&rows, "Mean") && !shows(&rows, "recorded day of"));
-        assert!(shows(&rows, "  Thu 3 Dec  Morning Recorded"));
+        assert!(shows(&rows, "  Thu 3  Morning Recorded"));
         let hidden = Preferences {
             show_scores: false,
             ..Preferences::default()
@@ -1366,7 +1366,7 @@ mod tests {
             &rows,
             "Scores are hidden at the moment; you can show them in Through the"
         ));
-        assert!(shows(&rows, "  Thu 3 Dec  Morning Recorded"));
+        assert!(shows(&rows, "  Thu 3  Morning Recorded"));
     }
 
     /// The reading views' keys list fits the smallest window, and no colour is used without
@@ -1402,5 +1402,67 @@ mod tests {
             }
             press(&mut app, &[KeyCode::Tab], &fixture);
         }
+    }
+
+    /// Every line of both keys lists fits inside the list's border at 80 columns, so none is
+    /// cut.
+    #[test]
+    fn every_keys_list_line_fits_inside_its_border() {
+        let fixture = Fixture::default();
+        let app = app_with(&fixture, &Preferences::default());
+        // The list is 70 columns wide with its border.
+        for line in super::day_help_lines(&app, &COLOR)
+            .into_iter()
+            .chain(crate::reading_view::help_lines(&COLOR))
+        {
+            assert!(line.width() <= 68, "{line:?} is {} wide", line.width());
+        }
+    }
+
+    /// The keys list closes when the view shown becomes one where text is typed, so it never
+    /// covers the words being typed, and it does not follow to the day view.
+    #[test]
+    fn the_keys_list_never_covers_a_field_being_typed() {
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(
+            &mut app,
+            &[KeyCode::Char('r'), KeyCode::Char('?')],
+            &fixture,
+        );
+        assert!(app.help());
+        press(&mut app, &[KeyCode::Tab, KeyCode::Tab], &fixture);
+        assert!(!app.help());
+        press(&mut app, &[KeyCode::Char('?')], &fixture);
+        assert!(!app.help());
+        assert_eq!(app.reading().search().words(), "?");
+        press(
+            &mut app,
+            &[KeyCode::BackTab, KeyCode::Char('?'), KeyCode::Enter],
+            &fixture,
+        );
+        assert!(!app.browsing());
+        assert!(!app.help());
+    }
+
+    /// A day of the week with all four scores at 10 stays within 80 columns.
+    #[test]
+    fn a_week_day_with_every_score_keeps_to_one_row() {
+        let mut entry = morning("Coffee on the balcony.");
+        entry.mood = Some(10);
+        entry.energy = Some(10);
+        entry.pride = Some(10);
+        entry.progress = Some(10);
+        let fixture = Fixture::with(vec![entry]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::BackTab], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(
+            shows(
+                &rows,
+                "  Thu 3  Morning Mood 10/10 · Energy 10/10 · Pride 10/10 · Progress 10/10"
+            ),
+            "{rows:#?}"
+        );
     }
 }

@@ -311,17 +311,23 @@ pub struct Recent {
     entries: Vec<Entry>,
     highlight: usize,
     read_failed: bool,
+    /// Whether older entries exist beyond the list.
+    cut: bool,
 }
 
 impl Recent {
+    /// Reads one entry more than the list shows, to know whether older ones exist.
     pub fn load(&mut self, source: &impl Entries) {
-        match source.recent(RECENT_LIMIT) {
-            Ok(entries) => {
+        match source.recent(RECENT_LIMIT + 1) {
+            Ok(mut entries) => {
+                self.cut = entries.len() > RECENT_LIMIT;
+                entries.truncate(RECENT_LIMIT);
                 self.entries = entries;
                 self.read_failed = false;
             }
             Err(_) => {
                 self.entries.clear();
+                self.cut = false;
                 self.read_failed = true;
             }
         }
@@ -340,9 +346,9 @@ impl Recent {
         self.read_failed
     }
 
-    /// Whether the list may stop short of the oldest entries.
+    /// Whether the list stops short of older entries.
     pub fn is_cut(&self) -> bool {
-        self.entries.len() >= RECENT_LIMIT
+        self.cut
     }
 
     fn input(&mut self, key: KeyEvent) -> Request {
@@ -730,9 +736,10 @@ impl Week {
     }
 
     /// At midnight, a week that followed today moves on to a new week once its notes are
-    /// saved; a new day in the same week changes nothing.
+    /// saved and no longer being edited, so they keep their text, caret and week; a new day in
+    /// the same week changes nothing.
     fn follow(&mut self, today: NaiveDate, source: &impl Entries) {
-        if self.follow_today && !self.dirty && week_of(today).0 != self.start {
+        if self.follow_today && !self.dirty && !self.editing && week_of(today).0 != self.start {
             self.go_to(today, true);
             self.load(source);
         }
@@ -752,9 +759,8 @@ impl Week {
                     self.keep_text(store);
                 }
                 KeyCode::Char('r') if control => self.load_saved(store),
-                _ if control || key.modifiers.contains(KeyModifiers::ALT) => {
-                    self.notes.input(key);
-                }
+                // Every other key goes to the editor, Control and Option ones included: undo,
+                // redo and word deletions change the notes as typing does.
                 _ => {
                     if self.notes.input(key) == Outcome::Changed {
                         self.dirty = true;
@@ -1009,6 +1015,11 @@ mod tests {
         assert_eq!(reading.recent().entries().len(), RECENT_LIMIT);
         assert!(reading.recent().is_cut());
         assert_eq!(reading.recent().entries()[0].date, "2026-04-15");
+        // Exactly as many entries as the list shows leaves nothing out.
+        fixture.entries.borrow_mut().truncate(RECENT_LIMIT);
+        let reading = opened(&fixture, Tab::Recent);
+        assert_eq!(reading.recent().entries().len(), RECENT_LIMIT);
+        assert!(!reading.recent().is_cut());
     }
 
     /// terminal-journal — Reading in the terminal / Search covers the whole entry: a word in
@@ -1179,6 +1190,24 @@ mod tests {
         type_text(&mut reading, "x", &fixture);
         press(&mut reading, &[KeyCode::Backspace, KeyCode::Esc], &fixture);
         assert_eq!(fixture.saves.get(), 3);
+        // A word deleted with Control-W, and an undo, change the notes as typing does.
+        press(&mut reading, &[KeyCode::Enter], &fixture);
+        reading.input(control('w'), now(), today(), &fixture);
+        assert!(reading.is_dirty());
+        press(&mut reading, &[KeyCode::Esc], &fixture);
+        // The editor deletes the punctuation before the caret as a word of its own.
+        assert_eq!(
+            fixture.notes.borrow().get("2026-11-30").unwrap().0,
+            "A quiet week.\nTwo lines"
+        );
+        press(&mut reading, &[KeyCode::Enter], &fixture);
+        reading.input(control('z'), now(), today(), &fixture);
+        assert!(reading.is_dirty());
+        press(&mut reading, &[KeyCode::Esc], &fixture);
+        assert_eq!(
+            fixture.notes.borrow().get("2026-11-30").unwrap().0,
+            "A quiet week.\nTwo lines.!"
+        );
     }
 
     /// terminal-journal — Reading in the terminal / Weekly notes: a failed save keeps the typed
@@ -1310,11 +1339,17 @@ mod tests {
         type_text(&mut reading, "Monday thoughts", &fixture);
         reading.follow(date("2026-12-14"), &fixture);
         assert_eq!(reading.week().start(), date("2026-12-07"));
+        // Saved notes still being edited keep their week, text and caret.
         assert!(reading.save(&fixture));
+        reading.follow(date("2026-12-14"), &fixture);
+        assert_eq!(reading.week().start(), date("2026-12-07"));
+        assert!(reading.week().editing());
+        assert_eq!(reading.week().notes().text(), "Monday thoughts");
+        press(&mut reading, &[KeyCode::Esc], &fixture);
         reading.follow(date("2026-12-14"), &fixture);
         assert_eq!(reading.week().start(), date("2026-12-14"));
         // A chosen week stays.
-        press(&mut reading, &[KeyCode::Esc, KeyCode::Left], &fixture);
+        press(&mut reading, &[KeyCode::Left], &fixture);
         reading.follow(date("2026-12-21"), &fixture);
         assert_eq!(reading.week().start(), date("2026-12-07"));
         reading.input(key(KeyCode::Char('t')), now(), date("2026-12-14"), &fixture);
