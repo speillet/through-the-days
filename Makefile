@@ -16,11 +16,12 @@ export CARGO_TARGET_DIR := $(CURDIR)/target
 
 APP_BUNDLE := $(CARGO_TARGET_DIR)/$(PROFILE)/bundle/macos/Through the Days.app
 
-.PHONY: help setup build open run dev
+.PHONY: help setup check build open run dev
 
 help:
 	@printf '%s\n' \
 	  'make setup  Install the pinned npm dependencies.' \
+	  'make check  Run TypeScript and interface/browser tests with the CI settings.' \
 	  'make run    Build and open the macOS app (release by default).' \
 	  'make build  Build the macOS app without opening it.' \
 	  'make open   Open an existing app bundle without rebuilding.' \
@@ -31,6 +32,9 @@ help:
 
 setup:
 	npm ci
+
+check:
+	npm run verify:ui
 
 build:
 	npm run build:mac $(BUILD_FLAGS)
