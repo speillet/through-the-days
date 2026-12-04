@@ -4,7 +4,7 @@
 
 A personal journal for macOS, designed to help you remember your days, notice your efforts, and reflect at your own pace. Your writing stays at the centre; check-ins, scores, and guided exercises are optional.
 
-> **Status: development preview.** The offline journal, reading views and CBT development preview are implemented. Automated checks pass; native acceptance and milestone closure are still in progress. There is no notarised release yet, so you build the app yourself (see [Build and run](#build-and-run)). See the [verified development status](docs/development-status.md) for the current branch and remaining work.
+> **Status: development preview.** The offline journal, reading views and CBT/ACT development flows are implemented. Automated checks pass; original native acceptance and milestone closure are still in progress. There is no notarised release yet, so you build the app yourself (see [Build and run](#build-and-run)). See the [verified development status](docs/development-status.md) for the current branch and remaining work.
 
 ## What you can do now
 
@@ -14,7 +14,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
-- **Reflect and return later.** Use a seven-step CBT thought record, pause and resume, or plan a small action and record what happened later. Optionally analyse selected journal text, inspect a possible thinking cycle and follow a chosen target through separate dated attempts. Every AI send needs an exact preview and consent.
+- **Reflect and return later.** Use a seven-step CBT thought record or one of four offline ACT reflections: noticing thoughts, attention to the present, making room for feelings and personally chosen values/actions. Pause and resume, or explicitly plan a small action and record what happened later. Optionally analyse selected journal text with CBT, ACT or Both, inspect a tentative interpretation and follow a chosen target through separate dated attempts. Every AI send needs an exact preview and consent.
 - **Recover from mistakes.** Deleted entries stay in Trash for 30 days. Encrypted backups run daily while the app is open, into a folder you choose, and can be restored on another Mac with your backup passphrase.
 
 ## How to use it
@@ -25,6 +25,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 4. Before relying on the app, open **Settings → Backups**, choose a backup folder, and set a backup passphrase. Keep the passphrase somewhere safe: backups cannot be restored without it.
 5. Use **Calendar** or **My Journal** to find an entry, then open it in **Book View**. Long entries scroll within their page. **Weekly Review** keeps your notes separate from optional local summaries.
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
+7. Open **CBT & ACT Exercises** for manual offline reflection. **Explore with CBT or ACT** on a saved journal entry opens source selection and an approach choice; nothing is sent until you approve the exact preview. A practice path keeps separate dated attempts and optional review without prescribing a daily programme.
 
 The interface is in **English**. Your journal can be written in **any language**, without automatic translation.
 
@@ -34,13 +35,11 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
-[Journal-led ACT and offline exercises](openspec/changes/add-act-practices/proposal.md) are also planned: noticing thoughts, present-moment attention, making room for feelings and personally chosen values/actions. Their questions and follow-up are specified for review; the current delivered exercise flows remain CBT.
-
 ## Privacy and AI
 
-The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the answer you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The expanded catalogue requires a protected journal upgrade; older apps need the pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
+The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 7 requires a protected upgrade from earlier journals, retaining the expanded-emotion compatibility barrier and adding ACT records. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
 
-Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Suggestions remain separate from your answers and are temporary unless you explicitly save one. Weekly Review separates worksheets and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT layer. ChatGPT imports remain pending. CBT features are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md) and [journal-led practice and its limits](docs/cbt-journal-practice.md).
+Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Journal analysis has a separately evaluated ACT/Both configuration. Suggestions remain separate from your answers and are temporary unless you explicitly save one; values remain your own words. Weekly Review separates exercises and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT and ACT layer. ChatGPT imports remain pending. These are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md), [journal-led practice and its limits](docs/cbt-journal-practice.md) and [ACT reflections and follow-up](docs/act-practices.md).
 
 ## Build and run
 

@@ -8,6 +8,8 @@ Sources: Appendix INT-06 (§8), TEST-03/11/12/16; existing mini timeline remains
 
 ## Requirements
 
+Additional sources: D-030–D-031; ACT guided answers and immutable templates are owned by act-practices, journal interpretation by cbt-journal-analysis, flexible attempts by cbt-practice-paths and finite actions by cbt-worksheets.
+
 ### Requirement: Long-range source navigation
 
 The Path So Far SHALL offer 7/30/90-day, one-year, and custom ranges with accessible zoom/pan, source filters, dated selections, and links back to the existing day and Book views.
@@ -49,7 +51,7 @@ The Path So Far SHALL offer 7/30/90-day, one-year, and custom ranges with access
 
 ### Requirement: Optional available layers
 
-The timeline SHALL offer hideable layers for check-ins, approved wins, manual milestones and CBT worksheets/action plans, respect insight permissions in every available layer, and identify unavailable later layers without invented data. The CBT layer SHALL start hidden and use chosen record dates and current saved outcomes; journal filters SHALL retain their scope on journal layers.
+The timeline SHALL offer hideable layers for check-ins, wins, milestones and CBT/ACT exercises/plans, respect insight permissions and identify unavailable later layers honestly. The exercise layer SHALL start hidden, identify each method/template and use chosen dates and saved outcomes without duplicate path counts. Journal filters SHALL retain their existing scope.
 
 #### Scenario: Excluded entry or win
 
@@ -91,6 +93,25 @@ The timeline SHALL offer hideable layers for check-ins, approved wins, manual mi
 - **WHEN** Gentle view hides numeric tracking
 - **THEN** authorised qualitative CBT sources, their neutral outcomes and their source links remain available without intensity or effort scores.
 
+#### Scenario: ACT layer explicitly shown
+
+- **WHEN** a person enables the exercise layer containing delivered ACT records
+- **THEN** eligible dated ACT reflections and independent plans appear with method/template labels and appropriate authored excerpts, without assuming that an ACT first answer is a CBT situation or revealing hidden layer content beforehand.
+
+#### Scenario: ACT source and return context
+
+- **WHEN** a person opens an ACT source from the timeline and later returns
+- **THEN** the exact supported guided record/template opens with its own acknowledged answers and the timeline retains its date range, journal filters and layer choices.
+
+#### Scenario: Removed ACT origin during delayed refresh
+
+- **WHEN** a linked guided exercise, plan or parent is removed or excluded while evidence refreshes
+- **THEN** affected ACT cards disappear, late replies cannot restore their excerpts, and independent authored records remain under their own lifecycle.
+
+#### Scenario: Same-day ACT attempts
+
+- **WHEN** two distinct ACT attempts share one chosen date and one belongs to a practice path
+- **THEN** both authorised records remain separately identifiable without claiming two recorded days, an extra path observation or a wellbeing/values score.
 ### Requirement: Honest independent measures
 
 Timeline measures SHALL reuse the progress-insights inclusion rules, preserve separate scales/slot observations and missing-data gaps, and avoid a single improvement gauge or ranked best/worst periods.

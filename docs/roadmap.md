@@ -1,6 +1,6 @@
 # Development roadmap
 
-Milestones 1–2 and the CBT companion have code in the development branch, with passing automated checks and incomplete native acceptance work. Their changes remain active; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
+Milestones 1–2, the CBT companion and journal-led CBT/ACT have code in the development branch, with passing automated checks. The original journal, reading and CBT changes retain incomplete native acceptance; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
 
 Original section numbering is retained for source references.
 
@@ -67,13 +67,15 @@ The 30 November clarification (D-023–D-025) makes this the verified software; 
 
 ### Check-in follow-up — Expanded emotions (software delivered)
 
-D-029 is implemented in [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md): 72 words, the original compact overview, local search and 18-word family focus with stable shapes. The shared vocabulary v2 is protected by schema 6 and verified encrypted pre-upgrade backups from schemas 1–5. The actual prior reader/recovery probe verifies refusal and backup-based rollback; normal new-build recovery retains schema 6. See [software evidence and usage](emotion-vocabulary.md) and [the accepted reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md). Original physical native acceptance remains open.
+D-029 is implemented in [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md): 72 words, the original compact overview, local search and 18-word family focus with stable shapes. Schema 6 introduced the vocabulary v2 reader barrier and verified encrypted pre-upgrade backups from schemas 1–5. ACT now writes schema 7 while preserving that catalogue and compatibility protection; normal current-build recovery produces schema 7. The actual prior reader/recovery probes verify refusal and backup-based rollback. See [software evidence and usage](emotion-vocabulary.md) and [the accepted reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md). Original physical native acceptance remains open.
 
-### Phase 3c — Journal-led ACT and offline practice (planned)
+### Phase 3c — Journal-led ACT and offline practice (software delivered)
 
-D-030 adds ACT from explicitly selected journal inputs together with standalone offline practice. [add-act-practices](../openspec/changes/add-act-practices/proposal.md) proposes four reviewed, versioned templates, preserved authored answers/values, typed dated attempts, optional existing action plans and accurately labelled review/timeline evidence. The exact questions remain draft content under O-012. A manual-only slice does not complete the confirmed journal-led scope.
+D-030 and D-031 are implemented in [journal-led ACT and offline reflections](act-practices.md): four approved original versioned templates, selected-source analysis with CBT/ACT/explicit Both, exact fresh consent, corrigible evidence and a separately evaluated ACT assistance gate. All four manual templates work offline without a key. The seven-answer thought record keeps its original meaning; separate guided records preserve ACT answers and personally authored values.
 
-Implement after the emotion catalogue's reader barrier, checking the actual schema allocation before using the proposed next ACT revision. Keep legacy seven-answer thought records intact and use bounded versioned guided records for ACT; [ADR 0006](adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md) records that proposed trade-off. ACT-enabled AI needs its own evaluated prompt/schema/model gate under the existing selected-source consent and assistant policies. Existing native milestone acceptance remains open.
+Flexible paths keep distinct dated typed attempts and optional review. Creating an ACT-origin action requires editable preview and explicit confirmation, then reuses the existing plan/outcome authority. Weekly Review and the optional timeline use appropriately labelled ACT sources with the existing permission rules and no inferred action, win or value achievement. [ADR 0006](adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md) records the storage trade-off.
+
+Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require verified encrypted pre-upgrade backup; ordinary current-build restore produces schema 7. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The later P2 library remains separate and references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
 
 ### Phase 4 — Tags, keywords and goal counters
 
@@ -123,7 +125,7 @@ Implement after the emotion catalogue's reader barrier, checking the actual sche
 | 3a | [add-ai-providers-and-corrections](../openspec/changes/add-ai-providers-and-corrections/proposal.md) | Phase 3: providers with the person's own key, the shared llm-assistance policy and writing corrections; can ship before CBT suggestions |
 | 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (software delivered; native acceptance open) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; verified software; manual native checks remain open |
 | 3b.1 | [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md) (software delivered) | Additive 72-word catalogue, compact overview, local search and family focus, with explicit reader compatibility before ACT |
-| 3c | [add-act-practices](../openspec/changes/add-act-practices/proposal.md) (planned) | Journal-led ACT and offline versioned reflections, flexible attempts, existing plan authority and an evaluated assistance gate |
+| 3c | [add-act-practices](act-practices.md) (software delivered) | Journal-led ACT and four offline versioned reflections, flexible attempts, explicit existing plans, protected schema 7 and an evaluated assistance gate; original native acceptance remains open |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
 | 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |

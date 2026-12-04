@@ -8,7 +8,7 @@ The appendix proposes additional optional exercises after the original manual CB
 
 - Deliver a P2 catalogue of bounded, inspectable offline templates for Behavioural Experiment, Coping Estimate, Positive Evidence Journal, and Values-to-Action Reflection.
 - Reuse existing sessions, approved action plans/experiments, and shared AI controls rather than introducing another plan store.
-- Reference the one canonical `act.values-action.v1` definition proposed in [add-act-practices](../add-act-practices/proposal.md) for Values-to-Action; this catalogue does not own a duplicate template or ACT plan store.
+- Reference the one delivered immutable `act.values-action.v1` definition in [ACT practices](../../../docs/act-practices.md) for Values-to-Action; this catalogue does not own a duplicate template, content-review gate or ACT plan store.
 - Keep the original three manual exercises usable while the extension is unavailable; optional suggestions never choose for the person.
 
 ## Capabilities
@@ -25,10 +25,10 @@ None. Existing cbt-worksheets owns the original manual flows and experiments; ll
 
 Milestone: P2 follow-up alongside phase 4.1; outside phase 3's completion scope and the first journal MVP.
 
-Dependencies: the original manual cbt-worksheets and action-plan/experiment behavior. No model installation or remote credential is required for manual template use.
+Dependencies: the original manual cbt-worksheets and action-plan/experiment behavior, plus the delivered bounded guided-record authority for templates with different fields. Values-to-Action reuses the approved ACT definition in `crates/journal-core/assets/act-templates.json`. No model installation or remote credential is required for manual template use.
 
 Sources: appendix INT-09 (§11); README_THROUGH_THE_DAYS.md §§13, 18.8. This is proposed behavior, not an implemented or clinically validated treatment.
 
 Out of scope: diagnoses, clinical effectiveness claims, mandatory reframing, arbitrary model actions, new counter logic, and duplication of the existing experiment store.
 
-Decision gate: review exact template wording and bounded steps (O-012) before delivering this library.
+Decision gate: review the remaining P2 template wording and bounded steps (O-012) before delivering this library. D-031 already confirms the canonical ACT values/action content; catalogue integration does not duplicate or reopen that approval. ACT delivery alone does not deliver this P2 catalogue.

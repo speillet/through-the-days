@@ -23,7 +23,9 @@ A backup holds the whole journal database at one consistent moment:
 - the trash: entries deleted less than 30 days earlier, with their deletion time;
 - authored weekly notes and private timeline milestones, with their identities and revisions;
 - CBT worksheets, action plans and their correction histories/trash;
+- versioned ACT guided reflections, authored values/answers, correction histories/trash and typed action origins;
 - practice paths, selected retained hypotheses, authored review notes, correction histories/trash and valid typed attempt associations;
+- content-free record/operation identities and request fingerprints used to prevent duplicate creation or resurrection by a delayed retry;
 - optional local weekly summaries and their source fingerprints, subject to freshness checks after restore;
 - the display preferences stored in the journal, exactly as stored, including preferences that this version cannot read (D-016).
 
@@ -52,15 +54,15 @@ The image is a consistent copy of the live database:
 2. `VACUUM` rebuilds the in-memory copy without free pages. The copy's temporary storage is in memory too (`temp_store=MEMORY`), so the rebuild never spills to a temporary file.
 3. The copy is serialised, and bytes 18 and 19 of its header (the file-format versions) are set to 1. The live journal uses WAL mode (value 2); SQLite [documents this change](https://www.sqlite.org/c3ref/deserialize.html) so that an image can be deserialised. Restoring into the live journal sets WAL mode again.
 
-The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This build writes version 6 and can read supported versions 1 through 6. Schema 6 is the expanded-vocabulary reader barrier; it adds no SQL columns. The age envelope and backup format version remain unchanged.
+The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This build writes version 7 and restores supported schema versions 1 through 7. Live schemas 1–6 require the existing protected upgrade; an app supporting schema 7 is the minimum reader for the resulting journal. Schema 6 introduced the expanded-vocabulary barrier without adding SQL columns. Schema 7 adds bounded ACT records and typed associations. The age envelope and backup format remain version 1; the emotion vocabulary remains version 2.
 
 The plaintext exists only in memory. Every SQLite connection that holds decrypted content (the snapshot, the staged copy of a backup and its rebuilt copy) is an in-memory database whose temporary storage is also in memory (`temp_store=MEMORY`). `VACUUM`, integrity checks and upgrades therefore never spill decrypted pages to temporary files, whatever the journal's size. Snapshots, verification and restore never write decrypted data to disk; a restore writes only into the live journal.
 
 ## Expanded-vocabulary reader compatibility
 
-Vocabulary v2 has 72 words and preserves the 36 original records exactly. Schema 6 prevents older readers from opening an editable journal they cannot validate. Schemas 1–5 use the same protected, verified pre-upgrade backup before the compatibility marker changes. Active/trash IDs and multilingual custom words survive recovery together with the other journal records; an unknown ID rejects the restore without replacing the live journal.
+Vocabulary v2 has 72 words and preserves the 36 original records exactly. Schema 6 introduced the barrier preventing older readers from opening an editable journal they cannot validate. The current schema 7 retains that protection and also protects ACT records from schema-6 readers. Schemas 1–6 use the same protected, verified pre-upgrade backup before the live upgrade commits. Active/trash IDs and multilingual custom words survive recovery together with the other journal records; an unknown ID rejects the restore without replacing the live journal.
 
-Rollback requires a compatible older build and its verified pre-upgrade backup, keeping the newer journal and companions aside. A restore performed by this build rebuilds to schema 6; it does not make the live journal readable by the schema-5 app or convert later words. The actual old-reader/recovery probe and SQLite coordination-file limits are described in [expanded emotion vocabulary](emotion-vocabulary.md). Existing registry ownership and 30-backup retention rules below remain applicable; keep a separately protected copy of a pre-upgrade backup if it must remain available beyond managed retention.
+Rollback requires a compatible older build and its verified pre-upgrade backup, keeping the newer journal and companions aside. A restore performed by this build rebuilds to schema 7; it does not make the live journal readable by schema-5/schema-6 apps or convert later words or ACT answers. The actual old-reader/recovery probes and SQLite coordination-file limits are described in [expanded emotion vocabulary](emotion-vocabulary.md) and [ACT recovery](act-practices.md#persistence-deletion-and-recovery). Existing registry ownership and 30-backup retention rules below remain applicable; keep a separately protected copy of a pre-upgrade backup if it must remain available beyond managed retention.
 
 ## File names and permissions
 
@@ -132,11 +134,12 @@ A backup is validated when it is created and again before it is restored:
 - decryption with the passphrase, which authenticates every chunk;
 - the magic and format version 1;
 - an SQLite header and `PRAGMA integrity_check` returning `ok` (page structure, indexes, unique and check constraints);
-- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`, plus `weekly_reviews` and `timeline_milestones` from schema 3, and `cbt_sessions`, `cbt_session_history`, `cbt_action_plans`, `cbt_plan_history` from schema 4, and `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations`, `cbt_practice_links` from schema 5, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
+- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`; `weekly_reviews` and `timeline_milestones` from schema 3; `cbt_sessions`, `cbt_session_history`, `cbt_action_plans` and `cbt_plan_history` from schema 4; `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations` and `cbt_practice_links` from schema 5; and `cbt_practice_creation_ids`, `guided_exercise_ids`, `guided_exercises`, `guided_exercise_history` and `guided_plan_operations` from schema 7, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
 - a supported schema version; an older one is upgraded first (see [Schema versions](#schema-versions));
 - every entry passes the validation used when saving it (date, slot, score ranges, emotion identifiers, actions, small wins and document structure), its columns match its content, its revision is at least 1, and a completed entry still meets the completion rule. The document may contain only the editor's node and mark types (links are not among them), no empty text nodes, and at most 32 levels of nesting, counting the document itself as the first;
 - at most one active entry for each date and slot;
-- weekly-review keys that match valid Monday week starts and positive stored revisions, and valid milestone IDs/dates that match their keys and revisions.
+- weekly-review keys that match valid Monday week starts and positive stored revisions, and valid milestone IDs/dates that match their keys and revisions;
+- bounded guided template/version/key sets, canonical contiguous histories, original dates/timestamps, exactly one exercise authority per attempt, valid typed plan origins and consistent operation identities/fingerprints. Unsupported ACT versions, extra fields or ambiguous associations refuse the whole restore before replacement.
 
 Stored display preferences are not validated: a backup and a restore copy them exactly as stored (D-016). Preferences that this version cannot read, such as a newer version's, or that break the rules for saving them (a known time zone, the theme `system`, `light` or `dark`, a text size of 100, 115, 130 or 150 per cent, a timeline of 7, 14 or 30 days, and timeline metrics among `mood`, `energy`, `pride` and `progress`) therefore never stop a backup, a safety backup, a pre-migration backup or a restore. Until they are replaced, the journal reports them as unreadable, and the desktop app shows the defaults and offers Reset display settings.
 
@@ -146,7 +149,7 @@ The schema objects are checked by name only, because their definitions are not t
 
 ## Schema versions
 
-A restore accepts schema versions 1, 2, 3, 4 and 5. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated as version 5. A backup with a newer or unknown version is refused, and the journal is unchanged.
+A restore accepts schema versions 1 through 7. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated and canonically rebuilt as version 7. A backup with a newer or unknown version is refused, and the journal is unchanged.
 
 The upgrade from version 1 to version 2:
 
@@ -156,14 +159,16 @@ The upgrade from version 1 to version 2:
 
 The upgrade from version 2 to version 3 adds `weekly_reviews` and `timeline_milestones`, preserving existing entry aggregates and preferences. Reading-source inclusion defaults to enabled for older entries. An existing live journal still requires its protected pre-migration backup before either upgrade proceeds. Weekly notes and private milestones are authored journal records, not disposable indexes.
 
+Schema 4 adds legacy worksheets/plans and histories; schema 5 adds practice paths and worksheet/plan associations. Schema 6 adds the expanded-emotion minimum-reader marker. Schema 7 adds separate versioned guided records/history, content-free identity ledgers and explicit guided-plan operations, and extends the practice associations to exactly one worksheet, plan or guided record. Earlier payloads and histories are preserved without fabricated ACT exercises, values or outcomes. All live upgrades from supported schemas 1–6 wait for the verified pre-upgrade backup.
+
 ## Restoring
 
-Restoring replaces the entire journal (entries, trash and preferences) with the content of the backup. The backup plan and the Keychain item are not part of the journal, so they are unchanged. In the desktop app, no display preference can be changed while the restore dialog is open, so the restored journal keeps the backup's preferences.
+Restoring replaces the entire journal, including entries, reading records, CBT/ACT exercises, plans, practice paths, trash, histories and preferences, with the content of the backup. The backup plan and the Keychain item are not part of the journal, so they are unchanged. In the desktop app, no display preference can be changed while the restore dialog is open, so the restored journal keeps the backup's preferences.
 
 1. The backup is decrypted, validated and rebuilt with this build's schema in memory (see [Validation](#validation)). Any failure stops the restore here, and the live journal is unchanged.
 2. The rebuilt copy replaces the live database through SQLite's online backup API. The replacement is committed as a whole or rolled back. It copies every page, so it also replaces a live journal with damaged pages (see [Damaged journal files](#damaged-journal-files)).
 
-**Safety backup (desktop app).** Before replacing a journal that contains entries, weekly notes, milestones, CBT exercises or practice paths, the desktop app publishes a regular backup of it when a folder is chosen and the passphrase is available in this session. Records in the trash count, including a path-only/path-trash-only journal without exercises or entries (`Journal::holds_cbt_records`); weekly notes and milestones also count (`Journal::holds_reading_records`); a generated weekly summary alone does not, as it is rebuilt from entries. If that safety backup fails, the restore is cancelled.
+**Safety backup (desktop app).** Before replacing a journal that contains entries, weekly notes, milestones, CBT/ACT exercises or practice paths, the desktop app publishes a regular backup of it when a folder is chosen and the passphrase is available in this session. Records in the trash count, including guided-only/guided-trash-only and path-only/path-trash-only journals without entries (`Journal::holds_cbt_records`); weekly notes and milestones also count (`Journal::holds_reading_records`). A generated weekly summary or content-free deleted-operation identities alone do not count as authored records. If that safety backup fails, the restore is cancelled.
 
 When the current journal cannot be read, because a read fails or its snapshot reports `damaged` (see [Damaged journal files](#damaged-journal-files)), no safety backup of it can be made: the restore stops with `safetyBackupFailed`, and the person can then confirm replacing the journal without one. Any other failure, such as `backupFolder` for a disconnected drive, cancels the restore with that error even with this confirmation, and the restore dialog names the cause.
 
@@ -357,8 +362,20 @@ Schema 4 adds separate authored CBT worksheets and action plans with revision hi
 
 Four additive tables hold paths, path history, attempt-operation identities and typed links to the existing worksheet/plan authorities. Canonical restore validates all identities, contiguous histories, dates, source references and parent/child associations before replacing a journal. Schemas 1–4 upgrade behind the existing protected-backup flow, with no fabricated paths. The encrypted envelope stays version 1.
 
-An operation tombstone retains only the random operation/record identities, exercise kind and chosen date after an exercise is permanently removed. It prevents a delayed retry from recreating the deleted exercise; it retains no answer/outcome text and leaves with the path. Deleting a path preserves independent exercises and journal sources.
+An attempt-operation tombstone retains only the random operation/record identities, exercise kind and chosen date after an exercise is permanently removed. It prevents a delayed retry from recreating the deleted exercise; it retains no answer/outcome text and leaves with the path. Schema 7 separately preserves the opaque path-creation operation ID after path deletion or expiry. Deleting a path preserves independent exercises and journal sources.
 
 A permanent journal-source deletion or explicit Clear saved AI material action scrubs generated content and unedited AI targets from the live path and its history. Authored targets, notes and exercises stay independent. A new canonical backup excludes removed generated material; already published encrypted backups keep their earlier snapshots until separately pruned/deleted. Provider credentials and metadata-only request logs remain outside all journal backups.
 
 Verification: `tests/cbt_practice.rs` covers schema-4 upgrade, path-only/path-trash-only encrypted recovery, deleted-attempt retry refusal, invalid association rejection, independent erasure and source revocation; native state tests cover safety backups when paths or path trash are the only records.
+
+## Schema-7 ACT recovery
+
+The four approved immutable definitions are shared in `crates/journal-core/assets/act-templates.json`. A backup preserves each exercise's template ID/version, keyed authored answers, chosen date, current step/status, insight choice, acknowledged revisions and original timestamps. Definitions remain bundled under their original version so restoration does not reinterpret earlier answers or turn them into seven-step CBT records. The standalone guided reflection is an independent typed source, including when it has no path or journal entry.
+
+`guided_exercises` and `guided_exercise_history` hold active/trash records and corrections. `guided_exercise_ids` retains content-free identities after permanent deletion. `guided_plan_operations` retains operation/origin/plan IDs, guided revision and a SHA-256 request fingerprint, without copying the authored action into bookkeeping. The existing plan owns its finite step, schedule, reminder and outcome; a typed `guidedExerciseId` origin is distinct from the legacy worksheet `sessionId`. Removing the reflection preserves the independent plan.
+
+The opaque `cbt_practice_creation_ids` ledger prevents a delayed original creation command from resurrecting a permanently deleted or expired path. An unchanged retry of a live operation returns its current acknowledged records; changed target, date, template or retained analysis conflicts. These identities survive canonical backup/restore and leave with whole-journal erasure. They contain no deleted target, answer or outcome text. Source revocation scrubs generated ACT material/history while leaving separately authored values and answers intact; earlier published backups remain independent snapshots.
+
+Schema 7 is the minimum editable-reader version. Supported live schemas 1–6 require the verified encrypted pre-upgrade backup; failures preserve the previous journal. Ordinary restore accepts supported older backups and rebuilds to schema 7 without fabricating ACT content. The actual schema-5/schema-6 reader probes refuse the newer live journal; older-build recovery uses its compatible pre-upgrade backup with the newer journal kept aside. Backup envelope version 1 and vocabulary version 2 are unchanged.
+
+Verification: `tests/guided.rs` covers all four templates, multilingual/empty answers, immutable registry/version rejection, histories/trash, strict retry payloads, typed attempts, explicit independent actions, permissions/source scrubbing, encrypted guided-only recovery, invalid replacement refusal and deleted-path identity recovery. `tests/act_compatibility.rs` covers protected schema-6 upgrade and frozen earlier journals. Native state tests `schema_six_waits_for_a_verified_backup_before_guided_act_writes` and `guided_only_and_trash_only_data_get_native_safety_backup_and_recover_after_restart` cover launch protection, safety backups and restart. See [the full ACT delivery evidence and limits](act-practices.md).

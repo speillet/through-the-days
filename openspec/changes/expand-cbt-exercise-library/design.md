@@ -12,9 +12,9 @@ Add bounded, inspectable English templates without changing journal completion, 
 
 Reuse the established acknowledged-exercise and approved action-plan authorities. The current thought record keeps seven answers in its cbt_sessions aggregate; any new template needing different fields uses a reviewed versioned guided-record boundary. Keep earlier answers linked to the version they used rather than silently rewriting them after content edits. Behavioural Experiment invokes the existing manual plan flow.
 
-The current implemented thought record is a fixed seven-answer aggregate, so this earlier reuse sketch is not evidence that arbitrary templates already plug into it. The proposed ACT change introduces bounded versioned guided records alongside those legacy sessions. Values-to-Action references its canonical `act.values-action.v1` definition and existing action-plan authority; review the ACT content once under O-012, then expose that same delivered definition here rather than implementing a second version. The other P2 templates remain independent planned work.
+The current implemented thought record is a fixed seven-answer aggregate, so this earlier reuse sketch is not evidence that arbitrary templates already plug into it. [ACT delivery](../../../docs/act-practices.md) adds bounded versioned guided records alongside those legacy sessions, with a standalone reflection as a first-class typed source. Values-to-Action references the immutable `act.values-action.v1` definition in `crates/journal-core/assets/act-templates.json` and the existing action-plan authority. D-031 already confirms that exact content; expose the same definition here without a second version, approval gate or plan store. The other P2 templates and this catalogue's integration remain independent planned work.
 
-Review the wording/steps under O-012 before shipping each template. No diagnostic or clinical-effectiveness claim is implied. Optional AI suggestions reuse llm-assistance's shared boundary and at-most-two choice rule; delivered manual templates work without any model.
+Review the remaining P2 wording/steps under O-012 before shipping each new template; canonical ACT values/action content remains approved under D-031. No diagnostic or clinical-effectiveness claim is implied. Optional AI suggestions reuse llm-assistance's shared boundary and at-most-two choice rule; delivered manual templates work without any model.
 
 ## Risks / Trade-offs
 
@@ -22,7 +22,7 @@ A broad library can overwhelm choice: offer deliberate selection and at most two
 
 ## Migration Plan
 
-Add versioned template definitions only after the original session format exists. Preserve earlier session answers/version references and test a template update on synthetic saved sessions. Share deletion and source-visibility rules with existing CBT records.
+Add new reviewed versioned definitions through the delivered bounded guided-record authority when their fields differ from the original thought record. Preserve earlier answers/version references and test a template update on synthetic saved records; do not mutate the existing `act.values-action.v1` definition. Recheck minimum-reader compatibility before saving a new format/version. Share deletion and source-visibility rules with existing exercise records.
 
 ## Verification
 
