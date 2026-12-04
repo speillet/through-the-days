@@ -35,6 +35,18 @@ impl SaveFailure {
         }
     }
 
+    /// What went wrong with the weekly notes, which are plain text.
+    pub fn notes_message(self) -> &'static str {
+        match self {
+            Self::Conflict => {
+                "These notes changed since they were opened. Press Control-S to keep your text, or Control-R to load the saved notes."
+            }
+            Self::TooDeep | Self::Storage => {
+                "Your notes could not be saved. They are kept here; diary tries again when you save or leave."
+            }
+        }
+    }
+
     /// What went wrong with the check-in answers, which are never nested.
     pub fn answers_message(self) -> &'static str {
         match self {

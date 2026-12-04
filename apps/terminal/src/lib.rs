@@ -13,12 +13,17 @@
 
 pub mod app;
 pub mod autosave;
+pub mod calendar;
 pub mod checkin;
 pub mod checkin_view;
 pub mod document;
 pub mod editor;
+#[cfg(test)]
+pub mod fixture;
 pub mod launch;
 pub mod markdown;
+pub mod reading;
+pub mod reading_view;
 pub mod report;
 pub mod rules;
 pub mod sanitize;

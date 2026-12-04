@@ -35,7 +35,7 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
-A [terminal journal](openspec/changes/add-terminal-journal/proposal.md) is also planned. A full-screen `diary` command would let you write, check in, reread and back up the same journal from a terminal window, with no AI, while the desktop app is closed. A development preview can already read entries, write them and answer the check-in; the other reading views and backup are still to come.
+A [terminal journal](openspec/changes/add-terminal-journal/proposal.md) is also planned. A full-screen `diary` command would let you write, check in, reread and back up the same journal from a terminal window, with no AI, while the desktop app is closed. A development preview can already read entries, write them, answer the check-in and reread the journal through recent entries, the month calendar, search and the weekly review with its notes; backup is still to come.
 
 ## Privacy and AI
 
@@ -75,7 +75,7 @@ Before pushing interface changes, run `make check` (or `npm run verify:ui`): it 
 
 ### Terminal journal (development preview)
 
-`diary`, the [planned terminal journal](openspec/changes/add-terminal-journal/proposal.md), currently reads entries and edits their writing and check-in. To try it on the development journal, quit the desktop app, then run:
+`diary`, the [planned terminal journal](openspec/changes/add-terminal-journal/proposal.md), currently reads entries, edits their writing and check-in, and rereads the journal. To try it on the development journal, quit the desktop app, then run:
 
 ```sh
 make terminal-dev
@@ -86,6 +86,8 @@ It needs a terminal window of at least 80 × 24. ←/→ change the day, `t` ret
 Enter opens the writing of the slot shown, in light Markdown: `- ` for lists, `> ` for quotations, `**bold**` and `*italic*`. Your text is saved after a short pause, when you press Escape, which returns to reading, and when you quit or close the window. Control-Z undoes and Control-Y redoes, and Control-L draws the screen again. `d` changes the writing depth, and `c` marks the entry complete once it has writing, mood and energy. Writing with formatting the terminal cannot reproduce exactly stays read-only; edit it in the app.
 
 `i` opens the check-in of the slot shown: mood and energy, a word for the feeling, then the Morning or Evening questions, small wins and reflections. Every question is optional. Tab moves to the next question and Page Down, or Control-N, to the next step; Escape saves and returns to reading. A score takes a digit or ← and →, and Delete clears it.
+
+`r` opens the reading views, and `/` goes straight to search: recent entries, the month calendar with its Morning and Evening markers, search over titles, writing, check-in answers, activities, small wins and your own emotion words, and the week with its notes. Tab moves between the views, Enter opens the entry or day shown, and Escape returns to the day. In the week, Enter on Your notes edits them; they are saved like writing.
 
 A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthedays.app.dev` folder, never your journal. It refuses while Through the Days has that journal open, and it never creates, upgrades or restores a journal. `make install-terminal` installs a release `diary` in `~/.local/bin`, which opens your real journal; it is not needed for trying it out.
 

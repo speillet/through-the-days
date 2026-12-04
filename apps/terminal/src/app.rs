@@ -17,25 +17,58 @@ use crate::{
     checkin::{CheckIn, Request},
     editor::is_hidden_control,
     markdown::{self, MarkdownError},
+    reading::{self, Reading, Tab},
     rules::{self, Visibility},
     writing::Writing,
 };
 use chrono::{DateTime, Days, NaiveDate, Utc};
-use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot};
+use journal_core::{Depth, Entry, Error, Journal, Preferences, SearchRequest, Slot, WeeklyReview};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
 /// Rows moved by Page Up and Page Down.
 const PAGE: u16 = 10;
 
-/// Where entries come from: the journal, or a fixture in tests.
+/// Where entries come from: the journal, or a fixture in tests. Trashed entries are never
+/// included.
 pub trait Entries {
-    /// The saved entries of `date` (`YYYY-MM-DD`), not including trashed ones.
+    /// The saved entries of `date` (`YYYY-MM-DD`), Morning before Evening.
     fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error>;
+    /// The saved entries from `from` to `to`, both inclusive, oldest first.
+    fn entries_between(&self, from: &str, to: &str) -> Result<Vec<Entry>, Error>;
+    /// At most `limit` saved entries, the latest first.
+    fn recent(&self, limit: usize) -> Result<Vec<Entry>, Error>;
+    /// The saved entries holding every word of `text` anywhere in their saved text (D-017),
+    /// newest first.
+    fn search(&self, text: &str) -> Result<Vec<Entry>, Error>;
+    /// The review of the week holding `date`: its notes and their revision, and its counts.
+    fn weekly_review(&self, date: &str) -> Result<WeeklyReview, Error>;
 }
 
 impl Entries for Journal {
     fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error> {
         Journal::entries_on(self, date)
+    }
+
+    fn entries_between(&self, from: &str, to: &str) -> Result<Vec<Entry>, Error> {
+        Journal::entries_between(self, from, to)
+    }
+
+    fn recent(&self, limit: usize) -> Result<Vec<Entry>, Error> {
+        Journal::recent(self, limit)
+    }
+
+    fn search(&self, text: &str) -> Result<Vec<Entry>, Error> {
+        Journal::search(
+            self,
+            &SearchRequest {
+                text: text.to_owned(),
+                ..SearchRequest::default()
+            },
+        )
+    }
+
+    fn weekly_review(&self, date: &str) -> Result<WeeklyReview, Error> {
+        Journal::weekly_review(self, date)
     }
 }
 
@@ -43,11 +76,28 @@ impl Entries for Journal {
 pub trait Store: Entries {
     /// Saves `entry` as its next acknowledged revision and returns the entry as stored.
     fn save(&self, entry: Entry) -> Result<Entry, Error>;
+    /// Saves the notes of the week holding `date` as the revision after `revision`, and
+    /// returns the week as stored.
+    fn save_weekly_notes(
+        &self,
+        date: &str,
+        notes: &str,
+        revision: u32,
+    ) -> Result<WeeklyReview, Error>;
 }
 
 impl Store for Journal {
     fn save(&self, entry: Entry) -> Result<Entry, Error> {
         Journal::save(self, entry)
+    }
+
+    fn save_weekly_notes(
+        &self,
+        date: &str,
+        notes: &str,
+        revision: u32,
+    ) -> Result<WeeklyReview, Error> {
+        Journal::save_weekly_notes(self, date, notes, revision)
     }
 }
 
@@ -120,12 +170,19 @@ pub struct App {
     /// The time zone recorded by a new draft.
     time_zone: String,
     default_depth: Depth,
+    /// The measures the person chose to see in timelines, in the desktop's order.
+    timeline_metrics: Vec<String>,
     /// The depth chosen before the slot's first input; it becomes the new draft's depth.
     pending_depth: Option<Depth>,
     /// The editor, while the person writes.
     writing: Option<Writing>,
     /// The check-in, while the person answers it.
     check_in: Option<CheckIn>,
+    /// The reading views: recent entries, the calendar, search and the week. Their state
+    /// stays while the day view is shown.
+    reading: Reading,
+    /// Whether the reading views are shown.
+    browsing: bool,
     notice: Option<Notice>,
     /// After a failed save on quit, the next Control-Q quits without saving.
     quit_armed: bool,
@@ -158,9 +215,12 @@ impl App {
             preferences_unreadable,
             time_zone,
             default_depth: preferences.default_depth,
+            timeline_metrics: preferences.timeline_metrics.clone(),
             pending_depth: None,
             writing: None,
             check_in: None,
+            reading: Reading::new(today, today),
+            browsing: false,
             notice: None,
             quit_armed: false,
         }
@@ -204,8 +264,12 @@ impl App {
             self.handle_check_in(key, now, store);
             return Control::Continue;
         }
-        // Reading keys are plain keys. Control and Option combinations, which arrive from other
-        // habits such as Control-D or Option-arrows, do nothing rather than change the entry.
+        if self.browsing {
+            return self.handle_reading(key, now, store);
+        }
+        // Day view keys are plain keys. Control and Option combinations, which arrive from
+        // other habits such as Control-D or Option-arrows, do nothing rather than change the
+        // entry.
         if key.kind != KeyEventKind::Press
             || key
                 .modifiers
@@ -219,6 +283,8 @@ impl App {
             KeyCode::Char('?') => self.help = !self.help,
             KeyCode::Enter => self.start_writing(),
             KeyCode::Char('i') => self.open_check_in(),
+            KeyCode::Char('r') => self.open_reading(None, store),
+            KeyCode::Char('/') => self.open_reading(Some(Tab::Search), store),
             KeyCode::Char('d') => self.change_depth(store),
             KeyCode::Char('c') => self.toggle_completion(store),
             KeyCode::Left | KeyCode::Char('h') => self.move_by(-1, store),
@@ -238,13 +304,15 @@ impl App {
         Control::Continue
     }
 
-    /// Inserts pasted text in the editor or the check-in's focused field. Like a typed key, a
-    /// paste ends a pending request to quit without saving.
+    /// Inserts pasted text in the editor, the check-in's focused field, the search words or the
+    /// weekly notes. Like a typed key, a paste ends a pending request to quit without saving.
     pub fn paste(&mut self, text: &str, now: DateTime<Utc>) {
         if let Some(writing) = self.writing.as_mut() {
             writing.paste(text, now);
         } else if let Some(check_in) = self.check_in.as_mut() {
             check_in.paste(text, now);
+        } else if self.browsing {
+            self.reading.paste(text, now);
         } else {
             return;
         }
@@ -271,7 +339,16 @@ impl App {
         {
             self.save_check_in(store);
         }
+        if self.reading.due(now) {
+            self.reading.save(store);
+        }
+        if self.browsing && self.reading.search_due(now) {
+            self.reading.run_search(store);
+        }
         self.today = journal_date(preferences, now);
+        if self.browsing {
+            self.reading.follow(self.today, store);
+        }
         let typed = self.writing.as_ref().is_some_and(Writing::is_dirty)
             || self.check_in.as_ref().is_some_and(CheckIn::is_dirty);
         if self.stale() && self.entry().is_none() && !typed {
@@ -289,10 +366,12 @@ impl App {
         }
     }
 
-    /// Saves writing and answers not saved yet; returns whether everything typed is saved.
+    /// Saves writing, answers and weekly notes not saved yet; returns whether everything typed
+    /// is saved.
     pub fn flush(&mut self, store: &impl Store) -> bool {
         let writing = self.save_writing(store);
-        self.save_check_in(store) && writing
+        let check_in = self.save_check_in(store);
+        self.reading.save(store) && check_in && writing
     }
 
     /// Records how far the drawn content can scroll, keeping the position within it.
@@ -349,6 +428,11 @@ impl App {
         self.preferences_unreadable
     }
 
+    /// The measures shown in the weekly review, as the person chose for timelines.
+    pub fn timeline_metrics(&self) -> &[String] {
+        &self.timeline_metrics
+    }
+
     /// The editor, while the person writes.
     pub fn writing(&self) -> Option<&Writing> {
         self.writing.as_ref()
@@ -359,23 +443,35 @@ impl App {
         self.check_in.as_ref()
     }
 
-    /// Why the writing or the answers on screen could not be saved, until a save succeeds.
+    /// The reading views.
+    pub fn reading(&self) -> &Reading {
+        &self.reading
+    }
+
+    /// Whether the reading views are shown.
+    pub fn browsing(&self) -> bool {
+        self.browsing
+    }
+
+    /// Why the writing, the answers or the notes on screen could not be saved, until a save
+    /// succeeds.
     pub fn save_failure(&self) -> Option<SaveFailure> {
         self.writing
             .as_ref()
             .and_then(Writing::failure)
             .or_else(|| self.check_in.as_ref().and_then(CheckIn::failure))
+            .or_else(|| self.reading.failure())
     }
 
-    /// The save failure's explanation, for the writing or for the answers.
+    /// The save failure's explanation, for the writing, the answers or the notes.
     pub fn save_failure_message(&self) -> Option<&'static str> {
         if let Some(failure) = self.writing.as_ref().and_then(Writing::failure) {
             return Some(failure.message());
         }
-        self.check_in
-            .as_ref()
-            .and_then(CheckIn::failure)
-            .map(SaveFailure::answers_message)
+        if let Some(failure) = self.check_in.as_ref().and_then(CheckIn::failure) {
+            return Some(failure.answers_message());
+        }
+        self.reading.failure().map(SaveFailure::notes_message)
     }
 
     /// Whether the slot's writing is read-only here.
@@ -397,7 +493,11 @@ impl App {
 
     /// The desktop's save state: Couldn't save from a failed save until one succeeds, Saving…
     /// while typed text waits, Saved for a saved entry, and nothing before the first input.
+    /// In the reading views, it is the weekly notes'.
     pub fn save_state(&self) -> &'static str {
+        if self.browsing {
+            return self.reading.save_state();
+        }
         let typed = self.writing.as_ref().is_some_and(Writing::is_dirty)
             || self.check_in.as_ref().is_some_and(CheckIn::is_dirty);
         if self.save_failure().is_some() {
@@ -508,6 +608,53 @@ impl App {
             }
             None => self.notice = Some(Notice::NoCheckIn),
         }
+    }
+
+    /// Opens the reading views on `tab`, or on the one shown last.
+    fn open_reading(&mut self, tab: Option<Tab>, source: &impl Entries) {
+        self.reading.open(tab, self.date, self.today, source);
+        self.browsing = true;
+        self.help = false;
+    }
+
+    /// Keys in the reading views. Quitting and the keys list stay as in the day view while
+    /// nothing is typed, and Enter on an entry or a day shows it in the day view.
+    fn handle_reading(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) -> Control {
+        let plain = !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
+        if plain && !self.reading.typing() {
+            match key.code {
+                KeyCode::Char('q') => return Control::Quit,
+                KeyCode::Char('?') => {
+                    self.help = !self.help;
+                    return Control::Continue;
+                }
+                KeyCode::Esc if self.help => {
+                    self.help = false;
+                    return Control::Continue;
+                }
+                _ => {}
+            }
+        }
+        match self.reading.input(key, now, self.today, store) {
+            reading::Request::Nothing => {}
+            reading::Request::Close => self.browsing = false,
+            reading::Request::Open(date, slot) => {
+                self.browsing = false;
+                self.show(date, slot, store);
+            }
+        }
+        Control::Continue
+    }
+
+    /// Shows `date` and `slot` in the day view.
+    fn show(&mut self, date: NaiveDate, slot: Slot, source: &impl Entries) {
+        self.date = date;
+        self.slot = slot;
+        self.follow_today = date == self.today;
+        self.leave_slot();
+        self.load(source);
     }
 
     fn handle_check_in(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) {
@@ -760,83 +907,16 @@ fn journal_date(preferences: &Preferences, now: DateTime<Utc>) -> NaiveDate {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {
-    use super::{App, Control, Entries, Notice, Store};
-    use crate::writing::{AUTOSAVE_DELAY, SaveFailure};
+    use super::{App, Control, Notice};
+    use crate::{
+        fixture::Fixture,
+        reading::{SEARCH_DELAY, Tab},
+        writing::{AUTOSAVE_DELAY, SaveFailure},
+    };
     use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
     use journal_core::{Depth, Entry, Error, Preferences, Slot};
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use serde_json::{Value, json};
-    use std::cell::{Cell, RefCell};
-
-    /// An in-memory journal that checks revisions as journal-core does, counts reads and saves,
-    /// and fails on request.
-    #[derive(Default)]
-    struct Fixture {
-        entries: RefCell<Vec<Entry>>,
-        reads: RefCell<Vec<String>>,
-        saves: Cell<usize>,
-        failure: Cell<Option<Error>>,
-    }
-
-    impl Fixture {
-        fn with(entries: Vec<Entry>) -> Self {
-            Self {
-                entries: RefCell::new(entries),
-                ..Self::default()
-            }
-        }
-
-        fn stored(&self, date: &str, slot: Slot) -> Option<Entry> {
-            self.entries
-                .borrow()
-                .iter()
-                .find(|entry| entry.date == date && entry.slot == slot)
-                .cloned()
-        }
-    }
-
-    impl Entries for Fixture {
-        fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error> {
-            self.reads.borrow_mut().push(date.to_owned());
-            Ok(self
-                .entries
-                .borrow()
-                .iter()
-                .filter(|entry| entry.date == date)
-                .cloned()
-                .collect())
-        }
-    }
-
-    impl Store for Fixture {
-        fn save(&self, mut entry: Entry) -> Result<Entry, Error> {
-            if let Some(error) = self.failure.get() {
-                return Err(error);
-            }
-            let mut entries = self.entries.borrow_mut();
-            let position = entries.iter().position(|saved| saved.id == entry.id);
-            match position {
-                Some(index) if entries[index].revision != entry.revision => {
-                    return Err(Error::Conflict);
-                }
-                None if entry.revision != 0 => return Err(Error::NotFound),
-                None if entries
-                    .iter()
-                    .any(|saved| saved.date == entry.date && saved.slot == entry.slot) =>
-                {
-                    return Err(Error::Occupied);
-                }
-                _ => {}
-            }
-            entry.revision += 1;
-            match position {
-                Some(index) => entries[index] = entry.clone(),
-                None => entries.push(entry.clone()),
-            }
-            self.saves.set(self.saves.get() + 1);
-            Ok(entry)
-        }
-    }
 
     fn at(instant: &str) -> DateTime<Utc> {
         instant.parse().unwrap()
@@ -1692,6 +1772,148 @@ mod tests {
         assert_eq!(
             fixture.stored("2026-12-04", Slot::Morning).unwrap().mood,
             Some(5)
+        );
+    }
+
+    /// terminal-journal — Reading in the terminal / Calendar to a day: r opens the reading
+    /// views, Enter on a day shows it, and returning keeps the browsed month.
+    #[test]
+    fn r_opens_the_reading_views_and_a_day_opened_there_returns_to_its_month() {
+        let fixture = Fixture::with(vec![saved("2026-11-20", Slot::Evening, "Earlier")]);
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Char('r')), now(), &fixture);
+        assert!(app.browsing());
+        assert_eq!(app.reading().tab(), Tab::Recent);
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Calendar);
+        app.handle(key(KeyCode::PageUp), now(), &fixture);
+        for _ in 0..17 {
+            app.handle(key(KeyCode::Right), now(), &fixture);
+        }
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert!(!app.browsing());
+        assert_eq!(
+            (app.date(), app.slot()),
+            (date("2026-11-20"), Slot::Evening)
+        );
+        assert_eq!(app.entry().unwrap().date, "2026-11-20");
+        app.handle(key(KeyCode::Char('r')), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Calendar);
+        assert_eq!(app.reading().calendar().month(), date("2026-11-01"));
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(!app.browsing());
+        assert_eq!(app.date(), date("2026-11-20"));
+        // The day opened is a chosen date: midnight leaves it.
+        app.tick(
+            at("2026-12-03T23:30:00Z"),
+            &Preferences::default(),
+            &fixture,
+        );
+        assert_eq!(app.date(), date("2026-11-20"));
+    }
+
+    #[test]
+    fn the_search_key_opens_search_where_typed_letters_never_quit() {
+        let fixture = Fixture::with(vec![saved("2026-12-01", Slot::Morning, "Quiet")]);
+        let mut app = app(&fixture);
+        assert_eq!(
+            app.handle(key(KeyCode::Char('/')), now(), &fixture),
+            Control::Continue
+        );
+        assert_eq!(app.reading().tab(), Tab::Search);
+        for character in "quiet".chars() {
+            assert_eq!(
+                app.handle(key(KeyCode::Char(character)), now(), &fixture),
+                Control::Continue
+            );
+        }
+        assert_eq!(app.reading().search().words(), "quiet");
+        app.tick(now() + SEARCH_DELAY, &Preferences::default(), &fixture);
+        assert_eq!(app.reading().search().results().len(), 1);
+        // A question mark is typed, not the keys list.
+        app.handle(key(KeyCode::Char('?')), now(), &fixture);
+        assert!(!app.help());
+        assert_eq!(app.reading().search().words(), "quiet?");
+        app.handle(key(KeyCode::Backspace), now(), &fixture);
+        app.tick(now() + SEARCH_DELAY, &Preferences::default(), &fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert!(!app.browsing());
+        assert_eq!(app.date(), date("2026-12-01"));
+        // In a view without a text field, q quits and ? lists the keys.
+        app.handle(key(KeyCode::Char('r')), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Search);
+        app.handle(key(KeyCode::BackTab), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Calendar);
+        app.handle(key(KeyCode::Char('?')), now(), &fixture);
+        assert!(app.help());
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(!app.help() && app.browsing());
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Quit
+        );
+    }
+
+    /// terminal-journal — Reading in the terminal / Weekly notes: notes are saved after a
+    /// pause and on quit, and a failed save asks before quitting without them.
+    #[test]
+    fn weekly_notes_are_saved_on_quit_or_warn_when_they_cannot_be() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Char('r')), now(), &fixture);
+        app.handle(key(KeyCode::BackTab), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Week);
+        assert_eq!(app.save_state(), "");
+        app.handle(key(KeyCode::End), now(), &fixture);
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "Week notes", &fixture);
+        assert_eq!(app.save_state(), "Saving…");
+        app.tick(now() + AUTOSAVE_DELAY, &Preferences::default(), &fixture);
+        assert_eq!(app.save_state(), "Saved");
+        assert_eq!(
+            fixture.notes.borrow().get("2026-11-30").cloned(),
+            Some(("Week notes".to_owned(), 1))
+        );
+        type_text(&mut app, "!", &fixture);
+        fixture.failure.set(Some(Error::Storage));
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert_eq!(app.notice(), Some(&Notice::QuitUnsaved));
+        assert_eq!(app.save_state(), "Couldn't save");
+        assert_eq!(
+            app.save_failure_message(),
+            Some(
+                "Your notes could not be saved. They are kept here; diary tries again when you save or leave."
+            )
+        );
+        fixture.failure.set(None);
+        // A typed key asks again; here it goes into the notes.
+        app.handle(key(KeyCode::Char('?')), now(), &fixture);
+        assert!(!app.help());
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        assert_eq!(
+            fixture.notes.borrow().get("2026-11-30").unwrap().0,
+            "Week notes!?"
+        );
+    }
+
+    #[test]
+    fn a_paste_reaches_the_search_words_and_the_notes() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Char('/')), now(), &fixture);
+        app.paste("two words", now());
+        assert_eq!(app.reading().search().words(), "two words");
+        app.handle(key(KeyCode::Tab), now(), &fixture);
+        assert_eq!(app.reading().tab(), Tab::Week);
+        app.handle(key(KeyCode::End), now(), &fixture);
+        app.paste("ignored while no field has the keyboard", now());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        app.paste("Pasted notes", now());
+        assert_eq!(app.reading().week().notes().text(), "Pasted notes");
+        assert!(app.flush(&fixture));
+        assert_eq!(
+            fixture.notes.borrow().get("2026-11-30").unwrap().0,
+            "Pasted notes"
         );
     }
 }

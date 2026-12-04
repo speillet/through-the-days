@@ -7,7 +7,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use chrono::{DateTime, Utc};
-use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot};
+use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot, WeeklyReview};
 use journal_host::paths::DataPaths;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use serde_json::{Value, json};
@@ -209,6 +209,22 @@ impl Entries for Failing<'_> {
     fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error> {
         self.journal.entries_on(date)
     }
+
+    fn entries_between(&self, from: &str, to: &str) -> Result<Vec<Entry>, Error> {
+        self.journal.entries_between(from, to)
+    }
+
+    fn recent(&self, limit: usize) -> Result<Vec<Entry>, Error> {
+        self.journal.recent(limit)
+    }
+
+    fn search(&self, text: &str) -> Result<Vec<Entry>, Error> {
+        Entries::search(self.journal, text)
+    }
+
+    fn weekly_review(&self, date: &str) -> Result<WeeklyReview, Error> {
+        self.journal.weekly_review(date)
+    }
 }
 
 impl Store for Failing<'_> {
@@ -217,6 +233,18 @@ impl Store for Failing<'_> {
             return Err(Error::Storage);
         }
         self.journal.save(entry)
+    }
+
+    fn save_weekly_notes(
+        &self,
+        date: &str,
+        notes: &str,
+        revision: u32,
+    ) -> Result<WeeklyReview, Error> {
+        if self.fail.get() {
+            return Err(Error::Storage);
+        }
+        self.journal.save_weekly_notes(date, notes, revision)
     }
 }
 

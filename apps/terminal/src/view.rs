@@ -3,8 +3,8 @@
 //! window is drawn, never journal text.
 
 use crate::{
-    app::App, checkin::Question, checkin_view, document, rules, sanitize::inert, theme::Theme,
-    writing::Writing,
+    app::App, checkin::Question, checkin_view, document, reading_view, rules, sanitize::inert,
+    theme::Theme, writing::Writing,
 };
 use journal_core::{Entry, Slot, document_text, emotion_vocabulary};
 use ratatui::{
@@ -20,13 +20,10 @@ use serde_json::{Value, json};
 pub const MIN_WIDTH: u16 = 80;
 pub const MIN_HEIGHT: u16 = 24;
 
-/// The depth key is in the keys list (?), for room.
-const READING_KEYS: &str =
-    "←/→ day · Tab slot · Enter write · i check-in · c complete · ? keys · q quit";
-/// Gentle view offers no completion.
-const GENTLE_KEYS: &str =
-    "←/→ day · Tab slot · Enter write · i check-in · d depth · ? keys · q quit";
-const WRITING_KEYS: &str =
+/// The depth and completion keys are in the keys list (?), for room.
+const DAY_KEYS: &str = "←/→ day · Tab slot · Enter write · i check-in · r reread · ? keys · q quit";
+/// Also the weekly notes' keys.
+pub(crate) const WRITING_KEYS: &str =
     "Esc done · Control-S save · Control-Z undo · Control-Y redo · Control-Q quit";
 const CHECK_IN_KEYS: &str =
     "Tab next · Shift-Tab back · Page Down/Up step · Esc done · Control-Q quit";
@@ -61,8 +58,16 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         Constraint::Length(1),
     ])
     .areas(area);
-    frame.render_widget(Paragraph::new(header_line(app, theme)), header);
-    frame.render_widget(Paragraph::new(slot_line(app, theme)), tabs);
+    let (title, tab_row) = if app.browsing() {
+        (
+            Line::styled(reading_view::title(app.reading()), theme.heading()),
+            reading_view::tabs_line(app.reading(), theme),
+        )
+    } else {
+        (header_line(app, theme), slot_line(app, theme))
+    };
+    frame.render_widget(Paragraph::new(title), header);
+    frame.render_widget(Paragraph::new(tab_row), tabs);
     let content = body.inner(Margin {
         horizontal: 2,
         vertical: 1,
@@ -72,6 +77,9 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         0
     } else if let Some(check_in) = app.check_in() {
         checkin_view::draw(frame, content, check_in, theme);
+        0
+    } else if app.browsing() {
+        reading_view::draw(frame, content, app, theme);
         0
     } else {
         let lines = body_lines(app, content.width, theme);
@@ -90,19 +98,29 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
             vertical: 0,
         }),
     );
-    frame.render_widget(Paragraph::new(status_line(app, theme)), status);
+    let status_row = if app.browsing() {
+        reading_view::status_line(app, theme)
+    } else {
+        status_line(app, theme)
+    };
+    frame.render_widget(Paragraph::new(status_row), status);
     let keys = if app.writing().is_some() {
         WRITING_KEYS
     } else if app.check_in().is_some() {
         CHECK_IN_KEYS
-    } else if app.visibility().completion_prompts {
-        READING_KEYS
+    } else if app.browsing() {
+        reading_view::keys(app.reading())
     } else {
-        GENTLE_KEYS
+        DAY_KEYS
     };
     frame.render_widget(Paragraph::new(Line::styled(keys, theme.hint())), footer);
     if app.help() {
-        draw_help(frame, area, app, theme);
+        let lines = if app.browsing() {
+            reading_view::help_lines(theme)
+        } else {
+            day_help_lines(app, theme)
+        };
+        draw_help(frame, area, lines);
     }
     max_scroll
 }
@@ -346,7 +364,11 @@ fn notice_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
         (notice.message(), style)
     } else if let Some(message) = app.save_failure_message() {
         (message, theme.error())
-    } else if app.writing().is_none() && app.check_in().is_none() && app.read_only() {
+    } else if app.writing().is_none()
+        && app.check_in().is_none()
+        && !app.browsing()
+        && app.read_only()
+    {
         (READ_ONLY_NOTE, theme.hint())
     } else if app.preferences_unreadable() {
         (PREFERENCES_NOTE, theme.error())
@@ -391,15 +413,17 @@ fn status_line(app: &App, theme: &Theme) -> Line<'static> {
     Line::from(spans)
 }
 
-fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
+/// The day view's keys, with the writing's and the check-in's. Without blank lines between the
+/// sections, the whole list fits 80 × 24.
+fn day_help_lines(app: &App, theme: &Theme) -> Vec<Line<'static>> {
     let bold = Style::default().add_modifier(Modifier::BOLD);
     let mut lines = vec![
-        Line::from("←  →  or  h  l    previous or next day"),
-        Line::from("t                 today"),
+        Line::from("←  →  or  h  l    previous or next day;  t  today"),
         Line::from("Tab, m, e         Morning or Evening"),
         Line::from("↑  ↓  or  k  j    scroll; also Page Up, Page Down, Home, End"),
         Line::from("Enter             write in this slot"),
         Line::from("i                 answer the check-in"),
+        Line::from("r  or  /          reread: recent entries, the calendar, search, the week"),
         Line::from("d                 next writing depth"),
     ];
     if app.visibility().completion_prompts {
@@ -407,7 +431,6 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             "c                 mark complete, or back to draft",
         ));
     }
-    // Without blank lines between the sections, the whole list fits 80 × 24.
     lines.extend([
         Line::from("?  or  Esc        close this list"),
         Line::from("Control-L         draw the screen again"),
@@ -427,6 +450,11 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
             theme.hint(),
         ),
     ]);
+    lines
+}
+
+/// The keys list, as a window over the view.
+fn draw_help(frame: &mut Frame, area: Rect, lines: Vec<Line<'static>>) {
     let width = 70.min(area.width);
     let height = u16::try_from(lines.len() + 2)
         .unwrap_or(u16::MAX)
@@ -448,10 +476,7 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {
     use super::{PREFERENCES_NOTE, draw};
-    use crate::{
-        app::{App, Entries, Store},
-        theme::Theme,
-    };
+    use crate::{app::App, fixture::Fixture, reading::SEARCH_DELAY, theme::Theme};
     use chrono::{DateTime, Utc};
     use journal_core::{Entry, Error, Preferences, Slot};
     use ratatui::{
@@ -463,42 +488,7 @@ mod tests {
         style::{Color, Modifier},
     };
     use serde_json::json;
-    use std::cell::{Cell, RefCell};
     use unicode_width::UnicodeWidthStr;
-
-    /// Saved entries, and whether saving fails.
-    struct Fixture(RefCell<Vec<Entry>>, Cell<bool>);
-
-    impl Fixture {
-        fn new(entries: Vec<Entry>) -> Self {
-            Self(RefCell::new(entries), Cell::new(false))
-        }
-    }
-
-    impl Entries for Fixture {
-        fn entries_on(&self, date: &str) -> Result<Vec<Entry>, Error> {
-            Ok(self
-                .0
-                .borrow()
-                .iter()
-                .filter(|entry| entry.date == date)
-                .cloned()
-                .collect())
-        }
-    }
-
-    impl Store for Fixture {
-        fn save(&self, mut entry: Entry) -> Result<Entry, Error> {
-            if self.1.get() {
-                return Err(Error::Storage);
-            }
-            entry.revision += 1;
-            let mut entries = self.0.borrow_mut();
-            entries.retain(|saved| saved.id != entry.id);
-            entries.push(entry.clone());
-            Ok(entry)
-        }
-    }
 
     fn now() -> DateTime<Utc> {
         "2026-12-03T09:00:00Z".parse().unwrap()
@@ -538,7 +528,7 @@ mod tests {
                 })
                 .unwrap();
         }
-        let cursor = (app.writing().is_some() || app.check_in().is_some())
+        let cursor = (app.writing().is_some() || app.check_in().is_some() || app.browsing())
             .then(|| terminal.get_cursor_position().ok())
             .flatten();
         let buffer = terminal.backend().buffer().clone();
@@ -578,7 +568,7 @@ mod tests {
 
     #[test]
     fn the_writing_appears_under_the_date_and_slots_at_the_smallest_size() {
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let app = app_with(&fixture, &Preferences::default());
         let rows = render(&app, COLOR, 80, 24).rows;
         assert_eq!(rows[0], "Thursday 3 December 2026 · Today");
@@ -596,13 +586,13 @@ mod tests {
         );
         assert_eq!(
             rows[23],
-            "←/→ day · Tab slot · Enter write · i check-in · c complete · ? keys · q quit"
+            "←/→ day · Tab slot · Enter write · i check-in · r reread · ? keys · q quit"
         );
     }
 
     #[test]
     fn a_larger_window_shows_the_same_entry() {
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let app = app_with(&fixture, &Preferences::default());
         let rows = render(&app, COLOR, 120, 40).rows;
         assert!(shows(&rows, "Coffee on the balcony."));
@@ -617,7 +607,7 @@ mod tests {
             gentle: true,
             ..Preferences::default()
         };
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let mut app = app_with(&fixture, &gentle);
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "Coffee on the balcony."));
@@ -632,7 +622,7 @@ mod tests {
 
     #[test]
     fn durations_follow_their_own_preference() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let preferences = Preferences {
             show_durations: false,
             ..Preferences::default()
@@ -645,7 +635,7 @@ mod tests {
 
     #[test]
     fn an_empty_slot_is_described_neutrally() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let app = app_with(&fixture, &Preferences::default());
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "No morning entry on this date."));
@@ -656,7 +646,7 @@ mod tests {
     /// terminal-journal — Writing first in the terminal: the editor, its caret and save state.
     #[test]
     fn the_editor_shows_the_text_as_light_markdown_with_the_caret_at_its_end() {
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Enter], &fixture);
         let drawn = render(&app, COLOR, 80, 24);
@@ -686,7 +676,7 @@ mod tests {
     /// terminal-journal — Accents and emoji: the caret stays after wide characters.
     #[test]
     fn the_caret_follows_wide_characters() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Enter], &fixture);
         app.paste("平和 👩\u{200d}💻 é", now());
@@ -702,7 +692,7 @@ mod tests {
     /// cell, while terminals draw it in two.
     #[test]
     fn rows_with_variation_selector_emoji_keep_every_character_on_screen() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         // The text area fits the first row in the editor's 76 columns; drawn, it needs 79.
         let sparse = format!("{}{}", "❤️ ".repeat(3), "x".repeat(70));
         // Sixty hearts fit one row by the text area's measure, and need 120 columns drawn.
@@ -736,7 +726,7 @@ mod tests {
     /// the next character goes, rather than on the row's last character.
     #[test]
     fn the_caret_after_a_full_row_waits_at_the_start_of_the_next() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         for text in [
             "x".repeat(76),
             format!("{} {}", "a".repeat(37), "b".repeat(38)),
@@ -753,7 +743,7 @@ mod tests {
     /// The caret stays right after a joined emoji on a wrapped row, where ratatui draws it.
     #[test]
     fn the_caret_follows_a_joined_emoji_on_a_wrapped_row() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Enter], &fixture);
         app.paste(&format!("{}👩\u{200d}💻👍🏽x", "word ".repeat(20)), now());
@@ -772,7 +762,7 @@ mod tests {
     fn a_missing_answer_explains_completion_above_the_status() {
         let mut entry = morning("Coffee.");
         entry.energy = None;
-        let fixture = Fixture::new(vec![entry]);
+        let fixture = Fixture::with(vec![entry]);
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Char('c')], &fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
@@ -794,7 +784,7 @@ mod tests {
         entry.document = json!({"type": "doc", "content": [{"type": "paragraph", "content": [
             {"type": "text", "text": "two"}, {"type": "text", "text": " nodes", "marks": [{"type": "bold"}]}
         ]}]});
-        let fixture = Fixture::new(vec![entry]);
+        let fixture = Fixture::with(vec![entry]);
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Enter], &fixture);
         assert!(app.writing().is_none());
@@ -808,7 +798,7 @@ mod tests {
     /// terminal-journal — Terminal display and input / Small window.
     #[test]
     fn a_small_window_shows_no_journal_text_and_keeps_the_writing() {
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let mut app = app_with(&fixture, &Preferences::default());
         for (width, height) in [(79, 24), (80, 23)] {
             let shown = render(&app, COLOR, width, height).rows.concat();
@@ -831,10 +821,10 @@ mod tests {
     /// left behind without the warning on screen.
     #[test]
     fn a_small_window_shows_why_writing_is_not_saved() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Enter, KeyCode::Char('a')], &fixture);
-        fixture.1.set(true);
+        fixture.failure.set(Some(Error::Storage));
         app.handle(
             KeyEvent::new(KeyCode::Char('q'), KeyModifiers::CONTROL),
             now(),
@@ -858,7 +848,7 @@ mod tests {
     /// status and the save state stay on the status line.
     #[test]
     fn unreadable_preferences_leave_the_status_line_in_place() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = App::new(&Preferences::default(), true, now());
         app.load(&fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
@@ -885,7 +875,7 @@ mod tests {
     /// terminal-journal — Terminal display and input / No colour.
     #[test]
     fn no_colour_draws_every_cell_in_the_terminal_default_colours() {
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let mut app = app_with(&fixture, &Preferences::default());
         let check = |app: &App| {
             let buffer = render(app, Theme { color: false }, 80, 24).buffer;
@@ -920,7 +910,7 @@ mod tests {
 
     #[test]
     fn control_characters_and_the_keys_list_are_drawn_safely() {
-        let fixture = Fixture::new(vec![morning("before\u{1b}[2Jafter")]);
+        let fixture = Fixture::with(vec![morning("before\u{1b}[2Jafter")]);
         let mut app = app_with(&fixture, &Preferences::default());
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "before␛[2Jafter"));
@@ -959,7 +949,7 @@ mod tests {
     /// and its keys fit the smallest window, and a chosen score is shown in words.
     #[test]
     fn the_check_in_shows_its_steps_and_the_focused_question_at_the_smallest_size() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Char('i')], &fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
@@ -988,7 +978,7 @@ mod tests {
     /// appear with their family, and the cursor stays in the search field.
     #[test]
     fn the_emotion_search_lists_matching_words_with_their_family() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(
             &mut app,
@@ -1013,7 +1003,7 @@ mod tests {
         let (row, column) = position(rows, "Search: ten");
         assert_eq!(drawn.cursor, Some(Position::new(column + 11, row)));
         // Searching saved nothing.
-        assert!(fixture.0.borrow().is_empty());
+        assert!(fixture.entries.borrow().is_empty());
         press(&mut app, &[KeyCode::Enter, KeyCode::Tab], &fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "› Chosen: Content"));
@@ -1026,7 +1016,7 @@ mod tests {
     /// A stage taller than the window scrolls to the focused question.
     #[test]
     fn a_tall_stage_scrolls_to_the_focused_question() {
-        let fixture = Fixture::new(Vec::new());
+        let fixture = Fixture::default();
         let mut app = app_with(&fixture, &Preferences::default());
         press(
             &mut app,
@@ -1054,7 +1044,7 @@ mod tests {
             gentle: true,
             ..Preferences::default()
         };
-        let fixture = Fixture::new(vec![morning("Coffee on the balcony.")]);
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
         let mut app = app_with(&fixture, &gentle);
         press(&mut app, &[KeyCode::Char('i')], &fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
@@ -1085,7 +1075,7 @@ mod tests {
             include_in_insights: true,
         }];
         entry.pride = Some(8);
-        let fixture = Fixture::new(vec![entry]);
+        let fixture = Fixture::with(vec![entry]);
         let mut app = app_with(&fixture, &Preferences::default());
         press(&mut app, &[KeyCode::Char('e')], &fixture);
         let rows = render(&app, COLOR, 120, 40).rows;
@@ -1110,5 +1100,307 @@ mod tests {
         let rows = render(&app, COLOR, 120, 40).rows;
         assert!(!shows(&rows, "Pride") && !shows(&rows, "Mood"));
         assert!(shows(&rows, "Feeling calm · apaisée"));
+    }
+
+    /// An entry of another date and slot, saved.
+    fn saved_on(date: &str, slot: Slot, text: &str) -> Entry {
+        let mut entry = morning(text);
+        entry.date = date.to_owned();
+        entry.slot = slot;
+        entry
+    }
+
+    /// terminal-journal — Reading in the terminal: r lists the latest entries newest first,
+    /// with their dates, slots and first words, and Enter opens the highlighted one.
+    #[test]
+    fn r_lists_recent_entries_with_their_dates_and_first_words() {
+        let fixture = Fixture::with(vec![
+            morning("Coffee on the balcony."),
+            saved_on("2026-12-02", Slot::Evening, "Evening thoughts."),
+        ]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('r')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Recent entries");
+        assert_eq!(rows[1], " Recent    Calendar    Search    Week");
+        assert_eq!(rows[3], "  ▸ Thursday 3 December 2026 · Morning · Draft");
+        assert_eq!(rows[4], "      Coffee on the balcony. call Léa");
+        assert_eq!(rows[5], "    Wednesday 2 December 2026 · Evening · Draft");
+        assert_eq!(rows[6], "      Evening thoughts. call Léa");
+        assert_eq!(rows[22], "2 saved entries");
+        assert_eq!(
+            rows[23],
+            "↑/↓ entry · Enter open · Tab view · Esc back · ? keys · q quit"
+        );
+        press(&mut app, &[KeyCode::Down, KeyCode::Enter], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Wednesday 2 December 2026");
+        assert!(rows[1].starts_with(" Morning    Evening •"));
+        assert!(shows(&rows, "Evening thoughts."));
+        // Gentle view shows no count.
+        let gentle = Preferences {
+            gentle: true,
+            ..Preferences::default()
+        };
+        let mut app = app_with(&fixture, &gentle);
+        press(&mut app, &[KeyCode::Char('r')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[22], "");
+        assert!(shows(&rows, "Thursday 3 December 2026 · Morning · Draft"));
+    }
+
+    /// terminal-journal — Reading in the terminal / Calendar to a day and Days without
+    /// entries: the month is laid out Monday first with M and E markers, the focused day is
+    /// previewed with its values, and a day without entries shows nothing but its number.
+    #[test]
+    fn the_calendar_marks_days_and_previews_the_focused_one() {
+        let fixture = Fixture::with(vec![
+            morning("Coffee on the balcony."),
+            saved_on("2026-12-25", Slot::Evening, "Evening thoughts."),
+        ]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::Tab], &fixture);
+        let drawn = render(&app, COLOR, 80, 24);
+        let rows = &drawn.rows;
+        assert_eq!(rows[0], "December 2026");
+        assert_eq!(rows[3], "  Mon    Tue    Wed    Thu    Fri    Sat    Sun");
+        // 1 December 2026 is a Tuesday; the 3rd holds a Morning entry.
+        assert_eq!(rows[4], "          1      2      3 M    4      5      6");
+        assert!(rows[7].contains("25  E"));
+        assert_eq!(
+            rows[10],
+            "  M: Morning. E: Evening. Empty dates stay empty."
+        );
+        assert_eq!(rows[12], "  Thursday 3 December 2026 · Today");
+        assert_eq!(rows[13], "    Morning  Draft · Mood 6/10 · Energy 4/10");
+        assert_eq!(rows[14], "             Coffee on the balcony. call Léa");
+        assert_eq!(rows[22], "2 saved entries this month");
+        // The focused day is in reverse video, and today underlined, so colour is never alone.
+        let (row, column) = position(rows, "3 M");
+        let cell = &drawn.buffer[(column, row)];
+        assert!(cell.modifier.contains(Modifier::REVERSED));
+        assert!(cell.modifier.contains(Modifier::UNDERLINED));
+        for _ in 0..3 {
+            press(&mut app, &[KeyCode::Down], &fixture);
+        }
+        press(&mut app, &[KeyCode::Right], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[12], "  Friday 25 December 2026");
+        assert_eq!(rows[13], "    Evening  Draft · Mood 6/10 · Energy 4/10");
+        // A day without entries is previewed as such, without a warning.
+        press(&mut app, &[KeyCode::Right], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[12], "  Saturday 26 December 2026");
+        assert_eq!(rows[13], "    No saved entry on this date.");
+        assert!(!shows(&rows, "streak") && !shows(&rows, "missed"));
+        // Opening a day shows it; returning keeps the month.
+        press(&mut app, &[KeyCode::Left, KeyCode::Enter], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Friday 25 December 2026");
+        assert!(shows(&rows, "Evening thoughts."));
+        press(&mut app, &[KeyCode::PageUp, KeyCode::Char('r')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "December 2026");
+        assert!(shows(&rows, "Friday 25 December 2026"));
+        // Scores hidden: the preview keeps the words.
+        let hidden = Preferences {
+            show_scores: false,
+            ..Preferences::default()
+        };
+        let mut app = app_with(&fixture, &hidden);
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::Tab], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[13], "    Morning  Draft");
+    }
+
+    /// terminal-journal — Reading in the terminal / Search covers the whole entry: the words
+    /// typed, the cursor in them, the state of the search and its results.
+    #[test]
+    fn search_shows_its_words_results_and_the_cursor() {
+        let mut entry = morning("Coffee on the balcony.");
+        entry.reflection.difficulty = "Fatigue".to_owned();
+        let fixture = Fixture::with(vec![entry]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('/')], &fixture);
+        let drawn = render(&app, COLOR, 80, 24);
+        assert_eq!(drawn.rows[0], "Search");
+        // The field leaves one cell for the caret before its hint, as the check-in's do.
+        assert_eq!(
+            drawn.rows[3],
+            "  Search journal:  Find a word in your entries"
+        );
+        assert!(shows(
+            &drawn.rows,
+            "Search matches words in titles, writing, check-in answers, actions, small"
+        ));
+        assert_eq!(drawn.cursor, Some(Position::new(18, 3)));
+        assert_eq!(
+            drawn.rows[23],
+            "Type to search · ↑/↓ result · Enter open · Tab view · Esc back · Control-Q quit"
+        );
+        for character in "fatigue".chars() {
+            press(&mut app, &[KeyCode::Char(character)], &fixture);
+        }
+        let drawn = render(&app, COLOR, 80, 24);
+        assert_eq!(drawn.rows[3], "  Search journal: fatigue");
+        assert_eq!(drawn.rows[4], "  Opening saved entries…");
+        assert_eq!(drawn.cursor, Some(Position::new(25, 3)));
+        app.tick(now() + SEARCH_DELAY, &Preferences::default(), &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[4], "");
+        assert_eq!(rows[5], "  ▸ Thursday 3 December 2026 · Morning · Draft");
+        assert_eq!(rows[6], "      Coffee on the balcony. call Léa");
+        assert!(!shows(&rows, "Fatigue"));
+        assert_eq!(rows[22], "1 saved entry matches");
+        for character in " tea".chars() {
+            press(&mut app, &[KeyCode::Char(character)], &fixture);
+        }
+        app.tick(now() + SEARCH_DELAY, &Preferences::default(), &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[4], "  No entries match these words.");
+        assert_eq!(rows[22], "");
+    }
+
+    /// terminal-journal — Reading in the terminal / Weekly notes and Days without entries: the
+    /// week's counts, its days with nothing counted against the empty ones, and its notes.
+    #[test]
+    fn the_week_lists_its_days_neutrally_with_its_counts_and_notes() {
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::BackTab], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Monday 30 November 2026 to Sunday 6 December 2026");
+        assert!(shows(
+            &rows,
+            "1 recorded day of 7; 1 saved entry. Saved drafts are included."
+        ));
+        assert!(shows(
+            &rows,
+            "Mood                Mean 6/10, n=1 · 1 recorded day of 7"
+        ));
+        assert!(shows(&rows, "Pride               No observations"));
+        assert!(shows(
+            &rows,
+            "0 approved small wins and 0 reported actions."
+        ));
+        assert!(shows(&rows, "› Mon 30 Nov No entry"));
+        assert!(shows(
+            &rows,
+            "  Thu 3 Dec  Morning Mood 6/10 · Energy 4/10 · Pride — · Progress —"
+        ));
+        assert!(!shows(&rows, "streak") && !shows(&rows, "missed"));
+        assert_eq!(rows[22], "Notes");
+        assert_eq!(
+            rows[23],
+            "←/→ week · t this week · ↑/↓ row · Enter open or edit · Tab view · Esc back"
+        );
+        // The notes row, then the editor with the cursor in it.
+        press(&mut app, &[KeyCode::End], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "› Your notes  Enter edits the notes."));
+        assert!(shows(
+            &rows,
+            "What would you like to remember about this week?"
+        ));
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        for character in "Quiet".chars() {
+            press(&mut app, &[KeyCode::Char(character)], &fixture);
+        }
+        let drawn = render(&app, COLOR, 80, 24);
+        assert!(shows(
+            &drawn.rows,
+            "Your notes  Esc keeps them and stops editing."
+        ));
+        let (row, _) = position(&drawn.rows, "Quiet");
+        assert_eq!(drawn.cursor, Some(Position::new(6 + 5, row)));
+        assert_eq!(drawn.rows[22], "Notes  ·  Saving…");
+        assert!(drawn.rows[23].starts_with("Esc done · Control-S save"));
+        press(&mut app, &[KeyCode::Esc], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "      Quiet"));
+        assert_eq!(rows[22], "Notes  ·  Saved");
+        // An empty week says so, neutrally.
+        press(&mut app, &[KeyCode::Left], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(
+            rows[0],
+            "Monday 23 November 2026 to Sunday 29 November 2026"
+        );
+        assert!(shows(&rows, "0 recorded days of 7; 0 saved entries."));
+        // The sentence under the days comes into view with the notes.
+        press(&mut app, &[KeyCode::End], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(
+            &rows,
+            "No recorded entries in this week. Your notes are still yours to write."
+        ));
+        assert!(shows(&rows, "› Your notes"));
+    }
+
+    /// terminal-journal — Complete check-in in the terminal / Gentle view, in the week:
+    /// recorded days stay visible while measures and counts go.
+    #[test]
+    fn gentle_view_keeps_the_weeks_recorded_days_without_counts() {
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
+        let gentle = Preferences {
+            gentle: true,
+            ..Preferences::default()
+        };
+        let mut app = app_with(&fixture, &gentle);
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::BackTab], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(
+            &rows,
+            "Gentle view keeps recorded dates visible and hides optional measures and"
+        ));
+        assert!(!shows(&rows, "Mean") && !shows(&rows, "recorded day of"));
+        assert!(shows(&rows, "  Thu 3 Dec  Morning Recorded"));
+        let hidden = Preferences {
+            show_scores: false,
+            ..Preferences::default()
+        };
+        let mut app = app_with(&fixture, &hidden);
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::BackTab], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(
+            &rows,
+            "Scores are hidden at the moment; you can show them in Through the"
+        ));
+        assert!(shows(&rows, "  Thu 3 Dec  Morning Recorded"));
+    }
+
+    /// The reading views' keys list fits the smallest window, and no colour is used without
+    /// NO_COLOR's permission in any of them.
+    #[test]
+    fn the_reading_views_keys_list_fits_and_they_draw_without_colour() {
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(
+            &mut app,
+            &[KeyCode::Char('r'), KeyCode::Char('?')],
+            &fixture,
+        );
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "Tab, Shift-Tab    next or previous view"));
+        assert!(shows(
+            &rows,
+            "diary uses the journal while Through the Days is closed."
+        ));
+        press(&mut app, &[KeyCode::Esc], &fixture);
+        let plain = Theme { color: false };
+        for _ in 0..4 {
+            let buffer = render(&app, plain, 80, 24).buffer;
+            for y in 0..24 {
+                for x in 0..80 {
+                    let cell = &buffer[(x, y)];
+                    assert_eq!(
+                        (cell.fg, cell.bg),
+                        (Color::Reset, Color::Reset),
+                        "cell {x},{y}"
+                    );
+                }
+            }
+            press(&mut app, &[KeyCode::Tab], &fixture);
+        }
     }
 }
