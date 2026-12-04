@@ -14,6 +14,37 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Terminal check-in on December 4, 2026
+
+Task 5.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is delivered. In `diary`, `i` opens the slot's check-in:
+- **Stages.** The desktop's stages and order for the slot: Morning looks ahead with today's intention, a small step and activities already done; Evening looks back with what was done and the next step. An Evening entry with an intention keeps that stage. Quick Check-in asks for mood and energy only; with scores hidden it has no questions, and `i` says so. While scores are hidden (Gentle view or the scores preference), no score is asked and the progress stage goes, as on the desktop.
+- **Answers.**
+  - Mood and energy from 0 to 10, pride and progress from 1 to 10, by digit, arrow, Home or End; Delete clears a score, which is saved as no answer, never as 0.
+  - The emotion search lists matching words of the shared catalogue with their family and saves nothing; Enter chooses a word, its Clear keeps the scores and the person's own word, and "Another emotion" takes any language.
+  - Written answers, activities (preset or in the person's own words), small wins (added, edited, kept out of insights, removed, or "Nothing to add today"), and the pride answer added once as a small win.
+  - An answer holding a control character can only change in Through the Days.
+- **Saving.** The first change creates the draft in the preference time zone and depth. Answers are saved after the writing's quiet moment, on Escape, Control-S and quit, with the same save state, failure notices and Control-R reload after a conflict. A check-in save carries the stored document, so writing that is read-only in the terminal stays byte-identical. After the last stage, Enter saves and starts writing.
+- **Reading.** Below the writing, every answer is shown under its question, in the order of the stages, with scores hidden as the preferences say.
+- **Keys.** Tab and Shift-Tab move through questions and stages; Page Down and Page Up, or Control-N and Control-P, move a stage. The focused question is marked with › and an underline, and its keys are explained under it. The reading footer now lists `i check-in` instead of `d depth`, which the keys list still gives.
+
+The writing editor's text field moved to `editor.rs` and its save state to `autosave.rs`, unchanged, so the check-in's text answers use the same keys, drawing and caret. `rules.rs` ports the desktop's stages, score wording, activity categories and feeling areas, and `tests/fixtures/rules.json` now also holds their results.
+
+Verification:
+- **Unit tests** of the check-in's state and keys: a cleared score saved as no answer; digits, arrows, 1 then 0, and pride's 1–10 range; searching that saves nothing, then Clear keeping the scores and the person's own word; the search's matching and order; Morning and Evening stages and fields; Gentle view and Quick Check-in; moving through every stage without a change; small wins typed, kept, edited, emptied, kept out of insights and removed; pride added once; activities by category and in the person's own words; line breaks and pastes in answers; an answer with a control character.
+- **App tests:** the first answer creating the draft in Pacific/Auckland, saves after the pause and on Escape, and nothing saved by opening and closing again; a check-in save on read-only writing; a conflict keeping the answers until Control-R; Quick Check-in with hidden scores; Enter at the end starting writing; quitting with a failed save; an empty check-in at midnight.
+- **View tests** at 80×24 and 120×40: the steps, the focused question, its hint and the footer; a score in words and, under `NO_COLOR`, in reverse video; the emotion results with their families and the cursor in the search; a tall stage scrolled to the focused question; Gentle view; every answer in the reading view, with and without scores.
+- **Integration tests** (`tests/checkin.rs`) on temporary synthetic journals, reopened through journal-core's public API in the desktop's JSON format:
+  - every Morning answer saved as its own value: scores, emotion and own word, the reflection answers with a line break, a preset and an own activity, a manual win and the pride win;
+  - nothing saved by searching;
+  - a cleared mood and an untouched energy saved as null;
+  - read-only writing byte-identical after a check-in save.
+- **Rules fixture.** `rules.json` adds the 8 stage orders (slot, scores shown, intention), the four score scales with every value's words, the 9 activity categories and 36 feeling-area cases; Cargo and Vitest check them.
+- **Pseudo-terminal run.** A development `diary` at 80×24 answered an Evening check-in on a synthetic journal in a temporary `TTD_DATA_DIR`, with an emoji in an own word and an activity and a two-line answer. The status read "Saved" after a quiet moment, and Escape showed every answer in reading. Control-Q exited with status 0, and journal-core reopened each answer as its own value.
+- **Totals:**
+  - the terminal crate passes 130 tests, and `cargo test --workspace` passes 486 tests with 4 ignored;
+  - Vitest passes 725 tests in 64 files, and `tsc` is clean;
+  - strict Clippy and `cargo fmt` are clean.
+
 ## Terminal writing on December 4, 2026
 
 Tasks 4.1–4.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. In `diary`:

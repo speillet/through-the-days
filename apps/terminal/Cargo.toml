@@ -24,6 +24,8 @@ unicode-segmentation = "1.13"
 unicode-width = "0.2"
 # Ends the session cleanly when the terminal or another process asks it to stop.
 signal-hook = "0.4"
+# Identifiers of the small wins and activities added in the check-in, as journal-core's own.
+uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 # A pseudo-terminal for the tests that close diary's terminal while it runs.

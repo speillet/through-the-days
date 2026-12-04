@@ -1,6 +1,6 @@
 # Tasks for the terminal journal
 
-Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture) and 4.1–4.3 (writing, depths, Gentle view and completion) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture), 4.1–4.3 (writing, depths, Gentle view and completion) and 5.1 (the complete check-in) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
@@ -56,7 +56,7 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
 
 ## 5. Complete check-in
 
-- [ ] 5.1 Deliver mood and energy as 0–10 or unanswered, emotion search over the shared catalogue with Clear and the person's own word, the stage order by slot, actions, small wins, pride, progress and reflection answers, also on entries whose writing is read-only in the terminal.
+- [x] 5.1 Deliver mood and energy as 0–10 or unanswered, emotion search over the shared catalogue with Clear and the person's own word, the stage order by slot, actions, small wins, pride, progress and reflection answers, also on entries whose writing is read-only in the terminal.
   - Verify with unit and view tests:
     - unanswered is never saved as 0;
     - searching saves nothing;

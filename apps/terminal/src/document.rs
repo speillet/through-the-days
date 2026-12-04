@@ -25,6 +25,27 @@ pub fn lines(document: &Value, width: u16, theme: &Theme) -> Vec<Line<'static>> 
     wrap(logical, usize::from(width), theme)
 }
 
+/// Plain text, such as a check-in answer, as lines no wider than `width` columns. Each of its
+/// lines, and every row it wraps onto, starts with `indent`; every character passes through
+/// [`inert`].
+pub fn text_lines(
+    text: &str,
+    indent: &str,
+    style: Style,
+    width: u16,
+    theme: &Theme,
+) -> Vec<Line<'static>> {
+    let logical = text
+        .split('\n')
+        .map(|line| Logical {
+            first: indent.to_owned(),
+            rest: indent.to_owned(),
+            pieces: vec![(inert(line).into_owned(), style)],
+        })
+        .collect();
+    wrap(logical, usize::from(width), theme)
+}
+
 /// One line of the document before wrapping: the prefix on its first row, the prefix of the
 /// rows it wraps onto, and its styled text.
 struct Logical {

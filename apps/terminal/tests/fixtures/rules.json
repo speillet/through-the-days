@@ -1,4 +1,572 @@
 {
+  "checkIn": {
+    "actions": [
+      {
+        "id": "work",
+        "label": "Work"
+      },
+      {
+        "id": "walking",
+        "label": "Walking"
+      },
+      {
+        "id": "exercise",
+        "label": "Exercise"
+      },
+      {
+        "id": "reading",
+        "label": "Reading"
+      },
+      {
+        "id": "social",
+        "label": "Social"
+      },
+      {
+        "id": "rest",
+        "label": "Rest"
+      },
+      {
+        "id": "creative",
+        "label": "Creative"
+      },
+      {
+        "id": "self-care",
+        "label": "Self-care"
+      },
+      {
+        "id": "other",
+        "label": "Other"
+      }
+    ],
+    "quadrants": [
+      {
+        "energy": null,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": 0,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": 4,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": 6,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": 10,
+        "family": null,
+        "mood": null
+      },
+      {
+        "energy": null,
+        "family": null,
+        "mood": 0
+      },
+      {
+        "energy": 0,
+        "family": "unpleasant-low",
+        "mood": 0
+      },
+      {
+        "energy": 4,
+        "family": "unpleasant-low",
+        "mood": 0
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": 0
+      },
+      {
+        "energy": 6,
+        "family": "unpleasant-high",
+        "mood": 0
+      },
+      {
+        "energy": 10,
+        "family": "unpleasant-high",
+        "mood": 0
+      },
+      {
+        "energy": null,
+        "family": null,
+        "mood": 4
+      },
+      {
+        "energy": 0,
+        "family": "unpleasant-low",
+        "mood": 4
+      },
+      {
+        "energy": 4,
+        "family": "unpleasant-low",
+        "mood": 4
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": 4
+      },
+      {
+        "energy": 6,
+        "family": "unpleasant-high",
+        "mood": 4
+      },
+      {
+        "energy": 10,
+        "family": "unpleasant-high",
+        "mood": 4
+      },
+      {
+        "energy": null,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": 0,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": 4,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": 6,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": 10,
+        "family": null,
+        "mood": 5
+      },
+      {
+        "energy": null,
+        "family": null,
+        "mood": 6
+      },
+      {
+        "energy": 0,
+        "family": "pleasant-low",
+        "mood": 6
+      },
+      {
+        "energy": 4,
+        "family": "pleasant-low",
+        "mood": 6
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": 6
+      },
+      {
+        "energy": 6,
+        "family": "pleasant-high",
+        "mood": 6
+      },
+      {
+        "energy": 10,
+        "family": "pleasant-high",
+        "mood": 6
+      },
+      {
+        "energy": null,
+        "family": null,
+        "mood": 10
+      },
+      {
+        "energy": 0,
+        "family": "pleasant-low",
+        "mood": 10
+      },
+      {
+        "energy": 4,
+        "family": "pleasant-low",
+        "mood": 10
+      },
+      {
+        "energy": 5,
+        "family": null,
+        "mood": 10
+      },
+      {
+        "energy": 6,
+        "family": "pleasant-high",
+        "mood": 10
+      },
+      {
+        "energy": 10,
+        "family": "pleasant-high",
+        "mood": 10
+      }
+    ],
+    "scales": [
+      {
+        "captions": {
+          "end": "Very pleasant",
+          "middle": "Neutral",
+          "start": "Very unpleasant"
+        },
+        "clearLabel": "Clear mood",
+        "describe": [
+          "very unpleasant",
+          "unpleasant",
+          "unpleasant",
+          "unpleasant",
+          "unpleasant",
+          "neutral",
+          "pleasant",
+          "pleasant",
+          "pleasant",
+          "pleasant",
+          "very pleasant"
+        ],
+        "hint": "0 is very unpleasant, 5 is neutral and 10 is very pleasant.",
+        "legend": "Mood",
+        "max": 10,
+        "min": 0,
+        "name": "mood"
+      },
+      {
+        "captions": {
+          "end": "Very high",
+          "middle": "Neutral",
+          "start": "Very low"
+        },
+        "clearLabel": "Clear energy",
+        "describe": [
+          "very low",
+          "low",
+          "low",
+          "low",
+          "low",
+          "neutral",
+          "high",
+          "high",
+          "high",
+          "high",
+          "very high"
+        ],
+        "hint": "0 is very low, 5 is neutral and 10 is very high.",
+        "legend": "How is my energy?",
+        "max": 10,
+        "min": 0,
+        "name": "energy"
+      },
+      {
+        "captions": {
+          "end": "A lot",
+          "middle": null,
+          "start": "A little"
+        },
+        "clearLabel": "Clear pride",
+        "describe": [
+          "a little",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "a lot"
+        ],
+        "hint": "Optional. 1 is a little and 10 is a lot.",
+        "legend": "How proud do I feel?",
+        "max": 10,
+        "min": 1,
+        "name": "pride"
+      },
+      {
+        "captions": {
+          "end": "A lot",
+          "middle": null,
+          "start": "A little"
+        },
+        "clearLabel": "Clear progress",
+        "describe": [
+          "a little",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          "a lot"
+        ],
+        "hint": "Optional. 1 is a little and 10 is a lot. It is separate from mood, energy and pride.",
+        "legend": "How much do I feel I moved forward?",
+        "max": 10,
+        "min": 1,
+        "name": "progress"
+      }
+    ],
+    "stages": [
+      {
+        "intention": false,
+        "showScores": true,
+        "slot": "morning",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "progress",
+            "title": "Moving forward"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties"
+          }
+        ]
+      },
+      {
+        "intention": true,
+        "showScores": true,
+        "slot": "morning",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "progress",
+            "title": "Moving forward"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties"
+          }
+        ]
+      },
+      {
+        "intention": false,
+        "showScores": false,
+        "slot": "morning",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties"
+          }
+        ]
+      },
+      {
+        "intention": true,
+        "showScores": false,
+        "slot": "morning",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties"
+          }
+        ]
+      },
+      {
+        "intention": false,
+        "showScores": true,
+        "slot": "evening",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "actions",
+            "title": "What I did"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "progress",
+            "title": "Moving forward"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties and next step"
+          }
+        ]
+      },
+      {
+        "intention": true,
+        "showScores": true,
+        "slot": "evening",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "actions",
+            "title": "What I did"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "progress",
+            "title": "Moving forward"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties and next step"
+          }
+        ]
+      },
+      {
+        "intention": false,
+        "showScores": false,
+        "slot": "evening",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "actions",
+            "title": "What I did"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties and next step"
+          }
+        ]
+      },
+      {
+        "intention": true,
+        "showScores": false,
+        "slot": "evening",
+        "stages": [
+          {
+            "id": "feeling",
+            "title": "How am I feeling?"
+          },
+          {
+            "id": "intention",
+            "title": "Today's intention"
+          },
+          {
+            "id": "actions",
+            "title": "What I did"
+          },
+          {
+            "id": "wins",
+            "title": "Small wins and pride"
+          },
+          {
+            "id": "reflect",
+            "title": "What helped"
+          },
+          {
+            "id": "difficult",
+            "title": "Difficulties and next step"
+          }
+        ]
+      }
+    ]
+  },
   "completion": [
     {
       "entry": null,

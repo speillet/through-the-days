@@ -3,16 +3,20 @@
 //!
 //! It opens the same journal as the desktop app, one program at a time: `launch` claims the
 //! data folder's ownership and refuses, rather than repairs, any journal it cannot read. It shows
-//! a date's Morning and Evening entries, navigates dates, and edits an entry's writing as light
-//! Markdown (`markdown`, `writing`) with the desktop's depth, Gentle view and completion rules
-//! (`rules`).
+//! a date's Morning and Evening entries, navigates dates, edits an entry's writing as light
+//! Markdown (`markdown`, `writing`) and its check-in (`checkin`), with the desktop's depth,
+//! Gentle view, completion and check-in rules (`rules`).
 //! Journal text appears only on the terminal's alternate screen; nothing else in the crate
 //! prints, apart from `report`, which never prints journal content.
 
 #![deny(clippy::print_stdout, clippy::print_stderr, clippy::dbg_macro)]
 
 pub mod app;
+pub mod autosave;
+pub mod checkin;
+pub mod checkin_view;
 pub mod document;
+pub mod editor;
 pub mod launch;
 pub mod markdown;
 pub mod report;
