@@ -638,6 +638,7 @@ impl Ai {
         id: &str,
         now: DateTime<Utc>,
     ) -> Result<AnalysisResult, CommandError> {
+        let records_epoch = self.session().records_epoch;
         let token = self.requests.token();
         let operation = self.operation(id)?;
         if operation.output.is_some()
@@ -714,23 +715,26 @@ impl Ai {
                 _ => super::records::Outcome::Unreachable,
             },
         };
-        self.record(Record {
-            id: None,
-            surface: if operation.preview.approach == CbtApproach::Cbt {
-                Surface::CbtJournalAnalysis
-            } else {
-                Surface::ActJournalAnalysis
+        self.record(
+            records_epoch,
+            Record {
+                id: None,
+                surface: if operation.preview.approach == CbtApproach::Cbt {
+                    Surface::CbtJournalAnalysis
+                } else {
+                    Surface::ActJournalAnalysis
+                },
+                provider: self.provider.into(),
+                model: Some(operation.preview.model.clone()),
+                prompt_version: Some(configuration(operation.preview.approach).0.into()),
+                schema_version: Some(configuration(operation.preview.approach).1.into()),
+                started_at: now.timestamp(),
+                ended_at: Utc::now().timestamp().max(now.timestamp()),
+                outcome,
+                corrections_offered: None,
+                corrections_accepted: None,
             },
-            provider: self.provider.into(),
-            model: Some(operation.preview.model.clone()),
-            prompt_version: Some(configuration(operation.preview.approach).0.into()),
-            schema_version: Some(configuration(operation.preview.approach).1.into()),
-            started_at: now.timestamp(),
-            ended_at: Utc::now().timestamp().max(now.timestamp()),
-            outcome,
-            corrections_offered: None,
-            corrections_accepted: None,
-        });
+        );
         if outcome == super::records::Outcome::KeyRejected {
             let mut session = self.session();
             if session.generation == generation {

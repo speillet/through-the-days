@@ -1032,3 +1032,118 @@ fn cancelling_while_keychain_is_waiting_stops_the_first_correction_before_any_ne
     assert_eq!(fixture.transport.sent().len(), checks);
     assert!(posts(&fixture).is_empty());
 }
+
+/// A completed provider stage can be descheduled just before publishing its metadata. Erasure
+/// must remain final when that old operation resumes, for both providers and initial checks.
+fn pending_metadata_stays_erased(surface: &str) {
+    let fixture = Fixture::new();
+    let openai = matches!(surface, "cbt" | "openai-check");
+    let model = if openai { super::cbt::MODEL } else { OPUS };
+    let listing = if openai {
+        json!({"data":[{"id":model}]}).to_string()
+    } else {
+        page(&[model], None)
+    };
+    fixture.transport.answer(200, &listing);
+    let ai = Arc::new(Ai::with_provider(
+        fixture.data.path(),
+        Box::new(fixture.keychain.clone()),
+        Arc::new(fixture.transport.clone()),
+        vec![model.into()],
+        if openai { "openai" } else { "claude" },
+    ));
+    ai.save_key(key(KEY), now()).unwrap();
+    match surface {
+        "check" | "openai-check" => {
+            fixture.transport.answer(200, &listing);
+        }
+        "cbt" => {
+            fixture.transport.answer(200, &json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"{\"support\":false,\"suggestions\":[]}"}]}]}).to_string());
+        }
+        _ => {
+            fixture
+                .transport
+                .answer(200, &answer("end_turn", "{\"corrections\":[]}"));
+        }
+    }
+    let surface = surface.to_owned();
+    let (arrived, awaiting_record) = std::sync::mpsc::channel();
+    let (resume, interrupted) = std::sync::mpsc::channel();
+    let worker = thread::spawn({
+        let ai = Arc::clone(&ai);
+        move || {
+            crate::paths::interruption::observe(
+                move || {
+                    arrived.send(()).unwrap();
+                    interrupted.recv().unwrap();
+                },
+                || match surface.as_str() {
+                    "check" | "openai-check" => ai.check_key(now()).map(|_| ()),
+                    "cbt" => ai
+                        .request_cbt(
+                            super::CbtRequest {
+                                reflection_id: None,
+                                model: super::cbt::MODEL.into(),
+                                step: 2,
+                                text: "Synthetic thought for a removed request record.".into(),
+                            },
+                            now(),
+                        )
+                        .map(|_| ()),
+                    _ => ai
+                        .request_corrections(correction_request(OPUS), now())
+                        .map(|_| ()),
+                },
+            )
+        }
+    });
+    awaiting_record
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    ai.erase().unwrap();
+    resume.send(()).unwrap();
+    assert_eq!(worker.join().unwrap().unwrap_err().code, "aiCancelled");
+    assert!(
+        !fixture
+            .data
+            .path()
+            .join(if openai {
+                "ai-openai-requests.jsonl"
+            } else {
+                "ai-requests.jsonl"
+            })
+            .exists()
+    );
+    assert!(
+        !fixture
+            .data
+            .path()
+            .join(if openai {
+                "ai-openai-settings.json"
+            } else {
+                "ai-settings.json"
+            })
+            .exists()
+    );
+    assert_eq!(fixture.keychain_item(), None);
+}
+
+#[test]
+fn correction_metadata_cannot_be_recreated_after_erasure() {
+    pending_metadata_stays_erased("correction");
+}
+
+#[test]
+fn openai_cbt_metadata_cannot_be_recreated_after_erasure() {
+    pending_metadata_stays_erased("cbt");
+}
+
+#[test]
+fn key_check_metadata_cannot_be_recreated_after_erasure() {
+    pending_metadata_stays_erased("check");
+}
+
+#[test]
+fn openai_key_check_metadata_cannot_be_recreated_after_erasure() {
+    pending_metadata_stays_erased("openai-check");
+}
