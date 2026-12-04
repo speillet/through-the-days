@@ -86,6 +86,61 @@ fn newer_or_foreign_databases_are_unsupported_and_left_unchanged() {
     );
 }
 
+/// local-persistence — Complete version-specific journal structure.
+#[test]
+fn missing_practice_or_guided_tables_are_refused_before_writes_or_backup() {
+    let directory = tempfile::tempdir().unwrap();
+    let folder = directory.path().join("backups");
+    fs::create_dir(&folder).unwrap();
+    let practice = [
+        "cbt_practice_paths",
+        "cbt_practice_history",
+        "cbt_practice_operations",
+        "cbt_practice_links",
+    ];
+    let guided = [
+        "cbt_practice_creation_ids",
+        "guided_exercise_ids",
+        "guided_exercises",
+        "guided_exercise_history",
+        "guided_plan_operations",
+    ];
+    let mut failures = Vec::new();
+    for version in [5, 6, 7] {
+        let tables = practice
+            .iter()
+            .chain(guided.iter().filter(|_| version == 7));
+        for table in tables {
+            let path = directory.path().join(format!("v{version}-{table}.sqlite"));
+            match version {
+                5 => execute(&path, include_str!("common/schema-v5.sql")),
+                6 => execute(&path, include_str!("common/schema-v6.sql")),
+                _ => drop(Journal::open(&path).unwrap()),
+            }
+            execute(
+                &path,
+                &format!("DROP TABLE {table}; PRAGMA journal_mode=DELETE;"),
+            );
+            let before = fs::read(&path).unwrap();
+            let opening = Journal::open(&path).err();
+            let open_unchanged = fs::read(&path).unwrap() == before;
+            let migration = Journal::migrate_with_backup(&path, &folder, PASSPHRASE, NOW).err();
+            let unchanged = fs::read(&path).unwrap() == before;
+            if opening != Some(Error::Unsupported)
+                || migration != Some(Error::Unsupported)
+                || !open_unchanged
+                || !unchanged
+            {
+                failures.push(format!(
+                    "schema {version}, missing {table}: open={opening:?}, migrate={migration:?}, open unchanged={open_unchanged}, migrate unchanged={unchanged}"
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(fs::read_dir(&folder).unwrap().next().is_none());
+}
+
 /// local-data-protection — Recoverable pre-migration backup (a fresh database needs no snapshot).
 #[test]
 fn missing_or_empty_files_open_as_a_fresh_current_journal() {
