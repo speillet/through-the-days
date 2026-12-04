@@ -82,6 +82,8 @@ it('runs the consent-to-practice journey without React, a browser or transport-s
     expect(await api.cbtPractices()).toHaveLength(1);
     expect(session.current().targetEdited).toBe(false);
     session.discard();
+    expect(await session.save()).toBeNull();
+    expect(await api.cbtPractices()).toHaveLength(1);
     await session.prepare();
     expect(session.current().same).toBe(true);
     expect(session.current().preview).toBeNull();
@@ -155,4 +157,39 @@ it('returns no navigation result when a committed save is acknowledged after dis
   reply.resolve();
   expect(await saving).toBeNull();
   expect(await api.cbtPractices()).toHaveLength(1);
+});
+
+it('does not preselect a removed entry context after the initial source read failed', async () => {
+  const { api, entry, session: initial } = await setup();
+  initial.dispose();
+  vi.spyOn(api, 'cbtJournalSources').mockRejectedValueOnce({
+    code: 'storage',
+    message: 'Synthetic source read failure.',
+  });
+  const session = new JournalAnalysisSession(api, DATE, entry.id);
+  try {
+    await session.start();
+    expect(session.current().error).toBe('Synthetic source read failure.');
+    await session.start({});
+    expect(session.current().sources).toHaveLength(1);
+    expect(session.current().selected).toEqual([]);
+    expect(session.current().error).toBeNull();
+  } finally {
+    session.dispose();
+  }
+});
+
+it('cannot create a practice from choices that were explicitly discarded', async () => {
+  const { session, api } = await setup();
+  try {
+    await session.prepare();
+    await session.send();
+    session.choose(0);
+    session.editChoice({ target: TARGET });
+    session.discard();
+    expect(await session.save()).toBeNull();
+    expect(await api.cbtPractices()).toEqual([]);
+  } finally {
+    session.dispose();
+  }
 });

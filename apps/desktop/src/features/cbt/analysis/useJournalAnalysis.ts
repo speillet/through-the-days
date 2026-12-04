@@ -1,5 +1,5 @@
 // React/browser adapter: session logic knows neither browser events nor navigation guards.
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CbtPracticeCreated } from '../../../api/practice-types';
 import { useCreationGuard } from '../creationGuard';
 import { JournalAnalysisSession, type JournalAnalysisApi } from './session';
@@ -10,7 +10,9 @@ export function useJournalAnalysis(
   entryId: string | undefined,
   onCreated: (created: CbtPracticeCreated) => void,
 ) {
-  const session = useMemo(() => new JournalAnalysisSession(api, date, entryId), [api, date, entryId]);
+  // Today keeps advancing; an open analysis keeps the date and authored choices it started with.
+  const [initialDate] = useState(date);
+  const session = useMemo(() => new JournalAnalysisSession(api, initialDate), [api, initialDate]);
   const state = useSyncExternalStore(session.subscribe, session.current, session.current);
   const creation = useCreationGuard(state.targetEdited, session.explainLeaving);
 
@@ -23,13 +25,13 @@ export function useJournalAnalysis(
     };
     window.addEventListener('journal-changed', changed);
     window.addEventListener('focus', focused);
-    void session.start();
+    void session.start({ entryId });
     return () => {
       window.removeEventListener('journal-changed', changed);
       window.removeEventListener('focus', focused);
       session.dispose();
     };
-  }, [session]);
+  }, [session, entryId]);
 
   async function save() {
     const created = await session.save();

@@ -71,7 +71,7 @@ export class JournalAnalysisSession {
   constructor(
     private readonly api: JournalAnalysisApi,
     date: string,
-    private readonly entryId?: string,
+    private entryId?: string,
   ) {
     this.state = {
       approach: 'cbt',
@@ -106,7 +106,8 @@ export class JournalAnalysisSession {
     };
   };
 
-  async start(): Promise<void> {
+  async start(context?: { entryId?: string }): Promise<void> {
+    if (context) this.entryId = context.entryId;
     this.active = true;
     await this.load();
   }
@@ -315,7 +316,16 @@ export class JournalAnalysisSession {
 
   async prepare(): Promise<void> {
     const { status, approach, selected, busy, loading } = this.state;
-    if (!status?.ready || !status.model || busy || loading || !selected.length || this.snapshot.same) return;
+    if (
+      !this.active ||
+      !status?.ready ||
+      !status.model ||
+      busy ||
+      loading ||
+      !selected.length ||
+      this.snapshot.same
+    )
+      return;
     const token = ++this.serial,
       selectedKey = this.selectionKey();
     this.publish({ busy: true, error: null });
@@ -344,7 +354,7 @@ export class JournalAnalysisSession {
 
   async send(): Promise<void> {
     const { preview, approach, busy, checking } = this.state;
-    if (!preview || busy || checking) return;
+    if (!this.active || !preview || busy || checking) return;
     const token = ++this.serial,
       selectedKey = this.selectionKey();
     this.publish({ busy: true, error: null });
@@ -406,7 +416,14 @@ export class JournalAnalysisSession {
 
   async save(): Promise<CbtPracticeCreated | null> {
     const { busy, checking, target, result, chosen, attemptDate, exercise } = this.state;
-    if (busy || checking || !target.trim() || (result && chosen === null)) return null;
+    if (
+      !this.active ||
+      busy ||
+      checking ||
+      !target.trim() ||
+      (result ? chosen === null : !this.state.targetEdited)
+    )
+      return null;
     const token = this.serial;
     this.accepting = result !== null;
     this.publish({ busy: true, error: null });

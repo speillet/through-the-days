@@ -17,3 +17,5 @@
 
 - Archive this completed internal change without spec synchronization and validate strict/archived specifications.
 - Commit coherent refactor slices, open a PR, verify its exact head checks, merge when possible and delete its merged branch.
+
+Final review evidence: two added UI lifetime cases pass against the pre-refactor screen, fail against the initial extraction, then pass after anchoring session lifetime to its initial date and reloading entry context in place. Six Node cases include discarded-choice protection and source-context removal after an initial read failure. All original behavioral assertions remain intact.
