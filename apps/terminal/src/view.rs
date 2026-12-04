@@ -27,6 +27,12 @@ const WRITING_KEYS: &str =
 /// Shown under writing that the terminal cannot reproduce exactly.
 pub const READ_ONLY_NOTE: &str = "This writing has formatting diary cannot reproduce exactly, so it is read-only here. Edit it in Through the Days.";
 
+/// Shown while the stored display preferences cannot be read (D-016).
+pub const PREFERENCES_NOTE: &str = "Display preferences could not be read; the defaults are shown.";
+
+/// Shown under the request for a larger window when nothing needs saying.
+pub const SMALL_WINDOW_NOTE: &str = "Your writing is kept. Control-Q quits.";
+
 /// Rows a notice may take above the status line.
 const NOTICE_ROWS: usize = 4;
 
@@ -34,7 +40,7 @@ const NOTICE_ROWS: usize = 4;
 pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
     let area = frame.area();
     if area.width < MIN_WIDTH || area.height < MIN_HEIGHT {
-        draw_too_small(frame, area);
+        draw_too_small(frame, area, app);
         return 0;
     }
     let notice = notice_lines(app, area.width.saturating_sub(4), theme);
@@ -89,10 +95,21 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
     max_scroll
 }
 
-fn draw_too_small(frame: &mut Frame, area: Rect) {
+/// The request for a larger window, with the notice or save failure of the moment: a second
+/// Control-Q must never discard writing without its warning on screen.
+fn draw_too_small(frame: &mut Frame, area: Rect, app: &App) {
+    let note = app
+        .notice()
+        .map(|notice| notice.message())
+        .or_else(|| {
+            app.writing()
+                .and_then(Writing::failure)
+                .map(|failure| failure.message())
+        })
+        .unwrap_or(SMALL_WINDOW_NOTE);
     let message = Paragraph::new(vec![
         Line::from("Enlarge this window to at least 80 × 24 to read your journal."),
-        Line::from("Your writing is kept. Control-Q quits."),
+        Line::from(note.to_owned()),
     ])
     .alignment(Alignment::Center)
     .wrap(Wrap { trim: true });
@@ -117,14 +134,19 @@ fn draw_writing(frame: &mut Frame, entry: Option<&Entry>, writing: &Writing, con
         area.y += 2;
         area.height -= 2;
     }
-    frame.render_widget(writing.area(), area);
+    frame.render_widget(writing, area);
     let (row, column) = writing.caret();
-    if let Ok(row) = u16::try_from(row)
-        && row < area.height
-    {
-        let column = u16::try_from(column)
-            .unwrap_or(u16::MAX)
-            .min(area.width.saturating_sub(1));
+    let (Ok(row), Ok(column)) = (u16::try_from(row), u16::try_from(column)) else {
+        return;
+    };
+    // After the last cell of a row, the caret waits at the start of the next one, where the
+    // next character goes, as a terminal waits to wrap.
+    let (row, column) = if column >= area.width && row.saturating_add(1) < area.height {
+        (row + 1, 0)
+    } else {
+        (row, column.min(area.width.saturating_sub(1)))
+    };
+    if row < area.height {
         frame.set_cursor_position((area.x + column, area.y + row));
     }
 }
@@ -247,6 +269,8 @@ fn notice_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
         (failure.message(), theme.error())
     } else if app.writing().is_none() && app.read_only() {
         (READ_ONLY_NOTE, theme.hint())
+    } else if app.preferences_unreadable() {
+        (PREFERENCES_NOTE, theme.error())
     } else {
         return Vec::new();
     };
@@ -258,15 +282,9 @@ fn notice_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
         .collect()
 }
 
-/// The depth, its duration unless hidden, the entry's status outside Gentle view, and the save
-/// state.
+/// The depth, its duration unless hidden, the entry's status and the save state. Gentle view
+/// hides the duration and the completion key, while the status stays, as on the desktop.
 fn status_line(app: &App, theme: &Theme) -> Line<'static> {
-    if app.preferences_unreadable() {
-        return Line::styled(
-            "Display preferences could not be read; the defaults are shown.",
-            theme.error(),
-        );
-    }
     if app.read_failed() {
         return Line::from("");
     }
@@ -278,12 +296,10 @@ fn status_line(app: &App, theme: &Theme) -> Line<'static> {
             theme.hint(),
         ));
     }
-    if !app.gentle() {
-        spans.push(Span::raw(format!(
-            "  ·  {}",
-            rules::status_label(app.entry())
-        )));
-    }
+    spans.push(Span::raw(format!(
+        "  ·  {}",
+        rules::status_label(app.entry())
+    )));
     let save_state = app.save_state();
     if !save_state.is_empty() {
         let failed = app
@@ -314,6 +330,7 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
     }
     lines.extend([
         Line::from("?  or  Esc        close this list"),
+        Line::from("Control-L         draw the screen again"),
         Line::from("q  or  Control-C  quit"),
         Line::from(""),
         Line::styled(
@@ -323,6 +340,7 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
         Line::from("Esc               save and stop writing"),
         Line::from("Control-S         save now"),
         Line::from("Control-Z, Control-Y   undo, redo"),
+        Line::from("Option or Control with ← → or Backspace   by word"),
         Line::from("Control-R         after a conflict, load the saved version"),
         Line::from("Control-Q         save and quit"),
         Line::from(""),
@@ -351,7 +369,7 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 mod tests {
-    use super::{READ_ONLY_NOTE, draw};
+    use super::{PREFERENCES_NOTE, draw};
     use crate::{
         app::{App, Entries, Store},
         theme::Theme,
@@ -367,13 +385,15 @@ mod tests {
         style::Color,
     };
     use serde_json::json;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
+    use unicode_width::UnicodeWidthStr;
 
-    struct Fixture(RefCell<Vec<Entry>>);
+    /// Saved entries, and whether saving fails.
+    struct Fixture(RefCell<Vec<Entry>>, Cell<bool>);
 
     impl Fixture {
         fn new(entries: Vec<Entry>) -> Self {
-            Self(RefCell::new(entries))
+            Self(RefCell::new(entries), Cell::new(false))
         }
     }
 
@@ -391,6 +411,9 @@ mod tests {
 
     impl Store for Fixture {
         fn save(&self, mut entry: Entry) -> Result<Entry, Error> {
+            if self.1.get() {
+                return Err(Error::Storage);
+            }
             entry.revision += 1;
             let mut entries = self.0.borrow_mut();
             entries.retain(|saved| saved.id != entry.id);
@@ -489,7 +512,10 @@ mod tests {
         assert!(writing > 1);
         assert!(rows[writing + 2].contains("• call Léa"));
         assert!(shows(&rows, "Mood 6/10 · Energy 4/10"));
-        assert_eq!(rows[22], "Daily Journal · About 5–10 minutes  ·  Draft");
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Draft  ·  Saved"
+        );
         assert_eq!(
             rows[23],
             "←/→ day · Tab slot · Enter write · d depth · c complete · ? keys · q quit"
@@ -505,7 +531,8 @@ mod tests {
         assert!(rows[39].starts_with("←/→ day"));
     }
 
-    /// terminal-journal — Complete check-in in the terminal / Gentle view.
+    /// terminal-journal — Complete check-in in the terminal / Gentle view. As on the desktop,
+    /// the entry's status stays; the completion key goes.
     #[test]
     fn gentle_view_hides_scores_durations_and_completion_also_while_writing() {
         let gentle = Preferences {
@@ -516,12 +543,13 @@ mod tests {
         let mut app = app_with(&fixture, &gentle);
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "Coffee on the balcony."));
-        assert_eq!(rows[22], "Daily Journal");
-        assert!(!shows(&rows, "Mood") && !shows(&rows, "Draft") && !shows(&rows, "complete"));
+        assert_eq!(rows[22], "Daily Journal  ·  Draft  ·  Saved");
+        assert!(!shows(&rows, "Mood") && !shows(&rows, "About") && !shows(&rows, "complete"));
         press(&mut app, &[KeyCode::Enter], &fixture);
         let rows = render(&app, COLOR, 80, 24).rows;
         assert!(shows(&rows, "Coffee on the balcony."));
-        assert!(!shows(&rows, "About") && !shows(&rows, "Draft") && !shows(&rows, "complete"));
+        assert!(!shows(&rows, "About") && !shows(&rows, "complete"));
+        assert_eq!(rows[22], "Daily Journal  ·  Draft  ·  Saved");
     }
 
     #[test]
@@ -591,6 +619,59 @@ mod tests {
         assert_eq!(drawn.cursor, Some(Position::new(2 + 9, 3)));
     }
 
+    /// terminal-journal — Accents and emoji: rows holding emoji written with a variation
+    /// selector keep every character on screen. The text area counts ❤️ (U+2764 U+FE0F) as one
+    /// cell, while terminals draw it in two.
+    #[test]
+    fn rows_with_variation_selector_emoji_keep_every_character_on_screen() {
+        let fixture = Fixture::new(Vec::new());
+        // The text area fits the first row in the editor's 76 columns; drawn, it needs 79.
+        let sparse = format!("{}{}", "❤️ ".repeat(3), "x".repeat(70));
+        // Sixty hearts fit one row by the text area's measure, and need 120 columns drawn.
+        let dense = "❤️".repeat(60);
+        for text in [sparse.as_str(), dense.as_str()] {
+            let mut app = app_with(&fixture, &Preferences::default());
+            press(&mut app, &[KeyCode::Enter], &fixture);
+            app.paste(text, now());
+            let drawn = render(&app, COLOR, 80, 24);
+            let shown = drawn.rows.concat();
+            for character in ['x', '❤'] {
+                assert_eq!(
+                    shown.matches(character).count(),
+                    text.matches(character).count(),
+                    "{:#?}",
+                    drawn.rows
+                );
+            }
+            // The caret is right after the last character drawn.
+            let cursor = drawn.cursor.unwrap();
+            let last = (0..80)
+                .rev()
+                .find(|x| !drawn.buffer[(*x, cursor.y)].symbol().trim().is_empty())
+                .unwrap();
+            let width = u16::try_from(drawn.buffer[(last, cursor.y)].symbol().width()).unwrap();
+            assert_eq!(cursor.x, last + width, "{:#?}", drawn.rows);
+        }
+    }
+
+    /// After a row that fills the editor, the caret waits at the start of the next row, where
+    /// the next character goes, rather than on the row's last character.
+    #[test]
+    fn the_caret_after_a_full_row_waits_at_the_start_of_the_next() {
+        let fixture = Fixture::new(Vec::new());
+        for text in [
+            "x".repeat(76),
+            format!("{} {}", "a".repeat(37), "b".repeat(38)),
+        ] {
+            let mut app = app_with(&fixture, &Preferences::default());
+            press(&mut app, &[KeyCode::Enter], &fixture);
+            app.paste(&text, now());
+            let drawn = render(&app, COLOR, 80, 24);
+            assert_eq!(drawn.rows[3].trim().chars().count(), 76);
+            assert_eq!(drawn.cursor, Some(Position::new(2, 4)));
+        }
+    }
+
     /// The caret stays right after a joined emoji on a wrapped row, where ratatui draws it.
     #[test]
     fn the_caret_follows_a_joined_emoji_on_a_wrapped_row() {
@@ -622,7 +703,10 @@ mod tests {
             "  To mark this entry complete, add an energy score. It stays a draft until"
         );
         assert_eq!(rows[21], "  then, with everything kept.");
-        assert_eq!(rows[22], "Daily Journal · About 5–10 minutes  ·  Draft");
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Draft  ·  Saved"
+        );
     }
 
     /// terminal-journal — Light Markdown writing / Writing the terminal cannot reproduce.
@@ -640,7 +724,7 @@ mod tests {
         assert!(shows(&rows, "two nodes"));
         let note = rows[20..22].join(" ");
         assert!(note.contains("This writing has formatting diary cannot reproduce exactly"));
-        assert!(READ_ONLY_NOTE.ends_with("Edit it in Through the Days."));
+        assert!(note.contains("Edit it in Through the Days."));
     }
 
     /// terminal-journal — Terminal display and input / Small window.
@@ -661,6 +745,62 @@ mod tests {
         assert_eq!(
             app.writing().unwrap().text(),
             "Coffee on the balcony.\n\n- call Léa!"
+        );
+    }
+
+    /// terminal-journal — Terminal display and input / Small window: a save failure, and the
+    /// request to press Control-Q again, are shown in a small window too, so writing is never
+    /// left behind without the warning on screen.
+    #[test]
+    fn a_small_window_shows_why_writing_is_not_saved() {
+        let fixture = Fixture::new(Vec::new());
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Enter, KeyCode::Char('a')], &fixture);
+        fixture.1.set(true);
+        app.handle(
+            KeyEvent::new(KeyCode::Char('q'), KeyModifiers::CONTROL),
+            now(),
+            &fixture,
+        );
+        let shown = render(&app, COLOR, 79, 24).rows.join(" ");
+        assert!(
+            shown.contains("Press Control-Q again to quit without it"),
+            "{shown}"
+        );
+        assert!(!shown.contains("Your writing is kept."));
+        press(&mut app, &[KeyCode::Char('b')], &fixture);
+        let shown = render(&app, COLOR, 79, 24).rows.join(" ");
+        assert!(
+            shown.contains("Your writing could not be saved."),
+            "{shown}"
+        );
+    }
+
+    /// Unreadable display preferences are reported in the notice area, while the depth, the
+    /// status and the save state stay on the status line.
+    #[test]
+    fn unreadable_preferences_leave_the_status_line_in_place() {
+        let fixture = Fixture::new(Vec::new());
+        let mut app = App::new(&Preferences::default(), true, now());
+        app.load(&fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[21], format!("  {PREFERENCES_NOTE}"));
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Not started"
+        );
+        press(&mut app, &[KeyCode::Enter, KeyCode::Char('a')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(
+            rows[22],
+            "Daily Journal · About 5–10 minutes  ·  Not started  ·  Saving…"
+        );
+        press(&mut app, &[KeyCode::Esc, KeyCode::Char('d')], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[21], format!("  {PREFERENCES_NOTE}"));
+        assert_eq!(
+            rows[22],
+            "Deep Reflection · About 15–20 minutes  ·  Draft  ·  Saved"
         );
     }
 
@@ -704,6 +844,12 @@ mod tests {
         assert!(shows(
             &rows,
             "Control-R         after a conflict, load the saved version"
+        ));
+        assert!(shows(&rows, "Control-L         draw the screen again"));
+        // The whole list fits the smallest window, inside its border.
+        assert!(shows(
+            &rows,
+            "diary uses the journal while Through the Days is closed."
         ));
     }
 }

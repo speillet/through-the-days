@@ -66,8 +66,21 @@ fn is_blank(text: &str) -> bool {
     text.chars().all(char::is_whitespace)
 }
 
-/// What a completion request still needs, as the desktop's `completionExplanation`.
-pub fn completion_explanation(entry: Option<&Entry>, scores_visible: bool) -> String {
+/// The desktop's sentence on where hidden scores can be shown again.
+pub const DESKTOP_HIDDEN_SCORES: &str =
+    "Scores are hidden at the moment; you can show them in Settings, under Writing.";
+
+/// The same sentence from the terminal, which has no settings of its own (D-035).
+pub const TERMINAL_HIDDEN_SCORES: &str = "Scores are hidden at the moment; you can show them in Through the Days, in Settings, under Writing.";
+
+/// What a completion request still needs, as the desktop's `completionExplanation`, with
+/// `hidden_scores` saying where hidden scores can be shown again: `DESKTOP_HIDDEN_SCORES` gives
+/// the desktop's text.
+pub fn completion_explanation(
+    entry: Option<&Entry>,
+    scores_visible: bool,
+    hidden_scores: &str,
+) -> String {
     let mut missing = Vec::new();
     if entry.is_none_or(|entry| is_blank(&document_text(&entry.document))) {
         missing.push("some writing");
@@ -86,14 +99,12 @@ pub fn completion_explanation(entry: Option<&Entry>, scores_visible: bool) -> St
     } else {
         format!("{} and {last}", others.join(", "))
     };
-    let scores_hidden = if !scores_visible
-        && entry.is_none_or(|entry| entry.mood.is_none() || entry.energy.is_none())
-    {
-        " Scores are hidden at the moment; you can show them in Settings, under Writing."
-    } else {
-        ""
-    };
-    format!(
-        "To mark this entry complete, add {list}. It stays a draft until then, with everything kept.{scores_hidden}"
-    )
+    let mut explanation = format!(
+        "To mark this entry complete, add {list}. It stays a draft until then, with everything kept."
+    );
+    if !scores_visible && entry.is_none_or(|entry| entry.mood.is_none() || entry.energy.is_none()) {
+        explanation.push(' ');
+        explanation.push_str(hidden_scores);
+    }
+    explanation
 }

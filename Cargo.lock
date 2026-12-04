@@ -5482,6 +5482,7 @@ dependencies = [
  "chrono",
  "journal-core",
  "journal-host",
+ "libc",
  "proptest",
  "ratatui",
  "ratatui-textarea",

@@ -19,31 +19,61 @@ Verification: all twenty-one isolated Git-hook contracts, 689 interface cases an
 Tasks 4.1–4.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. In `diary`:
 - **Writing.** Enter opens the slot's writing as light Markdown in a `ratatui-textarea` editor.
   - The first input creates the draft in the preference time zone and depth.
-  - Text is saved 700 ms after the last edit, on Escape, on Control-S, and on quit or a termination signal.
-  - The save state reads Saving…, Saved or Couldn't save, as on the desktop.
-  - A failed save keeps the text and the editor open. Control-R loads the saved version after a conflict, and quitting with unsaved text asks twice.
+  - Text is saved 700 ms after the last edit, on Escape, on Control-S and on quit. Text that did not change is never written again.
+  - Closing the terminal window, a termination, hang-up or interrupt signal, a terminal that went away, or a panic also saves pending writing before the journal closes and the data folder is released. Terminal events are read on their own thread, since crossterm can keep rereading a closed terminal without returning.
+  - The save state follows the desktop's saver: Saved for a saved entry, Saving… while typed text waits, and Couldn't save, with its reason, from a failed save until a save succeeds.
+  - A failed save keeps the text and the editor open. Control-R loads the saved version after a conflict. Quitting with unsaved text asks twice, also in a window below 80×24, which then shows the warning.
+  - At midnight, as on the desktop's Today view, an entry open stays on its date and a view with no entry open moves on to the new date.
+- **Keys.** Control-Z undoes and Control-Y redoes; Control-Shift-Z redoes only in terminals that report Shift with Control. Word moves and deletions follow what macOS terminals send, Option letters type their letter, and Control-L draws the screen again. Reading ignores Control and Option combinations.
 - **Read-only writing.** Writing the dialect cannot reproduce exactly, or that holds a control character, stays read-only with a note.
-- **Depth and completion.** `d` cycles the writing depth, and `c` marks the entry complete or back to draft. A refused completion names what is missing. Gentle view hides durations, the status and completion.
+- **Depth and completion.** `d` cycles the writing depth, and `c` marks the entry complete or back to draft. A refused completion names what is missing; its note on hidden scores points to Through the Days. Gentle view hides durations and completion, and keeps the status as the desktop does. Unreadable display preferences are reported above the status line, which keeps the depth, status and save state.
 
-The spike chose `ratatui-textarea` 0.9.5; design.md records why. It found one gap, now fixed: the widget counts a joined emoji such as 👩‍💻 as two glyphs, so `diary` places the caret over the drawn graphemes itself. The caret and Backspace still step through a joined emoji one character at a time; manual acceptance (task 8.1) will record how this feels.
+The spike chose `ratatui-textarea` 0.9.5; design.md records why. The widget measures each character on its own:
+- it counts a joined emoji such as 👩‍💻 as two glyphs, so `diary` places the caret over the drawn graphemes itself;
+- it counts an emoji with a variation selector such as ❤️ as one cell where terminals draw two, and cuts rows at the editor's edge, so `diary` draws the rows itself and wraps the text short of the edge when a row would reach past it.
+
+The caret and Backspace still step through a joined emoji one character at a time; manual acceptance (task 8.1) will record how this feels.
+
+An adversarial review of the first version of this slice confirmed and fixed:
+- writing lost, and `diary` left running with the folder held, when the terminal window closed;
+- Escape or Control-S rewriting an unchanged entry;
+- Option-←/→ typing `b` or `f`;
+- ❤️ rows hiding characters;
+- the caret after a full row;
+- a quit warning hidden in a small window;
+- notices after failed depth and completion changes;
+- a paste between two Control-Q presses;
+- midnight, save-state and Gentle-view differences from the desktop;
+- the status line hidden by unreadable preferences;
+- `--help` and failure reports describing a read-only `diary`;
+- the hidden-scores note;
+- a rules fixture case;
+- documentation of Control-Shift-Z.
+
+It rejected ignoring keys in a small window, which could lose typing during a resize.
 
 Verification:
-- **Measurements** of a 50,000-word entry in a release build, with 500 paragraphs or one paragraph:
-  - about 5 ms per key with its redraw, at worst 10 ms;
-  - about 30 ms to open;
+- **Measurements** of a 50,000-word entry in a release build, a key and a full redraw at 100×30:
+  - about 4 ms per key with 500 paragraphs, 4.6 ms with one paragraph, at worst 5 ms;
+  - with a ❤️ every 15 words, a median of 4.4 ms, and up to 43 ms for the redraw that first narrows the editor;
+  - about 20 ms to open the editor;
   - 2–8 ms to read the text before a save.
 - **Unit and view tests:**
   - draft creation in Pacific/Auckland;
-  - nothing created without typing, also after typing and erasing;
-  - autosave timing and save states;
-  - storage failures and conflicts that keep the text;
-  - quitting twice after a failure;
+  - nothing created without typing, also after typing and erasing, and nothing saved by leaving an unchanged editor;
+  - autosave timing, save states and failures that stay shown until a save succeeds;
+  - storage failures and conflicts that keep the text, and the notices of failed depth and completion changes;
+  - quitting twice after a failure, a key or paste in between, and the warning in a small window;
   - the nesting limit;
   - read-only writing;
   - depth before and after the draft;
   - completion and its explanations;
+  - midnight with an empty editor, a saved entry and an empty slot chosen afterwards;
   - Gentle view, with durations following their own preference;
-  - the caret after CJK, emoji and joined emoji on a wrapped row;
+  - unreadable preferences;
+  - the word keys terminals send, and reading ignoring Control and Option;
+  - the caret after CJK, emoji and joined emoji on a wrapped row, and after a full row;
+  - rows with ❤️, sparse and dense, drawn whole;
   - `NO_COLOR` while writing;
   - the small window keeping the writing;
   - control characters left out of pastes.
@@ -54,18 +84,19 @@ Verification:
   - a conflict reported by journal-core, then the saved version reloaded;
   - read-only writing byte-identical after depth and completion saves;
   - the nesting limit saving nothing.
-- **Rules fixture.** `apps/terminal/tests/fixtures/rules.json` covers 8 visibility combinations, the 3 depths, 3 statuses and 12 completion explanations. Cargo and the desktop's `terminal-rules.test.ts` both check it.
+- **Pseudo-terminal tests** (`tests/hangup.rs`): the development `diary` writes on a pseudo-terminal, which is closed before the autosave delay, once with the hang-up signal and once without. The text is saved, `diary` ends, and the folder opens again. Both tests fail on the first version, where `diary` kept running.
+- **Rules fixture.** `apps/terminal/tests/fixtures/rules.json` covers 8 visibility combinations, the 3 depths, 3 statuses and 14 completion explanations. Cargo and the desktop's `terminal-rules.test.ts` both check it.
 - **Desktop change.** `completionExplanation` moved unchanged from `CompletionControl.tsx` to `status.ts`, so that the test can import it.
-- **Pseudo-terminal smoke run** (`script`, a 100×30 window, a new synthetic development journal):
-  - Enter, then `Bonjour **monde** 🌿` and two list lines were saved after the pause and shown as Saved;
-  - Escape saved and returned to reading, where the writing showed in bold with bullets;
-  - `d` saved Deep Reflection, `c` explained the missing mood and energy, a paste while reading was ignored, and `q` quit;
-  - the journal held one Morning entry at revision 3 with the paragraph, bold mark, emoji and bulleted list;
+- **Pseudo-terminal smoke run** of this version (a 100×30 pseudo-terminal, a new synthetic development journal):
+  - Enter, then `Merci ❤️ pour cette journée **calme** ☀️ et` and a long word, saved after the pause;
+  - Escape returned to reading without saving again;
+  - `d` saved Deep Reflection, `c` explained the missing mood and energy, and `q` quit with exit status 0;
+  - the journal held one Morning entry at revision 2 with the text, the bold mark and both emoji;
   - "diary closed your journal." was the only line printed after the alternate screen closed.
 - **Totals:**
-  - the terminal crate passes 82 tests;
+  - the terminal crate passes 98 tests;
   - the desktop's Rust crate passes 184, with 4 ignored as before;
-  - Vitest passes 720 tests in 64 files;
+  - Vitest passes 722 tests in 64 files;
   - `npm run spec:validate` passes 32 items;
   - strict Clippy, `cargo fmt` and `tsc` are clean.
 

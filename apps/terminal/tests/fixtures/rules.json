@@ -243,6 +243,38 @@
       },
       "explanation": "This entry could not be marked complete. It stays a draft.",
       "showScores": false
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 5,
+        "mood": 4
+      },
+      "explanation": "To mark this entry complete, add some writing. It stays a draft until then, with everything kept.",
+      "showScores": true
+    },
+    {
+      "entry": {
+        "document": {
+          "content": [
+            {
+              "type": "paragraph"
+            }
+          ],
+          "type": "doc"
+        },
+        "energy": 5,
+        "mood": 4
+      },
+      "explanation": "To mark this entry complete, add some writing. It stays a draft until then, with everything kept.",
+      "showScores": false
     }
   ],
   "depths": [
