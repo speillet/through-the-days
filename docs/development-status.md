@@ -14,6 +14,31 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Terminal light Markdown on December 4, 2026
+
+Tasks 3.1–3.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered; the dialect is not wired into `diary` yet (task 4.2). `apps/terminal/src/markdown.rs` provides three functions:
+- `render` writes a document as light Markdown;
+- `parse` reads typed text into the journal's nodes and marks;
+- `editable_text` gives the text only when it reads back as the same document.
+
+The dialect is line-based and simpler than CommonMark: blank lines separate blocks, a new line in a paragraph is a line break, and links and other HTML stay text. Documents it cannot reproduce, such as bold that starts with a space, a letter-numbered list or an unknown node, are not editable and so stay read-only.
+
+The design changed during implementation. The first proposal reproduced the desktop's TipTap export byte for byte in journal-core and parsed CommonMark. The specs only need the document to stay the authority and the desktop to open it exactly, so a dialect of the terminal's own replaced it, with an acceptance check by the desktop. design.md and ADR 0008 record the reasons.
+
+Verification:
+- **Unit tests:** 15 cover every construct, escapes, empty paragraphs and breaks, read-only documents, the nesting limit and a 2,000-paragraph text.
+- **Property tests:**
+  - Any typed text built from 43 markup fragments becomes a valid document that reopens for editing unchanged. This passed 50 consecutive runs of 4,000 generated texts each. The failures it found during development were fixed and their seeds kept in `apps/terminal/proptest-regressions`:
+    - a code span ending with a backslash;
+    - white space at the edge of a mark;
+    - a paragraph of white space alone;
+    - a paragraph starting with spaces after a list.
+  - Any text at all parses without panicking.
+- **Shared fixture** `apps/terminal/tests/fixtures/markdown.json` (15 canonical texts covering every node and mark):
+  - Cargo reads each back exactly, and journal-core saves each document;
+  - the desktop's `terminal-markdown.test.ts` passes 16 cases with `canEditExactly`.
+- **Totals:** the terminal crate passes 51 tests. Strict Clippy, `cargo fmt` and `tsc` are clean.
+
 ## Read-only terminal journal on December 4, 2026
 
 Tasks 2.1–2.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. `apps/terminal` builds `diary`, which:
