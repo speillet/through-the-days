@@ -26,7 +26,7 @@ The dialect is line-based and simpler than CommonMark: blank lines separate bloc
 The design changed during implementation. The first proposal reproduced the desktop's TipTap export byte for byte in journal-core and parsed CommonMark. The specs only need the document to stay the authority and the desktop to open it exactly, so a dialect of the terminal's own replaced it, with an acceptance check by the desktop. design.md and ADR 0008 record the reasons.
 
 Verification:
-- **Unit tests:** 15 cover every construct, escapes, empty paragraphs and breaks, read-only documents, the nesting limit and a 2,000-paragraph text.
+- **Unit tests:** 15 cover every construct, escapes, empty paragraphs and breaks, read-only documents, the nesting limit and reading time that grows linearly with the length of the text.
 - **Property tests:**
   - Any typed text built from 43 markup fragments becomes a valid document that reopens for editing unchanged. This passed 50 consecutive runs of 4,000 generated texts each. The failures it found during development were fixed and their seeds kept in `apps/terminal/proptest-regressions`:
     - a code span ending with a backslash;

@@ -248,17 +248,31 @@ fn nesting_beyond_the_journal_limit_is_refused() {
     assert!(editable_text(&document).is_some());
 }
 
+/// Reading long writing back takes time in proportion to its length: four times the paragraphs
+/// take far less than the sixteen times a quadratic step would. A fixed time limit would depend on
+/// how busy the machine is, so each size keeps the fastest of three runs and only the ratio counts.
 #[test]
-fn long_writing_reads_back_quickly() {
-    let paragraph_text = "Une journée paisible, avec **un peu** de *travail* et ~~rien~~ d'autre. ";
-    let text = (0..2_000)
-        .map(|_| paragraph_text.repeat(10))
-        .collect::<Vec<_>>()
-        .join("\n\n");
-    let started = std::time::Instant::now();
-    let document = parse(&text).unwrap();
-    assert!(editable_text(&document).is_some());
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+fn long_writing_reads_back_in_linear_time() {
+    let paragraph =
+        "Une journée paisible, avec **un peu** de *travail* et ~~rien~~ d'autre. ".repeat(10);
+    let fastest = |paragraphs: usize| {
+        let text = vec![paragraph.as_str(); paragraphs].join("\n\n");
+        (0..3)
+            .map(|_| {
+                let started = std::time::Instant::now();
+                let document = parse(&text).unwrap();
+                assert!(editable_text(&document).is_some());
+                started.elapsed()
+            })
+            .min()
+            .unwrap()
+    };
+    let shorter = fastest(250);
+    let longer = fastest(1_000);
+    assert!(
+        longer < shorter * 10,
+        "{shorter:?} for 250 paragraphs, {longer:?} for 1,000"
+    );
 }
 
 /// Shapes the journal and the desktop editor accept.
