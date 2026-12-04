@@ -2,8 +2,8 @@
 
 ## 1. Stable journal analysis
 
-- [ ] 1.1 Fix #145 with delayed focus/source-change regressions proving retained target focus/caret and citation state, suspended acceptance, prompt revocation and no stale late-result restoration; reconcile the analysis delta with verified behavior.
-- [ ] 1.2 Fix #146 with public UI regressions proving edited-target approach protection and exact editable exercise/date preservation in manual fallback; reconcile the authored-choice contract.
+- [x] 1.1 Fix #145 with delayed focus/source-change regressions proving retained target focus/caret and citation state, suspended acceptance, prompt revocation and no stale late-result restoration; reconcile the analysis delta with verified behavior.
+- [x] 1.2 Fix #146 with public UI regressions proving edited-target approach protection and exact editable exercise/date preservation in manual fallback; reconcile the authored-choice contract.
 
 ## 2. Quiet background saves
 
