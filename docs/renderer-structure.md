@@ -1,9 +1,32 @@
 # Renderer module structure
 
-## Journal transport composition
+The renderer keeps transport composition, analysis lifecycle and presentation separate. The native journal remains authoritative; this structure adds no provider, persistence or clinical behavior.
 
-The renderer separates framework-free contracts from React composition. `api/contracts.ts` describes the shared journal interface; `api/errors.ts` validates and normalizes command errors. Native and memory adapters import those leaf modules directly. `api/client.ts` owns React context and journal-change notifications, with compatibility exports for existing UI callers.
+```mermaid
+flowchart TD
+  Screen[JournalAnalysis: rendering and DOM focus] --> Hook[React adapter: subscription, browser events and creation guard]
+  Hook --> Session[JournalAnalysisSession: analysis lifecycle and authored choices]
+  Context[ApiProvider: React composition and journal-change notifications] --> Contracts[JournalApi contracts]
+  Hook --> Port[Eight-operation analysis interface]
+  Session --> Port
+  Tauri[Tauri adapter] --> Contracts
+  Memory[Synthetic memory adapter] --> Contracts
+  Tauri --> Errors[Command-error normalization]
+  Memory --> Errors
+  Session --> Errors
+```
 
-Both adapters satisfy the same structural interface without importing React or a concrete UI. Transitive import guards preserve that dependency direction. Existing public API tests retain their observable assertions and exercise native marshalling, error normalization and memory-journal behavior. Shared test setup installs browser shims only in DOM environments, permitting Node-environment architecture checks.
+## Ownership
 
-No provider, data format, persistence authority, command, prompt, schema or product behavior changes. Further separation of analysis lifecycle and rendering is tracked in the active refactor change.
+- `api/contracts.ts` describes the structural journal interface shared by the native and memory adapters. It imports types only and knows nothing about React context or concrete transports.
+- `api/errors.ts` validates and normalizes command errors without renderer or transport dependencies.
+- `api/client.ts` owns React composition and journal-change notifications. Its compatibility exports let existing UI callers keep their imports. Transport and lifecycle implementations import contracts/errors directly rather than reaching through this composition module.
+- `features/cbt/analysis/session.ts` owns selection revisions, consent preview/result lifetime, approach-specific repetition, source-check/request generations and independently authored target/exercise/date choices. Its injected interface includes only the eight journal-analysis operations; native and memory adapters both satisfy it. Public intents publish coherent snapshots; reading a snapshot returns the same object until state changes.
+- `features/cbt/analysis/useJournalAnalysis.ts` adapts session subscription/lifecycle to React, maps window focus and journal-change events, and releases the creation guard before routing after successful creation or explicit discard.
+- `features/cbt/JournalAnalysis.tsx` renders those snapshots and sends user intents. DOM references and focus stay here; it does not coordinate request generations, provider sends or multi-field state resets.
+
+## Verification
+
+The public API and CBT/ACT interface regressions keep their existing observable assertions, including exact consent, delayed source changes/replies, target caret/citations, manual fallback choices, offline attempts and guarded departure. A Node-environment session suite exercises the same memory journal and deterministic provider without browser globals. Static transitive import guards prevent transport adapters from depending on React composition and keep contracts/errors/session independent of concrete transports, context and navigation.
+
+This is a bounded improvement to renderer dependencies. Native command/state modules, other renderer views and the full composition-level JournalApi remain available for later targeted work. No new state framework, runtime dependency, schema, model, prompt or migration is introduced. Original physical Mac acceptance remains open.

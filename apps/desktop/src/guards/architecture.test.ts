@@ -44,3 +44,15 @@ it('keeps journal contracts and command errors independent of renderer compositi
   ).toEqual([]);
 });
 
+it('keeps the analysis session independent of React, transport adapters and browser UI', () => {
+  const path = join(SRC_ROOT, 'features/cbt/analysis/session.ts');
+  const imports = dependencies(path);
+  expect(read(path).match(/\b(?:window|document|localStorage|navigator)\s*[.[]/g) ?? []).toEqual([]);
+  expect(
+    imports.filter((edge) =>
+      /→ (?:react(?:\/|$)|@tauri-apps\/|src\/(?:state|components)\/|src\/api\/(?:client|memory|tauri)\.ts$)/.test(
+        edge,
+      ),
+    ),
+  ).toEqual([]);
+});

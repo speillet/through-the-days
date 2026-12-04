@@ -6,8 +6,8 @@
 
 ## 2. Journal-analysis ownership
 
-- [ ] 2.1 Implement the framework-free analysis session with its narrow injected interface, stable snapshots and user intents. Verify a Node-environment synthetic session journey, disposal/stale replies and source-revocation behavior through its public interface; document ownership and lifecycle.
-- [ ] 2.2 Connect the session through a React adapter and simplify the screen to rendering/focus. Preserve existing source/consent/repetition, authored target/date/exercise, citation and creation guards; run unchanged public CBT/reliability tests and enforce that the session imports no React, window/context or navigation code.
+- [x] 2.1 Implement the framework-free analysis session with its narrow injected interface, stable snapshots and user intents. Verify a Node-environment synthetic session journey, disposal/stale replies and source-revocation behavior through its public interface; document ownership and lifecycle.
+- [x] 2.2 Connect the session through a React adapter and simplify the screen to rendering/focus. Preserve existing source/consent/repetition, authored target/date/exercise, citation and creation guards; run unchanged public CBT/reliability tests and enforce that the session imports no React, window/context or navigation code.
 
 ## 3. Integrated verification and reconciliation
 
