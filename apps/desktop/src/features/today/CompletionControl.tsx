@@ -7,24 +7,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CommandError, Entry } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
-import { canComplete, documentText, isBlank } from '../../domain/entry';
+import { canComplete } from '../../domain/entry';
 import { isStaleRefusal } from '../../state/autosave';
-import { ENTRY_STATUS_LABELS, entryStatus } from './status';
-
-/** What a completion request still needs, in plain English. */
-function completionExplanation(entry: Entry | null, showScores: boolean): string {
-  const missing: string[] = [];
-  if (!entry || isBlank(documentText(entry.document))) missing.push('some writing');
-  if (!entry || entry.mood === null) missing.push('a mood score');
-  if (!entry || entry.energy === null) missing.push('an energy score');
-  if (missing.length === 0) return 'This entry could not be marked complete. It stays a draft.';
-  const list = missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} and ${missing[missing.length - 1]}`;
-  const scoresHidden =
-    !showScores && (!entry || entry.mood === null || entry.energy === null)
-      ? ' Scores are hidden at the moment; you can show them in Settings, under Writing.'
-      : '';
-  return `To mark this entry complete, add ${list}. It stays a draft until then, with everything kept.${scoresHidden}`;
-}
+import { ENTRY_STATUS_LABELS, completionExplanation, entryStatus } from './status';
 
 interface CompletionControlProps {
   entry: Entry | null;

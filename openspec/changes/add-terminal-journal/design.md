@@ -96,8 +96,7 @@ This trade-off is recorded in [ADR 0007](../../../docs/adr/0007-add-a-terminal-f
 
 **Libraries:**
 - ratatui with the crossterm backend.
-- A text-area widget with Unicode soft wrapping and undo, starting with `tui-textarea-2`. The original `tui-textarea` has no soft wrap; `ratatui-textarea` is the fallback.
-- The first writing slice begins with a spike on CJK and emoji widths, a 50,000-word entry and remapped keys.
+- A text-area widget with Unicode soft wrapping and undo. The writing slice's spike chose `ratatui-textarea` 0.9.5 (see "Delivered in the writing slice" below). The original `tui-textarea` has no soft wrap, and `tui-textarea-2` was the other candidate.
 
 **Structure:**
 - `App::update(event, now) -> Vec<Effect>` is a pure state machine, so views and tests stay independent of the real terminal.
@@ -139,6 +138,29 @@ Alternative considered: run the desktop's settle-and-clean step in the terminal.
 - Drafts are created on first input only.
 - Writing comes first, then the check-in (D-028).
 - Ports of the desktop's check-in stage order and Gentle-view visibility rules live in one terminal module. Fixture tests check them against the TypeScript rules.
+
+**Delivered in the writing slice (tasks 4.1–4.3):**
+- **Text-area spike.** `ratatui-textarea` 0.9.5 was chosen over `tui-textarea-2`. It is maintained in the ratatui organisation, builds on ratatui-core without a second terminal backend, wraps by words and then by graphemes (`WrapMode::WordOrGlyph`), and keeps an undo history. Findings:
+  - CJK text, emoji and accented letters wrap within the width.
+  - Up and Down move by drawn row.
+  - Undo and redo work per edit, with a history raised from 50 to 10,000 edits.
+  - The widget measures each character on its own, so it counts a joined emoji such as 👩‍💻 as two glyphs, while ratatui draws one. `Writing::caret` measures the caret again over the drawn graphemes. The caret still steps through a joined emoji one character at a time, and Backspace removes one of its characters at a time; manual acceptance (task 8.1) records how this feels.
+  - A 50,000-word entry in a release build, with 500 paragraphs or as one paragraph:
+    - about 5 ms per key including a redraw, at worst 10 ms;
+    - opening (reading back and the first draw) about 30 ms;
+    - reading the text into a document before a save 2–8 ms.
+- **Keys.** `writing.rs` maps keys itself rather than through the widget's Emacs-style shortcuts, so Control-C and Control-Q still quit, and Option is never a shortcut. Control-Z undoes; Control-Y and Control-Shift-Z redo. Pastes arrive whole through bracketed paste; line endings become line breaks, and other control characters are left out.
+- **Writing.** Enter opens the slot's writing in the editor and Escape saves and closes it. A failed save keeps the editor open with the text.
+  - The draft is created when the first non-empty text is saved, with `Entry::draft_in`, the preference time zone (the default zone when the stored one cannot be used), and the depth chosen before writing or the default depth.
+  - Text is saved 700 ms after the last edit, on Escape, on Control-S, and on quit; a termination or hang-up signal also saves it. Saving parses the text and skips the save when the document is unchanged.
+  - The save state follows the desktop: Saving… while an edit waits, Saved after acknowledgement, and Couldn't save with the reason.
+  - After a failure, a new edit or Control-S tries again. After a conflict, an occupied slot or a missing entry, only Control-S tries again, and Control-R loads the saved version. Control-Q after a failure asks once more before quitting without the text.
+  - While the editor is open it stays on its date and slot, also across midnight.
+- **Read-only writing.** Writing that the dialect cannot reproduce exactly stays read-only with a note to edit it in Through the Days. Writing that holds a control character other than a line break or tab stays read-only too: the editor would hide that character instead of showing a placeholder. Depth and completion changes still save, carrying the document unchanged.
+- **Rules.** `rules.rs` ports the desktop's `visibilityFor`, writing depths and durations, status labels and completion explanation. `tests/fixtures/rules.json` is checked by `tests/rules.rs` and by the desktop's `terminal-rules.test.ts`.
+  - `d` cycles the depth: a saved entry is saved with it, and an empty slot keeps it for its draft.
+  - `c` marks the entry complete, or back to draft. A refusal names what is missing and saves nothing. Gentle view offers no `c`, no durations and no status.
+- **Structure.** `App` takes the journal through an `Entries` and `Store` trait pair, so unit tests use an in-memory journal that checks revisions as journal-core does.
 
 ### Light Markdown in the terminal crate
 

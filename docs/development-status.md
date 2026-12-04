@@ -14,9 +14,64 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Terminal writing on December 4, 2026
+
+Tasks 4.1–4.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. In `diary`:
+- **Writing.** Enter opens the slot's writing as light Markdown in a `ratatui-textarea` editor.
+  - The first input creates the draft in the preference time zone and depth.
+  - Text is saved 700 ms after the last edit, on Escape, on Control-S, and on quit or a termination signal.
+  - The save state reads Saving…, Saved or Couldn't save, as on the desktop.
+  - A failed save keeps the text and the editor open. Control-R loads the saved version after a conflict, and quitting with unsaved text asks twice.
+- **Read-only writing.** Writing the dialect cannot reproduce exactly, or that holds a control character, stays read-only with a note.
+- **Depth and completion.** `d` cycles the writing depth, and `c` marks the entry complete or back to draft. A refused completion names what is missing. Gentle view hides durations, the status and completion.
+
+The spike chose `ratatui-textarea` 0.9.5; design.md records why. It found one gap, now fixed: the widget counts a joined emoji such as 👩‍💻 as two glyphs, so `diary` places the caret over the drawn graphemes itself. The caret and Backspace still step through a joined emoji one character at a time; manual acceptance (task 8.1) will record how this feels.
+
+Verification:
+- **Measurements** of a 50,000-word entry in a release build, with 500 paragraphs or one paragraph:
+  - about 5 ms per key with its redraw, at worst 10 ms;
+  - about 30 ms to open;
+  - 2–8 ms to read the text before a save.
+- **Unit and view tests:**
+  - draft creation in Pacific/Auckland;
+  - nothing created without typing, also after typing and erasing;
+  - autosave timing and save states;
+  - storage failures and conflicts that keep the text;
+  - quitting twice after a failure;
+  - the nesting limit;
+  - read-only writing;
+  - depth before and after the draft;
+  - completion and its explanations;
+  - Gentle view, with durations following their own preference;
+  - the caret after CJK, emoji and joined emoji on a wrapped row;
+  - `NO_COLOR` while writing;
+  - the small window keeping the writing;
+  - control characters left out of pastes.
+- **Integration tests** on temporary journals through the launch API, each reopened through journal-core's public API as the desktop does:
+  - formatted French text with emoji, a link and HTML kept as text, saved once as the next revision of one Evening entry;
+  - nothing created after moving and quitting without typing;
+  - a failed save kept until a retry saves it;
+  - a conflict reported by journal-core, then the saved version reloaded;
+  - read-only writing byte-identical after depth and completion saves;
+  - the nesting limit saving nothing.
+- **Rules fixture.** `apps/terminal/tests/fixtures/rules.json` covers 8 visibility combinations, the 3 depths, 3 statuses and 12 completion explanations. Cargo and the desktop's `terminal-rules.test.ts` both check it.
+- **Desktop change.** `completionExplanation` moved unchanged from `CompletionControl.tsx` to `status.ts`, so that the test can import it.
+- **Pseudo-terminal smoke run** (`script`, a 100×30 window, a new synthetic development journal):
+  - Enter, then `Bonjour **monde** 🌿` and two list lines were saved after the pause and shown as Saved;
+  - Escape saved and returned to reading, where the writing showed in bold with bullets;
+  - `d` saved Deep Reflection, `c` explained the missing mood and energy, a paste while reading was ignored, and `q` quit;
+  - the journal held one Morning entry at revision 3 with the paragraph, bold mark, emoji and bulleted list;
+  - "diary closed your journal." was the only line printed after the alternate screen closed.
+- **Totals:**
+  - the terminal crate passes 82 tests;
+  - the desktop's Rust crate passes 184, with 4 ignored as before;
+  - Vitest passes 720 tests in 64 files;
+  - `npm run spec:validate` passes 32 items;
+  - strict Clippy, `cargo fmt` and `tsc` are clean.
+
 ## Terminal light Markdown on December 4, 2026
 
-Tasks 3.1–3.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered; the dialect is not wired into `diary` yet (task 4.2). `apps/terminal/src/markdown.rs` provides three functions:
+Tasks 3.1–3.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered; task 4.2 wired the dialect into `diary`. `apps/terminal/src/markdown.rs` provides three functions:
 - `render` writes a document as light Markdown;
 - `parse` reads typed text into the journal's nodes and marks;
 - `editable_text` gives the text only when it reads back as the same document.

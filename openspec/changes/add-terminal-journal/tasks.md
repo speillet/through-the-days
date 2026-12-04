@@ -1,6 +1,6 @@
 # Tasks for the terminal journal
 
-Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
+Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (the shared host boundary, without desktop behavior change) and 2.1–2.3 (a read-only `diary` with refusals in both directions, Make targets and CI) are delivered, with the evidence in docs/development-status.md. Tasks 3.1–3.2 (the light Markdown dialect and its shared fixture) and 4.1–4.3 (writing, depths, Gentle view and completion) are delivered too. Every later task remains unchecked. Use only development builds and synthetic journals until the person explicitly approves installing a release `diary` for their own journal.
 
 ## 1. Shared host boundary, without desktop behavior change
 
@@ -42,15 +42,15 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
 
 ## 4. Writing in the terminal
 
-- [ ] 4.1 Run the text-area spike (CJK and emoji widths, a 50,000-word entry, remapped undo and redo), then record the chosen widget in design.md and verify the spike results in the PR.
-- [ ] 4.2 Deliver writing with draft creation on first input, autosave of acknowledged revisions, save states, conflict reload, and read-only writing that keeps the check-in editable.
+- [x] 4.1 Run the text-area spike (CJK and emoji widths, a 50,000-word entry, remapped undo and redo), then record the chosen widget in design.md and verify the spike results in the PR.
+- [x] 4.2 Deliver writing with draft creation on first input, autosave of acknowledged revisions, save states, conflict reload, and read-only writing that keeps the check-in editable.
   - Verify with integration tests:
     - write, autosave and reopen;
     - opening without typing creates nothing;
     - a failed save keeps the text;
-    - after a check-in save, a read-only document is byte-identical.
+    - after another save of the entry, a read-only document is byte-identical. This slice saves depth and completion; task 5.1 repeats the check for check-in saves.
   - Verify a desktop reopen of the same entry through the public journal API.
-- [ ] 4.3 Apply writing depths, Gentle view and the explicit completion action.
+- [x] 4.3 Apply writing depths, Gentle view and the explicit completion action.
   - Verify with fixture tests against the desktop's TypeScript rules, and with view tests for Gentle view and the missing-answer completion message.
 
 ## 5. Complete check-in
@@ -60,7 +60,8 @@ Status: D-032 to D-037 confirm the scope on 3 December 2026. Tasks 1.1–1.2 (th
     - unanswered is never saved as 0;
     - searching saves nothing;
     - Morning and Evening order matches the desktop;
-    - answers save independently and reopen in the desktop format.
+    - answers save independently and reopen in the desktop format;
+    - a check-in save keeps read-only writing byte-identical.
 
 ## 6. Reading
 
