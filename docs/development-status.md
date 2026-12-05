@@ -44,7 +44,7 @@ Verification: all twenty-one isolated Git-hook contracts, 689 interface cases an
 
 ## Terminal acceptance, automated part, on December 5, 2026
 
-Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is prepared, not completed: its manual checks follow [the terminal acceptance protocol](terminal-acceptance.md) and have not been run yet, so the task stays unchecked.
+Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is prepared, not completed. Its manual checks follow [the terminal acceptance protocol](terminal-acceptance.md). Every check has a result in Terminal.app; none has been run in iTerm2 yet, so the task stays unchecked.
 - **Synthetic journal.** `make terminal-acceptance` creates a new temporary folder with a synthetic journal, its backup folder and plan (`REMEMBER=1` makes the plan remember the passphrase), and copies the development `diary` beside it and prints the command that runs it on that journal; the first run builds it and says so. The journal holds French with a quotation, a list and a joined emoji, Japanese, a long entry, writing the terminal shows read-only, check-in answers and this week's notes (`apps/terminal/examples/acceptance_journal.rs`).
 - **Automated checks** of the real development binary on a pseudo-terminal (`apps/terminal/tests/acceptance.rs`), with temporary data folders:
   - a window shrunk below 80×24 shows only the request for a larger window, without journal text, and, enlarged again, the editor with the text being typed, which is then saved;
@@ -55,7 +55,7 @@ Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/task
 - **Desktop side.** A desktop-shell test holds the data folder through the shared lock, as `diary` does, and checks that the desktop refuses with "This journal is already open in Through the Days or diary. Quit the other program, then try again.", changes nothing, and opens once the folder is released.
 - **Pseudo-terminal run** of `diary` on the synthetic journal at 80×24: today's French entry with its quotation, list, scores, emotion and answers; yesterday's Evening with its difficulty and small win; the long entry; the read-only note on the writing from another editor; this week's coverage, measures and days; at quit, the passphrase fields, then Control-Q and "Today’s backup was not made. Through the Days makes it when it next opens."
 - **Still manual** (task 8.1): both terminal apps, light and dark themes, French dead keys and the Japanese input method as typed, each Keychain dialog answer, SSH, Secure Keyboard Entry, refusal with the desktop app itself, closing a real window, scrollback, and VoiceOver.
-- **Manual results so far**, as the person reported them, by the protocol's numbers (versions and keyboard layouts to be added):
+- **Manual results so far**, as the person reported them, by the protocol's numbers. Terminal.app 2.15 on macOS 26.5.2 (25F84), with the French keyboard layout and, for C4, the Japanese input method. The iTerm2 version will be added when its checks are run:
 
   | Check | Terminal.app | iTerm2 |
   |---|---|---|
@@ -69,7 +69,7 @@ Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/task
   | F1–F3 one program at a time with the development desktop app on the same folder, and C7 the typed text reopened in the desktop app | As expected | Not run yet |
   | G1 window closed mid-edit: the text saved; the backup folder still held one backup and the plan's last success was unchanged, and no `diary` process was left | As expected | Not run yet |
   | G2 scrollback after quitting holds no journal text | As expected | Not run yet |
-  | H1 VoiceOver | Not run yet | Not run yet |
+  | H1 VoiceOver | Reported as OK, without detail on what VoiceOver read or whether it followed the caret | Not run yet |
 - **Reconciliation** (task 8.2, first part): README, the product reference, the roadmap, the technical design, acceptance coverage and the decision register now describe the terminal journal as implemented, with its manual acceptance pending, instead of planned. Syncing its requirements into the main specs and archiving the change wait for the manual acceptance, so task 8.2 stays unchecked.
 - **Totals:**
   - the terminal crate passes 204 tests, and `cargo test --workspace` passes 562 tests with 4 ignored, the desktop-shell refusal test included;
