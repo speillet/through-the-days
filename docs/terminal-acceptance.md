@@ -21,10 +21,10 @@ What it cannot check is what a person sees and types in a real terminal app. Tha
 
 ## Setup
 
-1. In the repository, run `make terminal-acceptance`, or `make terminal-acceptance REMEMBER=1` for the Keychain checks (section E). It prints the command to start `diary` on a new synthetic journal, for example:
+1. In a checkout that holds the terminal journal (this branch, or main once it is merged), run `make terminal-acceptance`, or `make terminal-acceptance REMEMBER=1` for the Keychain checks (section E). The first run builds `diary` and can take a few minutes. It copies the development `diary` into a new temporary folder and prints the command to start it on a new synthetic journal there, for example:
 
    ```sh
-   TTD_DATA_DIR="/var/folders/…/diary-acceptance.AbCd12/journal/data" "…/target/debug/diary"
+   TTD_DATA_DIR="/var/folders/…/diary-acceptance.AbCd12/journal/data" "/var/folders/…/diary-acceptance.AbCd12/diary"
    ```
 
    The journal holds:
