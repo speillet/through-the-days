@@ -1,5 +1,25 @@
 # Development status
 
+## Domain-context hotspot refactor on December 5, 2026
+
+The completed domain boundaries are now followed by workflow-local ownership inside the remaining context hotspots. Browser preview memory, Practice preview, startup recovery, The Path So Far and native AI application work are separated behind their existing public facades. `memory.ts` is 193 lines, the Practice preview index 9, StartupGate 34, PathView 232 and `ai/mod.rs` 207; no additional runtime package or authority was introduced.
+
+Memory storage/validation/session, Practice sources/snapshot/attempts, startup/recovery/upgrade, Path range/data/layers/milestone and AI connection/coordination/corrections/CBT/journal-analysis modules preserve the existing public behavior and tests. Focused tests moved beside their workflows, while the architecture guard enforces composition budgets and narrow dependency directions.
+
+Verification passes the shared UI route with 726 interface cases, 218 WebKit/Chromium cases and 21 git-hook checks. The locked Rust workspace and strict Clippy pass, with 207 native tests and four authorised live-only tests ignored in the native suite. The debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. Active OpenSpec validation reports 33 passing items, archived validation reports four passing changes.
+
+This internal continuation has no spec-level behavior change (`skip_specs: true`): main specifications, schema/backup versions, provider/model gates, prompts, wording and personal-data policy remain unchanged.
+
+## Domain-boundary refactor on December 5, 2026
+
+The internal architecture is now grouped around explicit Journal, Reading, Practice, Preservation, AI Assistance and Desktop Platform boundaries. `journal-core` keeps the one SQLite/transaction authority and public `Journal` facade, but its source and domain tests are organised by context. Renderer contracts moved to the independent `@through-the-days/contracts` workspace, and features consume narrow hooks instead of the composed `JournalApi`.
+
+Native IPC commands are split by domain under `src-tauri/src/commands/`, with Journal/Reading/Preservation services retaining the existing lock ownership and backup coordination. The pure `practice-models`, `backup-format` and `ai-protocol` Rust workspaces isolate bounded models and byte/transport contracts; SQLite staging, encryption I/O, provider JSON and Tauri remain in their adapters. Tauri and memory adapters, tests and native command/argument parity guards continue through compatible facades.
+
+Verification passes the shared UI route with 722 interface cases and 218 WebKit/Chromium cases, plus all 21 git-hook checks. The Rust workspace passes 360 tests with four authorised live-only tests ignored. Strict workspace Clippy, TypeScript in both workspaces, 32 active/specification items and four archived changes pass. The final debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. No model, prompt, schema, backup-format version, product wording or journal data changed.
+
+This internal change has no spec-level behavior change (`skip_specs: true`), so main specs stay unchanged. Original milestone and physical native acceptance remain open.
+
 ## Renderer decoupling on December 4, 2026
 
 [Renderer module structure](renderer-structure.md) separates framework-free journal contracts/error normalization from React composition. Native and memory adapters no longer import the context module. Journal analysis now owns request generations, consent, freshness and authored choices in a session with eight injected journal operations; a small React adapter owns subscription, browser events and creation guards. The screen retains rendering and DOM focus (386 lines after formatting, previously 714).

@@ -2,6 +2,8 @@
 
 The renderer keeps transport composition, analysis lifecycle and presentation separate. The native journal remains authoritative; this structure adds no provider, persistence or clinical behavior.
 
+The repository-wide bounded contexts and dependency direction are recorded in [domain boundaries](domain-boundaries.md). This document remains the detailed ownership map for journal-analysis.
+
 ```mermaid
 flowchart TD
   Screen[JournalAnalysis: rendering and DOM focus] --> Hook[React adapter: subscription, browser events and creation guard]

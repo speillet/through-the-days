@@ -1,0 +1,141 @@
+# Domain boundaries and agent scope
+
+## Purpose
+
+Through the Days keeps one local journal authority and one native desktop shell. The internal boundaries below make that system easier to verify and delegate without introducing separate services or databases.
+
+## Contexts
+
+| Context | Authority | Owns |
+|---|---|---|
+| Journal | `journal-core` | Entry identity, date/slot, writing, check-in, emotions, entry trash and journal preferences |
+| Reading & Reviews | `journal-core` | Search, reading projections, weekly reviews, notes and milestones |
+| Practice | `journal-core` | CBT worksheets, ACT exercises, action plans, evidence, journal-source selections and practice paths |
+| Preservation | `journal-core` + native orchestration | Backup plan, encrypted backup format, registry, restore, migration and erasure |
+| AI Assistance | Tauri shell | Consent-bounded requests, provider protocols, model gates, normalization and evaluation |
+| Desktop Platform | Tauri shell + React composition | IPC, windows, Keychain, paths, diagnostics, startup and flush-before-exit |
+
+## Dependency direction
+
+```text
+React feature / native command
+        |
+        v
+application service / port
+        |
+        v
+domain model
+        |
+        v
+shared value types
+```
+
+Persistence, provider HTTP, Keychain and React are adapters. A domain model may depend on a shared value type or a port, never on an adapter implementation. A domain must not import another domain's storage or table helpers.
+
+The public `Journal` facade and composed `JournalApi` may temporarily expose several contexts. New consumers should request the narrowest port they need, and compatibility facades should shrink only after all consumers move.
+
+## Current extraction gates
+
+Before a context becomes a separate package or Rust crate, it must:
+
+1. expose a small stable API;
+2. have no dependency on another context's private storage;
+3. run a focused synthetic test suite;
+4. gain measurable build or agent-context benefit;
+5. preserve transaction, backup and consent authorities.
+
+The shared SQLite transaction boundary is not eligible for early physical splitting.
+
+## Current internal layout
+
+`journal-core` is grouped without changing its public facade:
+
+```text
+crates/journal-core/src/
+  domains/
+    journal/
+    reading/
+    practice/
+  persistence/
+  preservation/
+```
+
+The renderer now composes `JournalApi` from leaf ports. The native renderer adapter is grouped under `api/tauri/` by Journal, Reading, Practice, Preservation, AI and Desktop lifecycle command families.
+The shared TypeScript contracts live in `packages/journal-contracts`; compatibility shims under `apps/desktop/src/api/` keep existing imports working while consumers move to leaf ports.
+
+Native commands are grouped under `apps/desktop/src-tauri/src/commands/`; `services/` contains application services that receive an already-locked `Core` or `AppState` and never introduce another locking policy.
+
+The scoped source context after this first extraction is:
+
+| Scope | Source lines |
+|---|---:|
+| Journal domain | 531 |
+| Reading domain | 714 |
+| Practice domain | 3,189 |
+| Preservation subsystem | 1,435 |
+| Renderer ports | 96 |
+| Tauri renderer adapters | 319 |
+
+Physical extraction checks are now measured:
+
+| Workspace | Pure source lines | Host file reduction | Remaining authority |
+|---|---:|---:|---|
+| `backup-format` | 89 | 43 from `recovery.rs` | Encryption, SQLite staging and filesystem publication stay in journal-core |
+| `ai-protocol` | 35 | 35 from `http.rs` | HTTPS host policy and provider JSON stay in the Tauri shell |
+| `practice-models` | 238 | 253 from the journal Practice vocabulary module | Saved-source citation validation stays in journal-core |
+
+Each extracted crate compiles without Tauri, React, SQLite or a journal connection. The remaining reductions are deliberately small: the goal is an independently loadable contract, not arbitrary line-count splitting.
+
+Practice remains the largest bounded context because worksheets, ACT exercises, action plans and practice paths share persistence/recovery invariants. It should be split further only after repository/service seams prove that those invariants stay atomic; line count alone is not a DDD boundary.
+
+## Context-hotspot baseline
+
+The `reduce-domain-context` change starts after the first domain extraction. These are the composition hotspots still above the workflow-local budgets:
+
+| Hotspot | Lines before next extraction | Current responsibility |
+|---|---:|---|
+| `apps/desktop/src/api/memory.ts` | 1,059 | storage envelope, fixture/session state and adapter composition |
+| `apps/desktop/src/api/practice-preview.ts` | 705 | sources, snapshot migration, operation identity and Practice adapter composition |
+| `apps/desktop/src/features/startup/StartupGate.tsx` | 454 | opening, retry, restore/erase recovery and protected-upgrade workflows |
+| `apps/desktop/src/features/reading/PathView.tsx` | 450 | range navigation, query lifecycle, evidence grouping, layers and milestones |
+| `apps/desktop/src-tauri/src/ai/mod.rs` | 874 | provider DTOs, state, connection, corrections, CBT, analysis and cancellation |
+
+Together these five composition files contain 3,542 lines and 71 top-level `import`/`use` declarations. The refactor targets workflow ownership and transitive imports; line budgets are guardrails rather than standalone evidence that a boundary is correct.
+
+After the browser memory extraction, `api/memory.ts` is 193 lines and contains only composition, fixture wiring and compatibility error text. Storage/load/commit, validation and mutable session/date/backup state live in local `api/memory/` workflow modules.
+
+The `reduce-domain-context` continuation further reduced the composition hotspots:
+
+| Hotspot | Before | After | Final composition responsibility |
+|---|---:|---:|---|
+| `api/memory.ts` | 1,059 | 193 | adapter/fixture composition and compatibility errors |
+| `api/practice-preview/index.ts` | 705 (`practice-preview.ts`) | 9 | compatibility exports for source, snapshot, attempts and adapter modules |
+| `features/startup/StartupGate.tsx` | 454 | 34 | status-to-workflow routing and layout |
+| `features/reading/PathView.tsx` | 450 | 232 | query/navigation orchestration and page composition |
+| `ai/mod.rs` | 874 | 207 | provider DTO/state construction, exports and shared free helpers |
+
+The moved workflows remain behind their public facades: `createMemoryApi`, `createPracticePreview`, `StartupGate`, `PathView`, `Ai` and all native command names. Architecture guards enforce the 250/200/150/250/250-line composition budgets and reject broad API or storage/Tauri dependencies in the extracted workflow modules.
+
+## Baseline before refactoring
+
+The initial source baseline is intentionally recorded so later extractions can be compared with it:
+
+- `journal-core`: 20 flat source modules, with the public `Journal` facade implemented across entry, reading, practice and preservation modules.
+- Largest coupled Rust modules: `state/tests.rs` (3,597 lines), `ai/tests.rs` (1,149), `commands.rs` (1,004), `cbt_practice.rs` (958), `recovery.rs` (894), and `ai/mod.rs` (874).
+- Frontend: 201 TypeScript/TSX files; the largest adapter is `api/memory.ts` (1,226 lines), while `JournalApi` composes journal, reading, backup, AI, CBT and ACT operation families.
+- Existing feature folders already approximate Journal, Reading, Practice, Preservation, Settings and Desktop lifecycle contexts, so the first migration is a contract split rather than a folder-wide move.
+
+The executable baseline currently guards renderer domain modules and leaf contracts against React, Tauri, state, feature UI and concrete transport dependencies. It also guards the pure Rust model, emotion and hypothesis kernels against SQLite/persistence imports.
+
+## Agent handoff
+
+Each stable context should include:
+
+- a local `AGENTS.md` with scope and exclusions;
+- its public facade and owned invariants;
+- forbidden dependency directions;
+- the shortest validation command;
+- the relevant OpenSpec capability/specification links;
+- synthetic fixtures rather than personal data.
+
+Start with the domain-local instructions, then load only directly consumed ports when the task crosses a boundary.
