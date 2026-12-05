@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePracticePort } from '../../api/client';
 import type {
   CbtExercise,
   CbtPractice,
@@ -23,7 +23,7 @@ export function PracticeCollection({
   onOpen(path: CbtPractice): void;
   onCreated(created: CbtPracticeCreated): void;
 }) {
-  const api = useApi(),
+  const api = usePracticePort(),
     { preferences } = usePreferences();
   const [paths, setPaths] = useState<CbtPractice[]>([]),
     [trash, setTrash] = useState<CbtPracticeTrash[]>([]),

@@ -46,8 +46,9 @@ async function setup(approach: CbtApproach = 'both') {
   const manual = vi.spyOn(api, 'createCbtPractice');
   const cancel = vi.spyOn(api, 'cancelCbtJournalAnalysis');
   const onCreated = vi.fn();
+  let rendering!: ReturnType<typeof renderWithProviders>;
   await act(async () => {
-    renderWithProviders(<JournalAnalysis date={DATE} entryId={entry.id} onCreated={onCreated} onManual={vi.fn()} />, { api });
+    rendering = renderWithProviders(<JournalAnalysis date={DATE} entryId={entry.id} onCreated={onCreated} onManual={vi.fn()} />, { api });
   });
   await waitFor(() => expect(screen.getByRole('button', { name: 'Preview journal analysis' })).toBeEnabled());
   if (approach !== 'cbt') await user.selectOptions(screen.getByRole('combobox', { name: 'Requested approach' }), approach);
@@ -61,7 +62,7 @@ async function setup(approach: CbtApproach = 'both') {
     fireEvent.change(target, { target: { value: TARGET } });
     return target as HTMLTextAreaElement;
   }
-  return { api, user, entry, manifest, choose, send, prepare, accept, manual, cancel, onCreated, result };
+  return { api, user, entry, manifest, choose, send, prepare, accept, manual, cancel, onCreated, result, rendering };
 }
 
 it('keeps an unchanged preview visible during a delayed focus check without sending', async () => {
@@ -259,4 +260,44 @@ it('never revives a result returned after a source changed during the request', 
   expect(accept).not.toHaveBeenCalled();
   expect(await api.cbtPractices()).toEqual([]);
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+// The parent follows Today across midnight; an open analysis keeps its original context.
+it('keeps an edited analysis mounted when the parent reports the next journal day', async () => {
+  const { entry, user, choose, send, prepare, onCreated, rendering } = await setup();
+  const target = await choose();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Chosen exercise' }), 'actValuesAction');
+  fireEvent.change(screen.getByLabelText('First attempt date'), { target: { value: '2026-11-25' } });
+  target.focus();
+  target.setSelectionRange(3, 11, 'backward');
+  rendering.rerender(<JournalAnalysis date="2026-11-23" entryId={entry.id} onCreated={onCreated} onManual={vi.fn()} />);
+  expect(screen.getByRole('textbox', { name: 'My reflection target' })).toBe(target);
+  expect(target).toHaveValue(TARGET);
+  expect(target).toHaveFocus();
+  expect([target.selectionStart, target.selectionEnd, target.selectionDirection]).toEqual([3, 11, 'backward']);
+  expect(screen.getByRole('heading', { name: 'Possible connection 1' })).toBeVisible();
+  expect(screen.getByRole('combobox', { name: 'Requested approach' })).toHaveValue('both');
+  expect(screen.getByRole('combobox', { name: 'Chosen exercise' })).toHaveValue('actValuesAction');
+  expect(screen.getByLabelText('First attempt date')).toHaveValue('2026-11-25');
+  expect(hasPending()).toBe(true);
+  expect(send).toHaveBeenCalledOnce();
+  expect(prepare).toHaveBeenCalledOnce();
+  expect(onCreated).not.toHaveBeenCalled();
+});
+
+it('keeps the authored target when a source context changes without remounting the screen', async () => {
+  const { user, choose, send, prepare, onCreated, rendering } = await setup();
+  const target = await choose();
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Chosen exercise' }), 'actValuesAction');
+  fireEvent.change(screen.getByLabelText('First attempt date'), { target: { value: '2026-11-25' } });
+  rendering.rerender(<JournalAnalysis date={DATE} onCreated={onCreated} onManual={vi.fn()} />);
+  await screen.findByRole('button', { name: 'Save as a manual practice path' });
+  expect(screen.getByRole('textbox', { name: 'My reflection target' })).toBe(target);
+  expect(target).toHaveValue(TARGET);
+  expect(screen.getByRole('combobox', { name: 'Chosen exercise' })).toHaveValue('actValuesAction');
+  expect(screen.getByLabelText('First attempt date')).toHaveValue('2026-11-25');
+  expect(screen.queryByRole('heading', { name: 'Possible connection 1' })).not.toBeInTheDocument();
+  expect(hasPending()).toBe(true);
+  expect(send).toHaveBeenCalledOnce();
+  expect(prepare).toHaveBeenCalledOnce();
 });

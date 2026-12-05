@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { toCommandError, useApi } from '../api/client';
+import { toCommandError, useApiPort } from '../api/client';
 import type { BackupStatus, CommandError } from '../api/types';
 import { useToday } from './clock';
 
@@ -46,7 +46,7 @@ export function BackupProvider({
   intervalMs?: number;
   keychainRecheckMs?: number;
 }) {
-  const api = useApi();
+  const api = useApiPort(['backupStatus', 'purgeExpiredTrash', 'runDailyBackup']);
   const { today } = useToday();
   const [status, setStatusState] = useState<BackupStatus | null>(null);
   const [error, setError] = useState<CommandError | null>(null);

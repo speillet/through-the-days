@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useApi } from '../../api/client';
+import { useReadingPort } from '../../api/client';
 import { TAB_STOP } from '../../components/keyboard';
 import { Notice } from '../../components/Notice';
 import { addDays, formatLongDate, isJournalDate } from '../../domain/dates';
@@ -11,7 +11,7 @@ import { Coverage, DayTimeline, RangeButtons, SeriesControls } from './Timeline'
 import { useReading, useReadingQuery, useReadingSelection } from './state';
 
 export function TrendsView() {
-  const api = useApi();
+  const api = useReadingPort();
   const { today } = useToday();
   const { navigate } = useNavigation();
   const { date, setDate } = useReading();

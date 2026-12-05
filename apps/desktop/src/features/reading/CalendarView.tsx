@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useApi } from '../../api/client';
+import { useReadingPort } from '../../api/client';
 import { Button } from '../../components/Button';
 import { CalendarGrid } from '../../components/CalendarGrid';
 import { Notice } from '../../components/Notice';
@@ -12,7 +12,7 @@ import { EntryPreview, Filters } from './shared';
 import { useReading, useReadingQuery, useReadingSelection } from './state';
 
 export function CalendarView({ journal = false }: { journal?: boolean }) {
-  const api = useApi();
+  const api = useReadingPort();
   const { today } = useToday();
   const { date, setDate } = useReading();
   const filters = useReadingSelection();

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import type { SearchRequest } from '../../api/types';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useReadingPort } from '../../api/client';
 import { isJournalDate } from '../../domain/dates';
 import { registerFlusher } from '../../state/flush';
 import { usePreferences } from '../../state/preferences';
@@ -9,7 +9,7 @@ import { WeeklyNotesStore } from './notes';
 export type ReadingOrigin = 'calendar' | 'journal' | 'weekly' | 'path';
 
 function useReadingState() {
-  const api = useApi();
+  const api = useReadingPort();
   const [notes] = useState(() => new WeeklyNotesStore(api));
   useEffect(() => {
     const stop = registerFlusher(notes);

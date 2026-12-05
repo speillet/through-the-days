@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useAiPort } from '../../api/client';
 import type { AiStatus } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
 
 export function OpenAiSection() {
-  const api = useApi();
+  const api = useAiPort();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);

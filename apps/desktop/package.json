@@ -14,6 +14,7 @@
     "smoke:native": "bash native-smoke/run.sh"
   },
   "dependencies": {
+    "@through-the-days/contracts": "0.1.0",
     "@tauri-apps/api": "2.12.5",
     "@tiptap/core": "3.35.0",
     "@tiptap/extensions": "3.35.0",

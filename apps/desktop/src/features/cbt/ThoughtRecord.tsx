@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useApi } from '../../api/client';
+import { usePracticePort } from '../../api/client';
 import type { CbtSession } from '../../api/cbt-types';
 import { Button } from '../../components/Button';
 import { TextArea } from '../../components/TextField';
@@ -17,7 +17,7 @@ import { RecordHistory, SaveStatus, recordedTime } from './RecordTools';
 export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
   initial: CbtSession; onClose(): void; onJournal(session: CbtSession): Promise<void>; onPlan(session: CbtSession): Promise<void>;
 }) {
-  const api = useApi();
+  const api = usePracticePort();
   const { preferences } = usePreferences();
   const { value, draft, saving } = useCbtDraft('session', initial, (session) => api.saveCbtSession(session));
   const [actionError, setActionError] = useState<string | null>(null);

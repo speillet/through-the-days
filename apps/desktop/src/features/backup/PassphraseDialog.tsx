@@ -3,7 +3,7 @@
 // the fields are cleared as soon as it is accepted.
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePreservationPort } from '../../api/client';
 import type { BackupStatus } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -41,7 +41,7 @@ export function PassphraseDialog({ open, ...props }: PassphraseDialogProps) {
 }
 
 function OpenPassphraseDialog({ purpose, remembered = false, onClose, onSaved }: Omit<PassphraseDialogProps, 'open'>) {
-  const api = useApi();
+  const api = usePreservationPort();
   const formId = useId();
   const passphraseRef = useRef<HTMLInputElement>(null);
   const confirmationRef = useRef<HTMLInputElement>(null);

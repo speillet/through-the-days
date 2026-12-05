@@ -3,7 +3,7 @@
 // itself never reaches the interface.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useApi } from '../api/client';
+import { useAiPort } from '../api/client';
 import type { AiStatus } from '../api/types';
 
 export interface AiContextValue {
@@ -16,7 +16,7 @@ export interface AiContextValue {
 const AiContext = createContext<AiContextValue | null>(null);
 
 export function AiProvider({ children }: { children?: ReactNode }) {
-  const api = useApi();
+  const api = useAiPort();
   const [status, setStatus] = useState<AiStatus | null>(null);
 
   const refresh = useCallback(async () => {

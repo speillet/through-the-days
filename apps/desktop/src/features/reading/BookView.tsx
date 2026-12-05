@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
-import { useApi } from '../../api/client';
+import { useReadingPort } from '../../api/client';
 import type { SearchRequest } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TAB_STOP } from '../../components/keyboard';
@@ -20,7 +20,7 @@ const RETURN_LABELS = {
 };
 
 export function BookView() {
-  const api = useApi();
+  const api = useReadingPort();
   const { today } = useToday();
   const { navigate } = useNavigation();
   const { date, bookRequest, setBookRequest, bookId, setBookId, returnView, bookPositions } = useReading();

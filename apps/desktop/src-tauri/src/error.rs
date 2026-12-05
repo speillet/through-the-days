@@ -264,7 +264,7 @@ mod tests {
     /// Codes are only useful to the renderer if its `ErrorCode` union knows them.
     #[test]
     fn every_shell_and_core_code_is_part_of_the_renderer_contract() {
-        let types = include_str!("../../src/api/types.ts");
+        let types = include_str!("../../../../packages/journal-contracts/src/types.ts");
         for error in shell_errors().into_iter().chain(core_errors()) {
             assert!(
                 types.contains(&format!("| '{}'", error.code)),
@@ -285,7 +285,8 @@ mod tests {
     fn every_message_is_the_one_the_browser_preview_shows() {
         let preview = concat!(
             include_str!("../../src/api/memory.ts"),
-            include_str!("../../src/api/client.ts")
+            include_str!("../../src/api/client.ts"),
+            include_str!("../../../../packages/journal-contracts/src/errors.ts")
         );
         for error in shell_errors().into_iter().chain(core_errors()) {
             // The preview has no data folder that could be chosen as the backup folder.

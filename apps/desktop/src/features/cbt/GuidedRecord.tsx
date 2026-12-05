@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePracticePort } from '../../api/client';
 import type { CbtActionPlan } from '../../api/cbt-types';
 import type { GuidedActionRequest, GuidedExercise } from '../../api/guided-types';
 import { Button } from '../../components/Button';
@@ -18,7 +18,7 @@ import { useCreationGuard } from './creationGuard';
 export function GuidedRecord({ initial, onClose, onJournal, onPlan }: {
   initial: GuidedExercise; onClose(): void; onJournal(exercise: GuidedExercise): Promise<void>; onPlan(plan: CbtActionPlan): void;
 }) {
-  const api = useApi(), { preferences } = usePreferences();
+  const api = usePracticePort(), { preferences } = usePreferences();
   const { value, draft, saving } = useCbtDraft('guided', initial, (exercise) => api.saveGuidedExercise(exercise));
   const template = guidedTemplate(value.templateId);
   const question = useRef<HTMLHeadingElement>(null);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { useApi, toCommandError } from '../../api/client';
+import { useApiPort, toCommandError } from '../../api/client';
 import { Button } from '../../components/Button';
 import { TAB_STOP } from '../../components/keyboard';
 import { Notice } from '../../components/Notice';
@@ -23,7 +23,7 @@ function weekOf(date: string): string {
 type Blocked = 'retry' | 'conflict';
 
 export function WeeklyView() {
-  const api = useApi();
+  const api = useApiPort(['weeklyReview', 'listEntries', 'generateWeeklySummary']);
   const { today } = useToday();
   const { date, setDate, notes } = useReading();
   // Without a chosen date the review follows today, except into a new week while the notes of

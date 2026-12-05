@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useApi } from '../../api/client';
+import { usePracticePort } from '../../api/client';
 import { Button } from '../../components/Button';
 export function PracticeContext({ id, onBack }: { id: string; onBack(): void }) {
-  const api = useApi(),
+  const api = usePracticePort(),
     [target, setTarget] = useState<string | null>(null),
     serial = useRef(0);
   useEffect(() => {

@@ -2,7 +2,7 @@ import type { CbtPractice } from '../../api/practice-types';
 import type { GuidedExercise } from '../../api/guided-types';
 // Acknowledged autosave for the two authored CBT aggregates. Pending input outlives a view.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { toCommandError, useApi, type JournalApi } from '../../api/client';
+import { toCommandError, usePracticePort, type PracticePort } from '../../api/client';
 import type { CbtActionPlan, CbtSession } from '../../api/cbt-types';
 import type { CommandError } from '../../api/types';
 import { wellFormed } from '../../state/autosave';
@@ -12,7 +12,7 @@ type Record = CbtSession | CbtActionPlan | CbtPractice | GuidedExercise;
 type Kind = 'session' | 'plan' | 'practice' | 'guided';
 interface Snapshot<T> { value: T; pending: boolean; saving: boolean; error: CommandError | null }
 interface LiveDraft {
-  readonly api: JournalApi; readonly kind: Kind;
+  readonly api: PracticePort; readonly kind: Kind;
   current(): Snapshot<Record>; flush(): Promise<boolean>; discard(): void;
 }
 const live = new Set<LiveDraft>();
@@ -29,7 +29,7 @@ export class CbtDraft<T extends Record> {
   private listeners = new Set<() => void>();
   private unregister: (() => void) | null = null;
   private snapshot: Snapshot<T>;
-  constructor(readonly api: JournalApi, readonly kind: Kind, initial: T, private save: (value: T) => Promise<T>) {
+  constructor(readonly api: PracticePort, readonly kind: Kind, initial: T, private save: (value: T) => Promise<T>) {
     this.value = initial;
     this.snapshot = this.makeSnapshot();
   }
@@ -104,7 +104,7 @@ export class CbtDraft<T extends Record> {
 export function discardCbtDrafts() { for (const draft of [...live]) draft.discard(); }
 
 export function useCbtDraft<T extends Record>(kind: Kind, initial: T, save: (value: T) => Promise<T>) {
-  const api = useApi();
+  const api = usePracticePort();
   const [draft] = useState(() => [...live].find((item) => item.api === api && item.kind === kind && item.current().value.id === initial.id) as CbtDraft<T> | undefined ?? new CbtDraft(api, kind, initial, save));
   useEffect(() => draft.attach(), [draft]);
   const snapshot = useSyncExternalStore(draft.subscribe, draft.current, draft.current);

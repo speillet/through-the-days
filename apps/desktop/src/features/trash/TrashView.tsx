@@ -5,7 +5,7 @@
 // its entry already gone from the trash says so instead of reporting success.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useJournalPort } from '../../api/client';
 import type { CommandError, Entry, TrashItem } from '../../api/types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -44,7 +44,7 @@ interface Feedback {
 }
 
 export function TrashView() {
-  const api = useApi();
+  const api = useJournalPort();
   const { timeZone } = usePreferences().preferences;
   const [items, setItems] = useState<TrashItem[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);

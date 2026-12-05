@@ -7,7 +7,7 @@
 // keeps the entry open, with its failure, instead of losing it.
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useJournalPort } from '../../api/client';
 import type { CommandError, Entry, Slot } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -61,7 +61,7 @@ interface TodayViewProps {
 }
 
 export function TodayView({ autosaveDelayMs, initialDate, initialSlot }: TodayViewProps = {}) {
-  const api = useApi();
+  const api = useJournalPort();
   const { today } = useToday();
   const { focusMode } = useFocusMode();
   const { navigate: openView } = useNavigation();

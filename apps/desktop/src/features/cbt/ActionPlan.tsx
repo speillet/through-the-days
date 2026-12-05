@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePracticePort } from '../../api/client';
 import type { CbtActionPlan, CbtOutcome } from '../../api/cbt-types';
 import { Button } from '../../components/Button';
 import { TextArea, TextField } from '../../components/TextField';
@@ -13,7 +13,7 @@ import { useCbtDraft } from './drafts';
 import { RecordHistory, SaveStatus, recordedTime } from './RecordTools';
 
 export function ActionPlan({ initial, onClose, onJournal }: { initial: CbtActionPlan; onClose(): void; onJournal(plan: CbtActionPlan): Promise<void> }) {
-  const api = useApi();
+  const api = usePracticePort();
   const { preferences } = usePreferences();
   const { navigate } = useNavigation();
   const { value, draft } = useCbtDraft('plan', initial, (plan) => api.saveCbtActionPlan(plan));

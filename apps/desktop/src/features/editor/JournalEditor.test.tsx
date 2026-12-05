@@ -418,7 +418,7 @@ function placeCaret(editor: Editor, text: string | null) {
 
 describe('journal document nesting limit', () => {
   it('matches the depth limit journal-core enforces', () => {
-    const model = readFileSync(resolve(import.meta.dirname, '../../../../../crates/journal-core/src/model.rs'), 'utf8');
+    const model = readFileSync(resolve(import.meta.dirname, '../../../../../crates/journal-core/src/domains/journal/model.rs'), 'utf8');
     expect(model).toContain(`const MAXIMUM_DOCUMENT_DEPTH: usize = ${MAX_DOCUMENT_DEPTH};`);
   });
 
@@ -580,7 +580,7 @@ describe('documents this version cannot edit exactly', () => {
   });
 
   it('accepts exactly the node and mark types journal-core accepts', () => {
-    const model = readFileSync(resolve(import.meta.dirname, '../../../../../crates/journal-core/src/model.rs'), 'utf8');
+    const model = readFileSync(resolve(import.meta.dirname, '../../../../../crates/journal-core/src/domains/journal/model.rs'), 'utf8');
     const list = (name: string) => {
       const items = new RegExp(`const ${name}: \\[&str; \\d+\\] = \\[([^\\]]*)\\]`).exec(model)?.[1] ?? '';
       return Array.from(items.matchAll(/"([A-Za-z]+)"/g), (match) => match[1]);

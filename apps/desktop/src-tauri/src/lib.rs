@@ -19,6 +19,7 @@ mod keychain;
 #[cfg(target_os = "macos")]
 mod menu;
 mod practice_commands;
+mod services;
 mod single_instance;
 #[cfg(debug_assertions)]
 mod smoke;

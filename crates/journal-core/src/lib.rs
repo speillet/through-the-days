@@ -4,32 +4,26 @@
 //! commits a complete entry aggregate or nothing, and reports an [`Error`] whose English message
 //! contains no journal text. Encrypted backups follow `docs/backup-format.md`.
 
-mod action_plans;
-mod cbt;
-mod cbt_evidence;
-mod cbt_hypotheses;
-mod cbt_practice;
-mod cbt_sources;
-mod emotions;
+mod domains;
 mod error;
-mod fsutil;
-mod guided;
-mod model;
-mod plan;
-mod preferences;
-mod reading;
-mod recovery;
-mod registry;
-mod reviews;
-mod schema;
-mod store;
+mod persistence;
+mod preservation;
+
+pub(crate) use domains::journal::{emotions, model, preferences};
+pub(crate) use domains::practice::{
+    action_plans, cbt, evidence as cbt_evidence, guided, hypotheses as cbt_hypotheses,
+    paths as cbt_practice, sources as cbt_sources,
+};
+pub(crate) use domains::reading::{queries as reading, reviews};
+pub(crate) use persistence::{schema, store};
+pub(crate) use preservation::{files as fsutil, plan, recovery, registry};
 
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
 pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
 pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource, GuidedSource};
 pub use cbt_hypotheses::{
     CbtAnalysisApproach, CbtApproach, CbtCycle, CbtExercise, CbtHypothesis, CbtHypothesisKind,
-    CbtQuote,
+    CbtHypothesisValidation, CbtQuote,
 };
 pub use cbt_practice::{
     CbtPractice, CbtPracticeAttempt, CbtPracticeCreated, CbtPracticeStart, CbtPracticeStatus,
