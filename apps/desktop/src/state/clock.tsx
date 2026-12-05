@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useApi } from '../api/client';
+import { useDesktopPort } from '../api/client';
 import { msUntilMidnight, todayIn } from '../domain/dates';
 import { usePreferences } from './preferences';
 
@@ -58,7 +58,7 @@ export function TodayProvider({
   intervalMs?: number;
   fallback?: ReactNode;
 }) {
-  const api = useApi();
+  const api = useDesktopPort();
   const { timeZone } = usePreferences().preferences;
   const [today, setToday] = useState<string | null>(null);
   const zone = useRef(timeZone);

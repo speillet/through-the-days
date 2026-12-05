@@ -8,7 +8,7 @@
 // Every save sends well-formed text: a lone UTF-16 surrogate becomes U+FFFD.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { toCommandError, useApi, type JournalApi } from '../api/client';
+import { toCommandError, useJournalPort, type JournalApi } from '../api/client';
 import type { CommandError, Entry, Slot } from '../api/types';
 import { registerFlusher, type PendingInput } from './flush';
 
@@ -481,7 +481,7 @@ export interface EntryAutosave extends AutosaveSnapshot {
 
 /** Autosave for the entry of one date and slot. Key the calling component by date and slot. */
 export function useEntryAutosave({ date, slot, initial, create, delayMs }: UseEntryAutosaveOptions): EntryAutosave {
-  const api = useApi();
+  const api = useJournalPort();
   const createRef = useRef(create);
   useLayoutEffect(() => {
     createRef.current = create;

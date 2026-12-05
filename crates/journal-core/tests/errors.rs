@@ -61,7 +61,7 @@ fn documented_code(error: Error) -> &'static str {
 fn error_codes_are_stable_and_match_the_desktop_contract() {
     let types = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../apps/desktop/src/api/types.ts"
+        "/../../packages/journal-contracts/src/types.ts"
     ))
     .unwrap();
     let union = types

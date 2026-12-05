@@ -4,7 +4,8 @@
   "private": true,
   "description": "A private, offline-first macOS journal",
   "workspaces": [
-    "apps/desktop"
+    "apps/desktop",
+    "packages/journal-contracts"
   ],
   "engines": {
     "node": ">=22.20.0"
@@ -22,7 +23,7 @@
     "test:hooks": "python3 tools/test-git-hooks.py",
     "verify:ui": "npm run check && npm run test:hooks && npm run test:ci && npm run test:e2e:ci",
     "test:rust": "cargo test --workspace --locked",
-    "check": "npm run check --workspace @through-the-days/desktop",
+    "check": "npm run check --workspaces --if-present",
     "openspec": "OPENSPEC_TELEMETRY=0 openspec",
     "spec:list": "OPENSPEC_TELEMETRY=0 openspec list",
     "spec:validate": "OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive",

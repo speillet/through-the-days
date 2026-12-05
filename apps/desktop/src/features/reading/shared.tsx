@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApi, toCommandError, type JournalApi } from '../../api/client';
+import { useJournalPort, toCommandError, type JournalPort } from '../../api/client';
 import type { Entry, ReadingReport, ScoreMetric, SearchRequest } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TAB_STOP } from '../../components/keyboard';
@@ -245,7 +245,7 @@ export function Filters({ includeDates = true }: { includeDates?: boolean }) {
  * next save would conflict and could only offer to reload without it. If that save fails, the
  * choice is withdrawn again and the input keeps waiting for its retry.
  */
-async function saveInsightsChoice(api: JournalApi, entry: Entry, includeInInsights: boolean) {
+async function saveInsightsChoice(api: JournalPort, entry: Entry, includeInInsights: boolean) {
   const saver = findSaver(entry.date, entry.slot);
   const local = saver?.getSnapshot();
   if (!saver || !local?.entry || local.entry.id !== entry.id || local.needsReload) {
@@ -271,7 +271,7 @@ export function EntryPreview({
   origin?: ReadingOrigin;
   bookRequest?: SearchRequest;
 }) {
-  const api = useApi();
+  const api = useJournalPort();
   const { navigate } = useNavigation();
   const { filters, setBookId, setReturnView, setBookRequest } = useReading();
   // A change belongs to the revision it replaces. Until the refreshed view shows the saved

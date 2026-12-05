@@ -4,52 +4,12 @@
 //! uses a proxy and refuses plain HTTP. The key travels in its own field so nothing that records
 //! a request's metadata can reach it.
 
-use std::time::Duration;
-use zeroize::Zeroizing;
+pub use ai_protocol::{Failure, Method, Request, Response, Transport};
 
 /// The only host Claude requests go to (D-018).
 pub const CLAUDE_HOST: &str = "api.anthropic.com";
 /// The largest response body read from a provider; anything longer is a failure.
 const RESPONSE_LIMIT: u64 = 4 * 1024 * 1024;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    Get,
-    Post,
-}
-
-/// One request to the provider's API host.
-pub struct Request {
-    pub method: Method,
-    /// Path and query on the API host, starting with `/v1/`.
-    pub path: String,
-    /// Headers other than the key.
-    pub headers: Vec<(&'static str, String)>,
-    /// The header that carries the key, and the key.
-    pub key: (&'static str, Zeroizing<String>),
-    /// A JSON body. It holds the person's text for a correction request, so it is wiped once sent.
-    pub body: Option<Zeroizing<Vec<u8>>>,
-    pub timeout: Duration,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Response {
-    pub status: u16,
-    pub body: Vec<u8>,
-}
-
-/// Why no response arrived.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Failure {
-    /// No connection, a TLS or protocol failure, or a response too large to read.
-    Unreachable,
-    TimedOut,
-}
-
-/// Sends a request and waits for its response.
-pub trait Transport: Send + Sync {
-    fn send(&self, request: &Request) -> Result<Response, Failure>;
-}
 
 /// The real transport: HTTPS to one fixed API host.
 pub struct Https {

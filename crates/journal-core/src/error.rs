@@ -98,6 +98,12 @@ impl Error {
     }
 }
 
+impl From<practice_models::PracticeModelError> for Error {
+    fn from(_: practice_models::PracticeModelError) -> Self {
+        Self::Cbt
+    }
+}
+
 /// Whether SQLite failed because the database file itself is damaged, as opposed to a lock, a
 /// full disk or another storage failure.
 ///

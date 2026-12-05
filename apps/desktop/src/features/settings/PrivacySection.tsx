@@ -8,12 +8,12 @@ import { useStartup } from '../../state/startup';
 import { BACKUPS_KEPT } from '../../domain/backup';
 import '../backup/backup.css';
 import {useState} from 'react';
-import {useApi,toCommandError} from '../../api/client';
+import {useReadingPort,toCommandError} from '../../api/client';
 import {Button} from '../../components/Button';
 import {Notice} from '../../components/Notice';
 
 export function PrivacySection() {
-  const api=useApi();const [cleared,setCleared]=useState(false);const [error,setError]=useState<string|null>(null);
+  const api=useReadingPort();const [cleared,setCleared]=useState(false);const [error,setError]=useState<string|null>(null);
   async function clearSummaries(){setCleared(false);setError(null);try{await api.clearReadingSummaries();setCleared(true);}catch(caught){setError(toCommandError(caught).message);}}
   const dataLocation = useStartup().status?.dataLocation ?? null;
   return (

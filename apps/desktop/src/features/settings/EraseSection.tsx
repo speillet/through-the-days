@@ -5,7 +5,7 @@
 // same dialog when the journal can't be opened.
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useDesktopPort } from '../../api/client';
 import type { CommandError, StartupStatus } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -114,7 +114,7 @@ export function EraseDialog({ open, ...props }: EraseDialogProps) {
 }
 
 function OpenEraseDialog({ onClose, onErased }: Omit<EraseDialogProps, 'open'>) {
-  const api = useApi();
+  const api = useDesktopPort();
   const formId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const [typed, setTyped] = useState('');

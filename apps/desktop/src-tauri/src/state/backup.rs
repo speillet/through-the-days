@@ -787,7 +787,7 @@ mod tests {
         .collect();
         assert_eq!(names, expected);
         // Every state is one the renderer's BackupState union knows.
-        let types = include_str!("../../../src/api/types.ts");
+        let types = include_str!("../../../../../packages/journal-contracts/src/types.ts");
         let state_union = types
             .split("export type BackupState")
             .nth(1)
@@ -800,7 +800,7 @@ mod tests {
 
     #[test]
     fn keychain_warnings_serialise_with_the_renderer_names() {
-        let types = include_str!("../../../src/api/types.ts");
+        let types = include_str!("../../../../../packages/journal-contracts/src/types.ts");
         let warning_union = types
             .split("export type KeychainWarning")
             .nth(1)

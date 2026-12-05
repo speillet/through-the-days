@@ -1,5 +1,11 @@
 [workspace]
-members = ["crates/journal-core", "apps/desktop/src-tauri"]
+members = [
+    "crates/backup-format",
+    "crates/practice-models",
+    "crates/ai-protocol",
+    "crates/journal-core",
+    "apps/desktop/src-tauri",
+]
 resolver = "2"
 
 [workspace.package]

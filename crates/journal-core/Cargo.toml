@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+practice-models = { path = "../practice-models" }
+backup-format = { path = "../backup-format" }
 rusqlite = { version = "0.40", features = ["bundled", "backup", "serialize"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -21,6 +23,70 @@ sha2 = "0.10"
 # Opening backup-folder files without following symbolic links or waiting for named pipes.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[[test]]
+name = "journal"
+path = "tests/domains/journal/journal.rs"
+
+[[test]]
+name = "preferences"
+path = "tests/domains/journal/preferences.rs"
+
+[[test]]
+name = "emotions"
+path = "tests/domains/journal/emotions.rs"
+
+[[test]]
+name = "emotion_compatibility"
+path = "tests/domains/journal/emotion_compatibility.rs"
+
+[[test]]
+name = "reading"
+path = "tests/domains/reading/reading.rs"
+
+[[test]]
+name = "cbt"
+path = "tests/domains/practice/cbt.rs"
+
+[[test]]
+name = "cbt_practice"
+path = "tests/domains/practice/cbt_practice.rs"
+
+[[test]]
+name = "guided"
+path = "tests/domains/practice/guided.rs"
+
+[[test]]
+name = "act_compatibility"
+path = "tests/domains/practice/act_compatibility.rs"
+
+[[test]]
+name = "damaged"
+path = "tests/domains/persistence/damaged.rs"
+
+[[test]]
+name = "persistence"
+path = "tests/domains/persistence/persistence.rs"
+
+[[test]]
+name = "recovery"
+path = "tests/domains/preservation/recovery.rs"
+
+[[test]]
+name = "plan"
+path = "tests/domains/preservation/plan.rs"
+
+[[test]]
+name = "migration"
+path = "tests/domains/preservation/migration.rs"
+
+[[test]]
+name = "schema"
+path = "tests/domains/preservation/schema.rs"
+
+[[test]]
+name = "files"
+path = "tests/domains/preservation/files.rs"
 
 [lints]
 workspace = true

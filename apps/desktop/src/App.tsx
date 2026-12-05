@@ -4,7 +4,7 @@
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useCallback, useEffect, useRef } from 'react';
-import { ApiProvider, isTauri, useApi, type JournalApi } from './api/client';
+import { ApiProvider, isTauri, useDesktopPort, type JournalApi } from './api/client';
 import { Button } from './components/Button';
 import { NavigationRail } from './components/NavigationRail';
 import { Notice } from './components/Notice';
@@ -50,7 +50,7 @@ export function App({ api, initialView }: { api: JournalApi; initialView?: View 
 
 /** In the native app, closing the window or quitting waits for pending saves. */
 function ExitFlush() {
-  const api = useApi();
+  const api = useDesktopPort();
   useEffect(() => (isTauri() ? installExitFlush(api, getCurrentWindow()) : undefined), [api]);
   return null;
 }

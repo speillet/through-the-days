@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useApi } from '../../api/client';
+import { usePracticePort } from '../../api/client';
 import type { CbtApproach, CbtExercise, CbtPracticeCreated } from '../../api/practice-types';
 import { Button } from '../../components/Button';
 import { TAB_STOP } from '../../components/keyboard';
@@ -30,7 +30,7 @@ export function JournalAnalysis({
   onCreated(created: CbtPracticeCreated): void;
   onManual(approach?: CbtApproach): void;
 }) {
-  const api = useApi(),
+  const api = usePracticePort(),
     { visibility } = usePreferences();
   const { state, session, save, discard: discardSession } = useJournalAnalysis(api, date, entryId, onCreated);
   const {

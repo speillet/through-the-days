@@ -18,6 +18,7 @@ mod keychain;
 mod menu;
 mod paths;
 mod practice_commands;
+mod services;
 mod single_instance;
 #[cfg(debug_assertions)]
 mod smoke;

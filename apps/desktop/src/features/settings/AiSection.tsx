@@ -5,7 +5,7 @@
 // Claude Opus 5.5 preselected. SettingsView renders the section frame and its h2.
 
 import { useState, type FormEvent } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useAiPort } from '../../api/client';
 import type { AiStatus, KeyCheck } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Notice, type NoticeTone } from '../../components/Notice';
@@ -40,7 +40,7 @@ function checkedFeedback(status: AiStatus): Feedback {
 }
 
 export function AiSection() {
-  const api = useApi();
+  const api = useAiPort();
   const { status, setStatus } = useAi();
   const [busy, setBusy] = useState<Busy>(null);
   const [replacing, setReplacing] = useState(false);

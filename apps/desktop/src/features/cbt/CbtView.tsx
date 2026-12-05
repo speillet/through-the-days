@@ -10,7 +10,7 @@ import { PracticeContext } from './PracticeContext';
 import { JournalAnalysis } from './JournalAnalysis';
 import { flushAll, hasPending } from '../../state/flush';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useJournalPort, usePracticePort } from '../../api/client';
 import type { CbtActionPlan, CbtPlanTrashItem, CbtSession, CbtTrashItem } from '../../api/cbt-types';
 import { Button } from '../../components/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -30,7 +30,8 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, in
   initialPracticeId?: string; initialGuidedId?: string;
   initialSessionId?: string; initialPlanId?: string; sourceEntryId?: string; initialDate?: string;
 }) {
-  const api = useApi();
+  const api = usePracticePort();
+  const journal = useJournalPort();
   const { today } = useToday();
   const { preferences } = usePreferences();
   const { navigate } = useNavigation();
@@ -110,7 +111,7 @@ export function CbtView({ initialPracticeId, initialSessionId, initialPlanId, in
     setSection('plans'); setSelected({ kind: 'plan', record });
   }
   async function returnToJournal(record: CbtSession | CbtActionPlan | GuidedExercise) {
-    const entries = record.sourceEntryId ? await api.listEntries() : [];
+    const entries = record.sourceEntryId ? await journal.listEntries() : [];
     const entry = entries.find((entry) => entry.id === record.sourceEntryId);
     navigate('today', { date: entry?.date ?? record.date, slot: entry?.slot });
   }

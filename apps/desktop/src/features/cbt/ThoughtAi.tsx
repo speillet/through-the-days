@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useAiPort } from '../../api/client';
 import type { CbtRequest, CbtResult, RetainedCbtPrompt } from '../../api/cbt-types';
 import type { AiStatus } from '../../api/types';
 import { Button } from '../../components/Button';
@@ -10,7 +10,7 @@ import { useNavigation } from '../../state/navigation';
 import { CbtSupport } from './Support';
 
 export function ThoughtAi({ reflectionId, step, text, retained, retain }: { reflectionId: string; step: number; text: string; retained: RetainedCbtPrompt[]; retain(prompt: RetainedCbtPrompt): void }) {
-  const api = useApi();
+  const api = useAiPort();
   const { navigate } = useNavigation();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [preview, setPreview] = useState<CbtRequest | null>(null);

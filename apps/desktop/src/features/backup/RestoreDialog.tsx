@@ -8,7 +8,7 @@
 // opened is kept aside in the data folder and a new journal is made from the backup.
 
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePreservationPort } from '../../api/client';
 import type { BackupStatus, CommandError, ErrorCode, RestoreOutcome, RestoreSource } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -77,7 +77,7 @@ function OpenRestoreDialog({
   onClose,
   onRestored,
 }: RestoreDialogProps & { target: RestoreTarget }) {
-  const api = useApi();
+  const api = usePreservationPort();
   const formId = useId();
   const passphraseRef = useRef<HTMLInputElement>(null);
   const [passphrase, setPassphrase] = useState('');

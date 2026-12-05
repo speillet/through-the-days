@@ -7,7 +7,7 @@
 // passphrase just entered, stay visible.
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePreservationPort } from '../../api/client';
 import type { BackupStatus } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -21,7 +21,7 @@ import './backup.css';
 type Phase = 'idle' | 'backingUp' | 'done';
 
 export function BackupBanner() {
-  const api = useApi();
+  const api = usePreservationPort();
   const { status, error, refresh, setStatus, runMaintenance } = useBackup();
   const { navigate } = useNavigation();
   const { focusMode } = useFocusMode();

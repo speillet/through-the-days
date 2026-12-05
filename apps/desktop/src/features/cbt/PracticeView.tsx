@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePracticePort } from '../../api/client';
 import type { CbtExercise, CbtPractice, CbtPracticeAttempt } from '../../api/practice-types';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -24,7 +24,7 @@ export function PracticeView({
   onClose(): void;
   onOpen(attempt: CbtPracticeAttempt): void;
 }) {
-  const api = useApi(),
+  const api = usePracticePort(),
     { today } = useToday(),
     { preferences } = usePreferences(),
     { navigate } = useNavigation();

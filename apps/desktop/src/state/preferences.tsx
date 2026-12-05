@@ -15,7 +15,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { toCommandError, useApi } from '../api/client';
+import { toCommandError, useJournalPort } from '../api/client';
 import type { CommandError, Preferences } from '../api/types';
 import { DEFAULT_PREFERENCES, visibilityFor, type Visibility } from '../domain/preferences';
 import { applyAppearance } from './appearance';
@@ -42,7 +42,7 @@ export interface PreferencesContextValue {
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
 
 export function PreferencesProvider({ children, fallback = null }: { children?: ReactNode; fallback?: ReactNode }) {
-  const api = useApi();
+  const api = useJournalPort();
   const [preferences, setPreferences] = useState<Preferences | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [error, setError] = useState<CommandError | null>(null);

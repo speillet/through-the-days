@@ -1,5 +1,5 @@
 import { useCallback, type ComponentProps } from 'react';
-import { useApi } from '../../api/client';
+import { useReadingPort } from '../../api/client';
 import type { ReadingReport } from '../../api/types';
 import { Button } from '../../components/Button';
 import { TAB_STOP } from '../../components/keyboard';
@@ -162,7 +162,7 @@ export function RangeButtons({ range, size }: { range: number } & Pick<Component
 }
 
 export function MiniTimeline({ date, onSelect }: { date: string; onSelect: (date: string) => void }) {
-  const api = useApi();
+  const api = useReadingPort();
   const { preferences } = usePreferences();
   const range = preferences.timelineDays;
   const from = addDays(date, 1 - range);

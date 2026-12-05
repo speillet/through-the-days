@@ -9,7 +9,7 @@
 
 import { SpellCheck } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, useAiPort } from '../../api/client';
 import type { AiModel, CorrectionSurface } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
@@ -59,7 +59,7 @@ interface WritingCorrectionsProps {
 }
 
 export function WritingCorrections({ editor, readOnly, surface }: WritingCorrectionsProps) {
-  const api = useApi();
+  const api = useAiPort();
   const ai = useAi();
   const [state, setState] = useState<State>({ phase: 'idle' });
   const titleId = useId();

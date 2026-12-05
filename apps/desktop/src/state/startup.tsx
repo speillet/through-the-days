@@ -2,7 +2,7 @@
 // and a way to reopen every view after the journal itself was replaced.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { toCommandError, useApi } from '../api/client';
+import { toCommandError, useDesktopPort } from '../api/client';
 import type { CommandError, StartupStatus } from '../api/types';
 import type { NoticeTone } from '../components/Notice';
 import { discardAllSavers } from './autosave';
@@ -38,7 +38,7 @@ export interface StartupContextValue {
 const StartupContext = createContext<StartupContextValue | null>(null);
 
 export function StartupProvider({ children }: { children?: ReactNode }) {
-  const api = useApi();
+  const api = useDesktopPort();
   const [status, setStatusState] = useState<StartupStatus | null>(null);
   const [error, setError] = useState<CommandError | null>(null);
   const [journalKey, setJournalKey] = useState(0);

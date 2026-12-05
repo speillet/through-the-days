@@ -3,7 +3,7 @@
 // Every status shown comes from the journal; nothing claims success early.
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePreservationPort } from '../../api/client';
 import type { BackupRecord, BackupStatus, RestoreOutcome } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Notice, type NoticeTone } from '../../components/Notice';
@@ -41,7 +41,7 @@ interface Feedback {
 }
 
 export function BackupSection() {
-  const api = useApi();
+  const api = usePreservationPort();
   const { status, setStatus, runMaintenance } = useBackup();
   const { timeZone } = usePreferences().preferences;
   const { reloadJournal } = useStartup();

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toCommandError, useApi } from '../../api/client';
+import { toCommandError, usePracticePort } from '../../api/client';
 import type { CbtActionPlan, CbtOutcome } from '../../api/cbt-types';
 import { Button } from '../../components/Button';
 import { CBT_OUTCOMES } from '../../domain/cbt';
@@ -8,7 +8,7 @@ import { usePreferences } from '../../state/preferences';
 
 /** An off-screen check-in must not consume the person's one optional offer. */
 export function CbtReviewReminder({ enabled }: { enabled: boolean }) {
-  const api = useApi(),
+  const api = usePracticePort(),
     { navigate } = useNavigation(),
     { preferences } = usePreferences();
   const active = enabled && !preferences.gentle;
