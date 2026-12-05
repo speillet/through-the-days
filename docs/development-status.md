@@ -14,6 +14,24 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Terminal acceptance, automated part, on December 5, 2026
+
+Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is prepared, not completed: its manual checks follow [the terminal acceptance protocol](terminal-acceptance.md) and have not been run yet, so the task stays unchecked.
+- **Synthetic journal.** `make terminal-acceptance` creates a new temporary folder with a synthetic journal, its backup folder and plan (`REMEMBER=1` makes the plan remember the passphrase), and prints the command that runs the development `diary` on it. The journal holds French with a quotation, a list and a joined emoji, Japanese, a long entry, writing the terminal shows read-only, check-in answers and this week's notes (`apps/terminal/examples/acceptance_journal.rs`).
+- **Automated checks** of the real development binary on a pseudo-terminal (`apps/terminal/tests/acceptance.rs`), with temporary data folders:
+  - a window shrunk below 80×24 shows only the request for a larger window, without journal text, and, enlarged again, the editor with the text being typed, which is then saved;
+  - without `NO_COLOR` colour is drawn, and with it no colour parameter is sent at all, while the selected slot and the chosen score stay in reverse video;
+  - accents, a joined emoji and Japanese text, as an input method commits it, are saved exactly as typed;
+  - a paste of 1,500 lines arrives whole through bracketed paste and is saved as pasted;
+  - `diary` refuses a folder another process holds, exits with status 1 and changes no file, and while it runs another process cannot claim the folder until it has quit.
+- **Desktop side.** A desktop-shell test holds the data folder through the shared lock, as `diary` does, and checks that the desktop refuses with "This journal is already open in Through the Days or diary. Quit the other program, then try again.", changes nothing, and opens once the folder is released.
+- **Pseudo-terminal run** of `diary` on the synthetic journal at 80×24: today's French entry with its quotation, list, scores, emotion and answers; yesterday's Evening with its difficulty and small win; the long entry; the read-only note on the writing from another editor; this week's coverage, measures and days; at quit, the passphrase fields, then Control-Q and "Today’s backup was not made. Through the Days makes it when it next opens."
+- **Still manual** (task 8.1): both terminal apps, light and dark themes, French dead keys and the Japanese input method as typed, each Keychain dialog answer, SSH, Secure Keyboard Entry, refusal with the desktop app itself, closing a real window, scrollback, and VoiceOver.
+- **Reconciliation** (task 8.2, first part): README, the product reference, the roadmap, the technical design, acceptance coverage and the decision register now describe the terminal journal as implemented, with its manual acceptance pending, instead of planned. Syncing its requirements into the main specs and archiving the change wait for the manual acceptance, so task 8.2 stays unchecked.
+- **Totals:**
+  - the terminal crate passes 204 tests, and `cargo test --workspace` passes 562 tests with 4 ignored, the desktop-shell refusal test included;
+  - strict Clippy and `cargo fmt` are clean; `npm run spec:validate` passes 32 items and `npm run openspec -- validate --archived --no-interactive` 2.
+
 ## Terminal backup on December 5, 2026
 
 Task 7.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is delivered. `diary` makes the daily backup when the person quits with `q` or Control-Q and it is due, and `b` backs up now (D-037):

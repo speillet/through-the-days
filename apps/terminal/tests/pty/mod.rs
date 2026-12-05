@@ -76,11 +76,22 @@ pub fn pseudo_terminal() -> (File, OwnedFd) {
 /// it receives the hang-up signal when the terminal closes; otherwise it only finds the
 /// terminal gone.
 pub fn start(data: &DataPaths, terminal: OwnedFd, leader: bool) -> Child {
+    start_with(data, terminal, leader, &[])
+}
+
+/// [`start`], with these environment variables set too, such as `NO_COLOR`.
+pub fn start_with(
+    data: &DataPaths,
+    terminal: OwnedFd,
+    leader: bool,
+    variables: &[(&str, &str)],
+) -> Child {
     let mut command = Command::new(env!("CARGO_BIN_EXE_diary"));
     command
         .env(DATA_DIR_OVERRIDE, &data.data_dir)
         .env("TERM", "xterm-256color")
         .env_remove("NO_COLOR")
+        .envs(variables.iter().copied())
         .stdin(Stdio::from(terminal.try_clone().unwrap()))
         .stdout(Stdio::from(terminal.try_clone().unwrap()))
         .stderr(Stdio::from(terminal));
@@ -215,5 +226,46 @@ pub fn wait_for_exit_reading(
             );
         }
         thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Changes the terminal's size, as resizing its window does; the kernel tells the session's
+/// foreground process with SIGWINCH.
+pub fn resize(controller: &File, rows: u16, columns: u16) {
+    let size = libc::winsize {
+        ws_row: rows,
+        ws_col: columns,
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    };
+    // SAFETY: TIOCSWINSZ reads the size given on a descriptor owned by the caller.
+    let set = unsafe { libc::ioctl(controller.as_raw_fd(), libc::TIOCSWINSZ, &raw const size) };
+    assert_ne!(set, -1, "TIOCSWINSZ: {}", io::Error::last_os_error());
+}
+
+/// Writes `bytes` to diary, reading what it draws meanwhile into `output`, so neither side
+/// waits on a full terminal.
+pub fn write_reading(controller: &mut File, bytes: &[u8], output: &mut Vec<u8>) {
+    use std::io::Write;
+    let started = Instant::now();
+    let mut chunk = [0; 4096];
+    let mut written = 0;
+    while written < bytes.len() {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "diary stopped reading its input"
+        );
+        match controller.write(&bytes[written..]) {
+            Ok(count) => written += count,
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+            Err(error) => panic!("writing to the terminal failed: {error}"),
+        }
+        match controller.read(&mut chunk) {
+            Ok(read) => output.extend_from_slice(&chunk[..read]),
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {
+                thread::sleep(Duration::from_millis(1));
+            }
+            Err(error) => panic!("reading the terminal failed: {error}"),
+        }
     }
 }

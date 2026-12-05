@@ -20,7 +20,7 @@ APP_BUNDLE := $(CARGO_TARGET_DIR)/$(PROFILE)/bundle/macos/Through the Days.app
 TERMINAL_PACKAGE := through-the-days-terminal
 BINDIR ?= $(HOME)/.local/bin
 
-.PHONY: help setup check build open run dev terminal terminal-dev install-terminal
+.PHONY: help setup check build open run dev terminal terminal-dev terminal-acceptance install-terminal
 
 help:
 	@printf '%s\n' \
@@ -32,6 +32,7 @@ help:
 	  'make dev    Start the development app with live reloading.' \
 	  '' \
 	  'make terminal-dev      Run diary, the terminal journal, on the development journal.' \
+	  'make terminal-acceptance  Make a synthetic journal for the manual acceptance of diary.' \
 	  'make terminal          Build diary (release by default) without installing it.' \
 	  'make install-terminal  Install a release diary in $(BINDIR); it opens your real journal.' \
 	  '' \
@@ -67,6 +68,20 @@ terminal:
 # A development build: it uses TTD_DATA_DIR when set, otherwise the .dev data folder.
 terminal-dev:
 	cargo run -p $(TERMINAL_PACKAGE) --locked
+
+# A fresh synthetic journal and backup folder in a new temporary folder, for the manual
+# acceptance in docs/terminal-acceptance.md. REMEMBER=1 makes the plan remember the passphrase.
+terminal-acceptance:
+	@folder="$$(mktemp -d "$${TMPDIR:-/tmp}/diary-acceptance.XXXXXX")" && \
+	  cargo run -q -p $(TERMINAL_PACKAGE) --locked --example acceptance_journal -- \
+	    "$$folder/journal" $(if $(REMEMBER),--remember,) > /dev/null && \
+	  cargo build -q -p $(TERMINAL_PACKAGE) --locked && \
+	  printf '%s\n' \
+	    'A synthetic journal is ready. Quit Through the Days, then run diary on it with:' \
+	    '' \
+	    "  TTD_DATA_DIR=\"$$folder/journal/data\" \"$(CARGO_TARGET_DIR)/debug/diary\"" \
+	    '' \
+	    "Its backups go to $$folder/journal/Backups; the whole folder can go once you are done."
 
 install-terminal:
 	@if [ "$(PROFILE)" != "release" ]; then \
