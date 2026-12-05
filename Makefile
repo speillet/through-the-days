@@ -72,14 +72,17 @@ terminal-dev:
 # A fresh synthetic journal and backup folder in a new temporary folder, for the manual
 # acceptance in docs/terminal-acceptance.md. REMEMBER=1 makes the plan remember the passphrase.
 terminal-acceptance:
+	@printf '%s\n' 'Building the development diary and a synthetic journal; the first build takes a few minutes.'
 	@folder="$$(mktemp -d "$${TMPDIR:-/tmp}/diary-acceptance.XXXXXX")" && \
-	  cargo run -q -p $(TERMINAL_PACKAGE) --locked --example acceptance_journal -- \
+	  cargo build -p $(TERMINAL_PACKAGE) --locked --bin diary --example acceptance_journal && \
+	  "$(CARGO_TARGET_DIR)/debug/examples/acceptance_journal" \
 	    "$$folder/journal" $(if $(REMEMBER),--remember,) > /dev/null && \
-	  cargo build -q -p $(TERMINAL_PACKAGE) --locked && \
+	  cp "$(CARGO_TARGET_DIR)/debug/diary" "$$folder/diary" && \
 	  printf '%s\n' \
-	    'A synthetic journal is ready. Quit Through the Days, then run diary on it with:' \
 	    '' \
-	    "  TTD_DATA_DIR=\"$$folder/journal/data\" \"$(CARGO_TARGET_DIR)/debug/diary\"" \
+	    'A synthetic journal is ready. Run this development diary on it with:' \
+	    '' \
+	    "  TTD_DATA_DIR=\"$$folder/journal/data\" \"$$folder/diary\"" \
 	    '' \
 	    "Its backups go to $$folder/journal/Backups; the whole folder can go once you are done."
 
