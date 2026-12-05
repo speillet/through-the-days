@@ -34,7 +34,8 @@ Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/task
   | A1–A4 window size | As expected | Not run yet |
   | B1 light and dark themes | As expected | Not run yet |
   | B2 `NO_COLOR` | As expected | Not run yet |
-  | Sections C to H | Not run yet | Not run yet |
+  | C1–C6 dead keys, French quotation marks, Character Viewer emoji, Japanese input method, long paste, Option letters | As expected | Not run yet |
+  | C7 and sections D to H | Not run yet | Not run yet |
 - **Reconciliation** (task 8.2, first part): README, the product reference, the roadmap, the technical design, acceptance coverage and the decision register now describe the terminal journal as implemented, with its manual acceptance pending, instead of planned. Syncing its requirements into the main specs and archiving the change wait for the manual acceptance, so task 8.2 stays unchecked.
 - **Totals:**
   - the terminal crate passes 204 tests, and `cargo test --workspace` passes 562 tests with 4 ignored, the desktop-shell refusal test included;
