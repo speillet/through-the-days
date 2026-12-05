@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Through the Days keeps one local journal authority and one native desktop shell. The internal boundaries below make that system easier to verify and delegate without introducing separate services or databases.
+Through the Days keeps one local journal authority with two native programs: the accessible desktop shell and the `diary` terminal interface. The internal boundaries below make that system easier to verify and delegate without introducing separate services or databases. Both programs share `journal-host` for paths, restore coordination, the exclusive data-folder lock and the backup Keychain item.
 
 ## Contexts
 
@@ -13,7 +13,9 @@ Through the Days keeps one local journal authority and one native desktop shell.
 | Practice | `journal-core` | CBT worksheets, ACT exercises, action plans, evidence, journal-source selections and practice paths |
 | Preservation | `journal-core` + native orchestration | Backup plan, encrypted backup format, registry, restore, migration and erasure |
 | AI Assistance | Tauri shell | Consent-bounded requests, provider protocols, model gates, normalization and evaluation |
-| Desktop Platform | Tauri shell + React composition | IPC, windows, Keychain, paths, diagnostics, startup and flush-before-exit |
+| Application Host | `journal-host` | Shared application paths, development folder rules, restore marker/replacement, data-folder ownership and backup Keychain item |
+| Desktop Platform | Tauri shell + React composition | IPC, windows, desktop diagnostics, startup and flush-before-exit |
+| Terminal Platform | `apps/terminal` | Pseudo-terminal rendering, keyboard/input workflows and terminal-specific presentation around the shared journal/host authority |
 
 ## Dependency direction
 
@@ -32,7 +34,7 @@ shared value types
 
 Persistence, provider HTTP, Keychain and React are adapters. A domain model may depend on a shared value type or a port, never on an adapter implementation. A domain must not import another domain's storage or table helpers.
 
-The public `Journal` facade and composed `JournalApi` may temporarily expose several contexts. New consumers should request the narrowest port they need, and compatibility facades should shrink only after all consumers move.
+The public `Journal` facade and composed `JournalApi` remain as compatibility boundaries across several contexts. New consumers request the narrowest port they need; shrinking either facade is follow-up cleanup only after all consumers have moved.
 
 ## Current extraction gates
 
@@ -65,6 +67,8 @@ The shared TypeScript contracts live in `packages/journal-contracts`; compatibil
 
 Native commands are grouped under `apps/desktop/src-tauri/src/commands/`; `services/` contains application services that receive an already-locked `Core` or `AppState` and never introduce another locking policy.
 
+`crates/journal-host/` is below both native front-ends and above `journal-core` for host concerns only. It does not own journal documents, CBT/ACT records or provider requests. `apps/desktop` and `apps/terminal` must each claim the shared ownership lock before opening, cleaning, restoring or backing up the journal.
+
 The scoped source context after this first extraction is:
 
 | Scope | Source lines |
@@ -90,7 +94,7 @@ Practice remains the largest bounded context because worksheets, ACT exercises, 
 
 ## Context-hotspot baseline
 
-The `reduce-domain-context` change starts after the first domain extraction. These are the composition hotspots still above the workflow-local budgets:
+The `reduce-domain-context` change started after the first domain extraction. These were its composition hotspots before the workflow-local extraction:
 
 | Hotspot | Lines before next extraction | Current responsibility |
 |---|---:|---|
@@ -115,6 +119,8 @@ The `reduce-domain-context` continuation further reduced the composition hotspot
 | `ai/mod.rs` | 874 | 207 | provider DTO/state construction, exports and shared free helpers |
 
 The moved workflows remain behind their public facades: `createMemoryApi`, `createPracticePreview`, `StartupGate`, `PathView`, `Ai` and all native command names. Architecture guards enforce the 250/200/150/250/250-line composition budgets and reject broad API or storage/Tauri dependencies in the extracted workflow modules.
+
+The complete boundary and hotspot refactor is delivered on `main` in squash commit `c9f450c`, from [PR #156](https://github.com/speillet/through-the-days/pull/156). The refactor keeps the compatibility facades while `journal-core`, `journal-host`, the desktop shell and the terminal journal remain distinct authorities.
 
 ## Baseline before refactoring
 

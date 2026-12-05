@@ -180,16 +180,23 @@ Milestone 1 layout:
 through-the-days/
 ├── crates/journal-core/      # journal authority: entry aggregate, validation, SQLite, trash, backups
 ├── crates/journal-host/      # data folder, ownership lock, backup Keychain item; no Tauri
+├── crates/practice-models/   # Tauri-free Practice value types
+├── crates/backup-format/     # encrypted backup byte/format contract
+├── crates/ai-protocol/       # provider-neutral AI transport contract
+├── packages/journal-contracts/ # renderer Journal, Reading, Practice and platform ports
 ├── apps/desktop/
 │   ├── src/                  # React interface: api, domain, state, components, features, styles, guards
 │   ├── e2e/                  # Playwright tests with synthetic data
 │   ├── native-smoke/         # debug-only native smoke scenarios
 │   └── src-tauri/            # native shell: commands, dialogs, Keychain, flush before quit
+├── apps/terminal/            # diary binary using journal-core and journal-host
 ├── docs/                     # product, design, backup format, ADRs
 └── openspec/                 # delivered specs and proposed changes
 ```
 
 `crates/journal-host/` holds the Tauri-free code that any program opening the journal needs, moved from the desktop shell without behavior change: data-folder resolution with the development rules, the restore marker and journal replacement, the ownership lock and the backup passphrase's Keychain item. The terminal journal adds `apps/terminal/` (the `diary` binary) on top of it. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
+
+Within that repository layout, `journal-core` remains the journal and SQLite transaction authority. The small `practice-models`, `backup-format` and `ai-protocol` crates contain only contracts or models that can be compiled and delegated without Tauri, React or a journal connection. The renderer keeps native and synthetic adapters behind the independent TypeScript contracts, while desktop commands and application services retain the existing lock and backup ownership.
 
 The planned layout for later milestones:
 
