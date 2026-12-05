@@ -14,12 +14,14 @@
 
 use crate::{
     app::{App, Control},
+    backup::{BackupNote, Backups, PASSPHRASE_ITEM},
     launch::Session,
     report,
     theme::Theme,
     view,
 };
 use chrono::Utc;
+use journal_host::keychain::platform_store;
 use ratatui::{
     Terminal,
     backend::CrosstermBackend,
@@ -54,8 +56,9 @@ enum Ending {
     Signal,
 }
 
-/// Shows the journal until the person quits.
-pub fn run(session: Session) -> io::Result<()> {
+/// Shows the journal until the person quits, and returns what to say about backups when
+/// they quit with a key. Any other ending makes no backup.
+pub fn run(session: Session) -> io::Result<Option<BackupNote>> {
     let stop = Arc::new(AtomicBool::new(false));
     for signal in [
         signal_hook::consts::SIGTERM,
@@ -66,11 +69,17 @@ pub fn run(session: Session) -> io::Result<()> {
     }
     install_panic_hook();
     let theme = Theme::from_environment();
+    let backups = Backups::new(
+        session.backup_plan().cloned(),
+        session.plan_path().to_path_buf(),
+        Some(Arc::from(platform_store(PASSPHRASE_ITEM))),
+    );
     let mut app = App::new(
         session.preferences(),
         session.preferences_unreadable(),
         Utc::now(),
-    );
+    )
+    .with_backups(backups);
     app.load(session.journal());
     let mut screen = Screen::enter()?;
     let events = read_events()?;
@@ -90,7 +99,9 @@ pub fn run(session: Session) -> io::Result<()> {
     drop(screen);
     drop(session);
     match ended {
-        Ok(result) => result.map(|_| ()),
+        Ok(Ok(Ending::Quit)) => Ok(app.closing().cloned()),
+        Ok(Ok(Ending::Signal)) => Ok(None),
+        Ok(Err(error)) => Err(error),
         Err(payload) => panic::resume_unwind(payload),
     }
 }
@@ -127,7 +138,10 @@ fn session_loop(
                 return Err(io::Error::other("terminal events stopped"));
             }
         }
-        app.tick(Utc::now(), session.preferences(), session.journal());
+        // A backup made as diary quits ends the session once it is done.
+        if app.tick(Utc::now(), session.preferences(), session.journal()) == Control::Quit {
+            return Ok(Ending::Quit);
+        }
     }
 }
 

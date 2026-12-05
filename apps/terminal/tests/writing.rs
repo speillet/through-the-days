@@ -246,6 +246,15 @@ impl Store for Failing<'_> {
         }
         self.journal.save_weekly_notes(date, notes, revision)
     }
+
+    fn start_backup(
+        &self,
+        folder: &std::path::Path,
+        passphrase: zeroize::Zeroizing<String>,
+        now: i64,
+    ) -> Result<std::sync::mpsc::Receiver<Result<journal_core::BackupInfo, Error>>, Error> {
+        Store::start_backup(self.journal, folder, passphrase, now)
+    }
 }
 
 /// terminal-journal — Writing first in the terminal / Save failure keeps the text.

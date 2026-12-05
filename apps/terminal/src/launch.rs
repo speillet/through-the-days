@@ -7,11 +7,12 @@
 //! not even the ownership lock file. Everything that reads the journal happens after the
 //! folder's exclusive ownership is claimed (desktop-shell, One running copy).
 
-use journal_core::{Error, Journal, Preferences, schema_version};
+use journal_core::{BackupPlan, Error, Journal, Preferences, schema_version};
 use journal_host::{ownership::lock_data_folder, paths::DataPaths};
 use std::{
     fs::{self, File},
     io,
+    path::{Path, PathBuf},
 };
 
 /// Why `diary` did not open the journal. A refusal changes nothing in the data folder.
@@ -69,12 +70,16 @@ impl Refusal {
     }
 }
 
-/// The open journal, its display preferences and the data folder's ownership. Dropping it
-/// closes the journal first, then releases the folder.
+/// The open journal, its display preferences, the backup plan and the data folder's
+/// ownership. Dropping it closes the journal first, then releases the folder.
 pub struct Session {
     journal: Journal,
     preferences: Preferences,
     preferences_unreadable: bool,
+    /// The backup plan this Mac shares with Through the Days, or `None` when it could not be
+    /// read: then diary makes no backup and never writes the plan.
+    backup_plan: Option<BackupPlan>,
+    plan_path: PathBuf,
     /// Declared last, so it is dropped after the journal.
     _owner: File,
 }
@@ -92,6 +97,17 @@ impl Session {
     /// The stored display preferences could not be read; they are never rewritten here.
     pub fn preferences_unreadable(&self) -> bool {
         self.preferences_unreadable
+    }
+
+    /// The backup plan as read at launch, or `None` when it could not be read. A missing plan
+    /// is the default plan, with no backup folder.
+    pub fn backup_plan(&self) -> Option<&BackupPlan> {
+        self.backup_plan.as_ref()
+    }
+
+    /// Where the backup plan is stored.
+    pub fn plan_path(&self) -> &Path {
+        &self.plan_path
     }
 }
 
@@ -135,10 +151,14 @@ pub fn open(paths: &DataPaths) -> Result<Session, Refusal> {
         Ok(preferences) => (preferences, false),
         Err(_) => (Preferences::default(), true),
     };
+    // Read once the folder is owned, as Through the Days may have been writing it.
+    let backup_plan = BackupPlan::load(&paths.plan).ok();
     Ok(Session {
         journal,
         preferences,
         preferences_unreadable,
+        backup_plan,
+        plan_path: paths.plan.clone(),
         _owner: owner,
     })
 }

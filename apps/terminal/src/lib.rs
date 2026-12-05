@@ -5,7 +5,8 @@
 //! data folder's ownership and refuses, rather than repairs, any journal it cannot read. It shows
 //! a date's Morning and Evening entries, navigates dates, edits an entry's writing as light
 //! Markdown (`markdown`, `writing`) and its check-in (`checkin`), with the desktop's depth,
-//! Gentle view, completion and check-in rules (`rules`).
+//! Gentle view, completion and check-in rules (`rules`). It rereads the journal (`reading`)
+//! and makes today's backup as it quits, or on request (`backup`).
 //! Journal text appears only on the terminal's alternate screen; nothing else in the crate
 //! prints, apart from `report`, which never prints journal content.
 
@@ -13,6 +14,8 @@
 
 pub mod app;
 pub mod autosave;
+pub mod backup;
+pub mod backup_view;
 pub mod calendar;
 pub mod checkin;
 pub mod checkin_view;

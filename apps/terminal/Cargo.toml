@@ -26,8 +26,12 @@ unicode-width = "0.2"
 signal-hook = "0.4"
 # Identifiers of the small wins and activities added in the check-in, as journal-core's own.
 uuid = { version = "1", features = ["v4"] }
+# The backup passphrase typed in a session is wiped from memory when it is dropped.
+zeroize = "1"
 
 [dev-dependencies]
+# The in-memory Keychain for the backup tests, so they never touch the real Keychain.
+journal-host = { path = "../../crates/journal-host", features = ["test-support"] }
 # A pseudo-terminal for the tests that close diary's terminal while it runs.
 libc = "0.2"
 # Typed text of every shape for the Markdown round-trip properties.

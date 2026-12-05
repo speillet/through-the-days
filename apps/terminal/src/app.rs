@@ -14,6 +14,7 @@
 
 use crate::{
     autosave::SaveFailure,
+    backup::{BackupNote, Backups, Step},
     checkin::{CheckIn, Request},
     editor::is_hidden_control,
     markdown::{self, MarkdownError},
@@ -22,8 +23,16 @@ use crate::{
     writing::Writing,
 };
 use chrono::{DateTime, Days, NaiveDate, Utc};
-use journal_core::{Depth, Entry, Error, Journal, Preferences, SearchRequest, Slot, WeeklyReview};
+use journal_core::{
+    BackupInfo, Depth, Entry, Error, Journal, Preferences, SearchRequest, Slot, WeeklyReview,
+};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use std::{
+    path::Path,
+    sync::mpsc::{self, Receiver},
+    thread,
+};
+use zeroize::Zeroizing;
 
 /// Rows moved by Page Up and Page Down.
 const PAGE: u16 = 10;
@@ -84,6 +93,15 @@ pub trait Store: Entries {
         notes: &str,
         revision: u32,
     ) -> Result<WeeklyReview, Error>;
+    /// Takes the journal's snapshot for a backup, then encrypts, verifies, publishes and
+    /// registers it in `folder` on a worker thread, without the journal. The receiver yields
+    /// the backup, or why it could not be made; a snapshot that cannot be taken is the error.
+    fn start_backup(
+        &self,
+        folder: &Path,
+        passphrase: Zeroizing<String>,
+        now: i64,
+    ) -> Result<Receiver<Result<BackupInfo, Error>>, Error>;
 }
 
 impl Store for Journal {
@@ -98,6 +116,24 @@ impl Store for Journal {
         revision: u32,
     ) -> Result<WeeklyReview, Error> {
         Journal::save_weekly_notes(self, date, notes, revision)
+    }
+
+    fn start_backup(
+        &self,
+        folder: &Path,
+        passphrase: Zeroizing<String>,
+        now: i64,
+    ) -> Result<Receiver<Result<BackupInfo, Error>>, Error> {
+        let snapshot = self.backup_snapshot()?;
+        let folder = folder.to_path_buf();
+        let (sender, receiver) = mpsc::channel();
+        thread::Builder::new()
+            .name("backup".into())
+            .spawn(move || {
+                let _ = sender.send(snapshot.publish(&folder, &passphrase, now));
+            })
+            .map_err(|_| Error::Backup)?;
+        Ok(receiver)
     }
 }
 
@@ -123,6 +159,8 @@ pub enum Notice {
     QuitUnsaved,
     /// Quick Check-in asks only for scores, which are hidden.
     NoCheckIn,
+    /// What Back up now made, or why it cannot be made here.
+    Backup(String),
 }
 
 impl Notice {
@@ -141,12 +179,16 @@ impl Notice {
             Self::NoCheckIn => {
                 "Quick Check-in asks only for scores, and scores are hidden. Press d to choose another writing depth."
             }
+            Self::Backup(text) => text,
         }
     }
 
     /// Whether the notice reports a failure rather than explaining.
     pub fn is_failure(&self) -> bool {
-        !matches!(self, Self::Completion(_) | Self::NoCheckIn)
+        !matches!(
+            self,
+            Self::Completion(_) | Self::NoCheckIn | Self::Backup(_)
+        )
     }
 }
 
@@ -184,6 +226,10 @@ pub struct App {
     /// Whether the reading views are shown.
     browsing: bool,
     notice: Option<Notice>,
+    /// Today's backup when diary quits, and Back up now.
+    backups: Backups,
+    /// What to say about backups once diary has closed, set when the person quits.
+    closing: Option<BackupNote>,
     /// After a failed save on quit, the next Control-Q quits without saving.
     quit_armed: bool,
 }
@@ -222,8 +268,17 @@ impl App {
             reading: Reading::new(today, today),
             browsing: false,
             notice: None,
+            backups: Backups::default(),
+            closing: None,
             quit_armed: false,
         }
+    }
+
+    /// The session's backup settings: the backup plan, where it is stored and the Keychain
+    /// store. Without them, no backup folder is chosen.
+    pub fn with_backups(mut self, backups: Backups) -> Self {
+        self.backups = backups;
+        self
     }
 
     /// Reads the entries of the date shown.
@@ -249,13 +304,17 @@ impl App {
         }
         let control = key.modifiers.contains(KeyModifiers::CONTROL);
         if control && matches!(key.code, KeyCode::Char('c' | 'q')) {
-            return self.quit(store);
+            return self.quit(now, store);
         }
         if control && key.code == KeyCode::Char('l') {
             return Control::Redraw;
         }
         self.quit_armed = false;
         self.notice = None;
+        // A backup under way is drawn over everything and takes every key.
+        if self.backups.flow().is_some() {
+            return self.handle_backup(key, now, store);
+        }
         if self.writing.is_some() {
             self.handle_writing(key, now, store);
             return Control::Continue;
@@ -278,11 +337,12 @@ impl App {
             return Control::Continue;
         }
         match key.code {
-            KeyCode::Char('q') => return Control::Quit,
+            KeyCode::Char('q') => return self.quit(now, store),
             KeyCode::Esc if self.help => self.help = false,
             KeyCode::Char('?') => self.help = !self.help,
             KeyCode::Enter => self.start_writing(),
             KeyCode::Char('i') => self.open_check_in(),
+            KeyCode::Char('b') => self.back_up_now(now, store),
             KeyCode::Char('r') => self.open_reading(None, store),
             KeyCode::Char('/') => self.open_reading(Some(Tab::Search), store),
             KeyCode::Char('d') => self.change_depth(store),
@@ -307,7 +367,9 @@ impl App {
     /// Inserts pasted text in the editor, the check-in's focused field, the search words or the
     /// weekly notes. Like a typed key, a paste ends a pending request to quit without saving.
     pub fn paste(&mut self, text: &str, now: DateTime<Utc>) {
-        if let Some(writing) = self.writing.as_mut() {
+        if self.backups.flow().is_some() {
+            self.backups.paste(text);
+        } else if let Some(writing) = self.writing.as_mut() {
             writing.paste(text, now);
         } else if let Some(check_in) = self.check_in.as_mut() {
             check_in.paste(text, now);
@@ -320,11 +382,26 @@ impl App {
         self.notice = None;
     }
 
-    /// Saves writing and answers whose quiet moment has passed, and follows the journal date
-    /// across midnight in the preference time zone, as the desktop's Today view does: an entry
-    /// open, saved or being typed, stays on its date, and a view with no entry open moves on to
-    /// the new date with the same slot, keeping an empty editor or check-in open.
-    pub fn tick(&mut self, now: DateTime<Utc>, preferences: &Preferences, store: &impl Store) {
+    /// Follows a backup under way, saves writing and answers whose quiet moment has passed,
+    /// and follows the journal date across midnight in the preference time zone, as the
+    /// desktop's Today view does: an entry open, saved or being typed, stays on its date, and a
+    /// view with no entry open moves on to the new date with the same slot, keeping an empty
+    /// editor or check-in open. Returns [`Control::Quit`] once the backup made as diary quits
+    /// is done.
+    pub fn tick(
+        &mut self,
+        now: DateTime<Utc>,
+        preferences: &Preferences,
+        store: &impl Store,
+    ) -> Control {
+        match self.backups.poll(store, now) {
+            Step::Continue => {}
+            Step::Back(text) => self.notice = text.map(Notice::Backup),
+            Step::Quit(note) => {
+                self.closing = Some(note);
+                return Control::Quit;
+            }
+        }
         if self
             .writing
             .as_ref()
@@ -364,6 +441,7 @@ impl App {
                 self.open_check_in();
             }
         }
+        Control::Continue
     }
 
     /// Saves writing, answers and weekly notes not saved yet; returns whether everything typed
@@ -441,6 +519,16 @@ impl App {
     /// The check-in, while the person answers it.
     pub fn check_in(&self) -> Option<&CheckIn> {
         self.check_in.as_ref()
+    }
+
+    /// The session's backups and the backup under way.
+    pub fn backups(&self) -> &Backups {
+        &self.backups
+    }
+
+    /// What to say about backups once diary has closed, after the person quit.
+    pub fn closing(&self) -> Option<&BackupNote> {
+        self.closing.as_ref()
     }
 
     /// The reading views.
@@ -625,7 +713,7 @@ impl App {
             .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT);
         if plain && !self.reading.typing() {
             match key.code {
-                KeyCode::Char('q') => return Control::Quit,
+                KeyCode::Char('q') => return self.quit(now, store),
                 KeyCode::Char('?') => {
                     self.help = !self.help;
                     return Control::Continue;
@@ -771,13 +859,72 @@ impl App {
         }
     }
 
-    fn quit(&mut self, store: &impl Store) -> Control {
-        if self.quit_armed || self.flush(store) {
+    /// Quits once writing, answers and notes are saved, or after a second Control-Q leaves
+    /// them, making today's backup first when it is due (D-037). Quitting while a backup is
+    /// under way leaves it unmade, with the plan unchanged.
+    fn quit(&mut self, now: DateTime<Utc>, store: &impl Store) -> Control {
+        let today = self.backup_date(now);
+        if let Some(note) = self.backups.abandon(&today) {
+            self.closing = Some(note);
             return Control::Quit;
         }
-        self.quit_armed = true;
-        self.notice = Some(Notice::QuitUnsaved);
+        if !(self.quit_armed || self.flush(store)) {
+            self.quit_armed = true;
+            self.notice = Some(Notice::QuitUnsaved);
+            return Control::Continue;
+        }
+        match self.backups.at_quit(&today, store, now) {
+            Step::Quit(note) => {
+                self.closing = Some(note);
+                Control::Quit
+            }
+            // The backup is drawn over the journal, which stays as it was: Escape returns to
+            // it, unsaved text included.
+            Step::Continue => {
+                self.quit_armed = false;
+                self.notice = None;
+                self.help = false;
+                Control::Continue
+            }
+            Step::Back(text) => {
+                self.notice = text.map(Notice::Backup);
+                Control::Continue
+            }
+        }
+    }
+
+    /// Back up now, from the day view, whatever the daily schedule says.
+    fn back_up_now(&mut self, now: DateTime<Utc>, store: &impl Store) {
+        let today = self.backup_date(now);
+        match self.backups.now(&today, store, now) {
+            Step::Back(text) => self.notice = text.map(Notice::Backup),
+            Step::Continue | Step::Quit(_) => self.help = false,
+        }
+    }
+
+    /// Keys while a backup is under way.
+    fn handle_backup(&mut self, key: KeyEvent, now: DateTime<Utc>, store: &impl Store) -> Control {
+        match self.backups.input(key, store, now) {
+            Step::Continue => {}
+            Step::Back(text) => self.notice = text.map(Notice::Backup),
+            Step::Quit(note) => {
+                self.closing = Some(note);
+                return Control::Quit;
+            }
+        }
         Control::Continue
+    }
+
+    /// The journal date a backup made now counts for, in the preference time zone, as the
+    /// desktop's due rule reads it.
+    fn backup_date(&self, now: DateTime<Utc>) -> String {
+        let preferences = Preferences {
+            time_zone: self.time_zone.clone(),
+            ..Preferences::default()
+        };
+        journal_date(&preferences, now)
+            .format("%Y-%m-%d")
+            .to_string()
     }
 
     /// Saves the editor's text when it changed; returns whether it is saved. Text that did not
@@ -917,6 +1064,7 @@ fn journal_date(preferences: &Preferences, now: DateTime<Utc>) -> NaiveDate {
 mod tests {
     use super::{App, Control, Notice};
     use crate::{
+        backup::{BackupNote, Backups, NOT_SET_UP, SETTINGS_UNREADABLE},
         fixture::Fixture,
         reading::{SEARCH_DELAY, Tab},
         writing::{AUTOSAVE_DELAY, SaveFailure},
@@ -1956,5 +2104,158 @@ mod tests {
         }
         assert_eq!(app.reading().calendar().month(), date("2026-12-01"));
         assert_eq!(app.reading().calendar().focus(), date("2026-12-03"));
+    }
+
+    /// A session whose backup folder is chosen and whose plan is stored in `directory`.
+    fn with_folder(fixture: &Fixture, directory: &std::path::Path) -> App {
+        let plan = journal_core::BackupPlan {
+            folder: Some(directory.join("Backups")),
+            ..journal_core::BackupPlan::default()
+        };
+        app(fixture).with_backups(Backups::new(
+            Some(plan),
+            directory.join("backup-plan.json"),
+            None,
+        ))
+    }
+
+    fn enter_passphrase(app: &mut App, fixture: &Fixture) {
+        for _ in 0..2 {
+            type_text(app, "correct horse battery", fixture);
+            app.handle(key(KeyCode::Enter), now(), fixture);
+        }
+    }
+
+    /// terminal-journal — Daily backup at quit / Due backup at quit: q asks for the passphrase,
+    /// the backup is made, and diary quits once it is recorded.
+    #[test]
+    fn quitting_makes_todays_backup_first_when_it_is_due() {
+        let directory = tempfile::tempdir().unwrap();
+        let fixture = Fixture::default();
+        let mut app = with_folder(&fixture, directory.path());
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Continue
+        );
+        assert!(app.backups().flow().is_some());
+        enter_passphrase(&mut app, &fixture);
+        assert_eq!(
+            app.tick(now(), &Preferences::default(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(
+            app.closing(),
+            Some(&BackupNote::Saved {
+                retention_warning: false,
+                recorded: true
+            })
+        );
+        let plan =
+            journal_core::BackupPlan::load(&directory.path().join("backup-plan.json")).unwrap();
+        assert!(!plan.is_due("2026-12-03"));
+    }
+
+    /// Escape from the backup returns to the journal as it was left, unsaved writing included.
+    #[test]
+    fn escape_from_the_backup_returns_to_the_writing_left_open() {
+        let directory = tempfile::tempdir().unwrap();
+        let fixture = Fixture::default();
+        let mut app = with_folder(&fixture, directory.path());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        type_text(&mut app, "Not saved", &fixture);
+        fixture.failure.set(Some(Error::Storage));
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert_eq!(app.notice(), Some(&Notice::QuitUnsaved));
+        // A second Control-Q leaves the writing; today's backup is still asked for.
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Continue);
+        assert!(app.backups().flow().is_some());
+        assert_eq!(app.notice(), None);
+        app.handle(key(KeyCode::Esc), now(), &fixture);
+        assert!(app.backups().flow().is_none());
+        assert_eq!(app.writing().unwrap().text(), "Not saved");
+        // Control-Q during the backup quits without it.
+        app.handle(control('q'), now(), &fixture);
+        app.handle(control('q'), now(), &fixture);
+        assert_eq!(app.handle(control('q'), now(), &fixture), Control::Quit);
+        assert_eq!(app.closing(), Some(&BackupNote::Skipped));
+    }
+
+    /// Back up now from the day view, then quitting makes no second backup that day.
+    #[test]
+    fn b_backs_up_now_and_says_so() {
+        let directory = tempfile::tempdir().unwrap();
+        let fixture = Fixture::default();
+        let mut app = with_folder(&fixture, directory.path());
+        app.handle(key(KeyCode::Char('b')), now(), &fixture);
+        enter_passphrase(&mut app, &fixture);
+        assert_eq!(
+            app.tick(now(), &Preferences::default(), &fixture),
+            Control::Continue
+        );
+        assert_eq!(
+            app.notice(),
+            Some(&Notice::Backup("Backup saved.".to_owned()))
+        );
+        assert!(!app.notice().unwrap().is_failure());
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(app.closing(), Some(&BackupNote::NotDue));
+        assert_eq!(fixture.backup_passphrases.borrow().len(), 1);
+    }
+
+    /// terminal-journal — Daily backup at quit / No backup folder: without a folder or with
+    /// unreadable settings, diary says why and quits without a backup.
+    #[test]
+    fn quitting_without_a_folder_or_settings_says_why() {
+        let fixture = Fixture::default();
+        let mut app = app(&fixture);
+        app.handle(key(KeyCode::Char('b')), now(), &fixture);
+        assert_eq!(app.notice(), Some(&Notice::Backup(NOT_SET_UP.to_owned())));
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(app.closing(), Some(&BackupNote::NotSetUp));
+        let mut app = app_with_unreadable_plan(&fixture);
+        app.handle(key(KeyCode::Char('b')), now(), &fixture);
+        assert_eq!(
+            app.notice(),
+            Some(&Notice::Backup(SETTINGS_UNREADABLE.to_owned()))
+        );
+        // In the reading views too, q goes through the backup.
+        app.handle(key(KeyCode::Char('r')), now(), &fixture);
+        assert_eq!(
+            app.handle(key(KeyCode::Char('q')), now(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(app.closing(), Some(&BackupNote::SettingsUnreadable));
+        assert!(fixture.backup_passphrases.borrow().is_empty());
+    }
+
+    fn app_with_unreadable_plan(fixture: &Fixture) -> App {
+        app(fixture).with_backups(Backups::new(None, std::path::PathBuf::new(), None))
+    }
+
+    /// A paste fills the passphrase field while the backup asks for it.
+    #[test]
+    fn a_paste_reaches_the_passphrase_field() {
+        let directory = tempfile::tempdir().unwrap();
+        let fixture = Fixture::default();
+        let mut app = with_folder(&fixture, directory.path());
+        app.handle(key(KeyCode::Char('q')), now(), &fixture);
+        app.paste("correct horse battery", now());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        app.paste("correct horse battery", now());
+        app.handle(key(KeyCode::Enter), now(), &fixture);
+        assert_eq!(
+            app.tick(now(), &Preferences::default(), &fixture),
+            Control::Quit
+        );
+        assert_eq!(
+            fixture.backup_passphrases.borrow().as_slice(),
+            ["correct horse battery"]
+        );
     }
 }
