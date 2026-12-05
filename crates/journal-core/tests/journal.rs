@@ -306,6 +306,8 @@ fn entries_between_lists_a_range_oldest_first_and_recent_lists_the_latest_first(
         ("2026-12-02", "2026-12-01"),
         ("2026-13-01", "2026-12-31"),
         ("2026-12-01", "31/12/2026"),
+        ("9999-12-27", "+10000-01-02"),
+        ("-0001-12-31", "0001-01-31"),
     ] {
         assert_eq!(
             journal.entries_between(from, to),

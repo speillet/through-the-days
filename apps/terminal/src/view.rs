@@ -1465,4 +1465,39 @@ mod tests {
             "{rows:#?}"
         );
     }
+
+    /// The calendar's preview wraps an entry's values rather than cutting them, at 80 and at
+    /// 120 columns, and the week rounds a mean's halves up, as the desktop does.
+    #[test]
+    fn calendar_values_wrap_and_week_means_round_like_the_desktop() {
+        let mut full = morning("Coffee on the balcony.");
+        full.pride = Some(8);
+        full.progress = Some(6);
+        full.another_emotion = "apaisée".to_owned();
+        let mut evening = saved_on("2026-12-03", Slot::Evening, "Evening.");
+        evening.mood = Some(6);
+        let mut tuesday = saved_on("2026-12-01", Slot::Morning, "Tuesday.");
+        tuesday.mood = Some(7);
+        let mut wednesday = saved_on("2026-12-02", Slot::Morning, "Wednesday.");
+        wednesday.mood = Some(6);
+        let fixture = Fixture::with(vec![full, evening, tuesday, wednesday]);
+        let mut app = app_with(&fixture, &Preferences::default());
+        press(&mut app, &[KeyCode::Char('r'), KeyCode::Tab], &fixture);
+        for (width, height) in [(80, 24), (120, 40)] {
+            let rows = render(&app, COLOR, width, height).rows;
+            let shown = rows
+                .join(" ")
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            assert!(
+                shown.contains("Pride 8/10 · Perceived progress 6/10 · apaisée"),
+                "{rows:#?}"
+            );
+        }
+        // Moods 6, 6, 7 and 6: a mean of 6.25 shows as 6.3.
+        press(&mut app, &[KeyCode::Tab, KeyCode::Tab], &fixture);
+        let rows = render(&app, COLOR, 120, 40).rows;
+        assert!(shows(&rows, "Mean 6.3/10, n=4"), "{rows:#?}");
+    }
 }
