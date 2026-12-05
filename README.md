@@ -35,7 +35,7 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
-A [terminal journal](openspec/changes/add-terminal-journal/proposal.md) is also planned. A full-screen `diary` command would let you write, check in, reread and back up the same journal from a terminal window, with no AI, while the desktop app is closed. A development preview can already read entries, write them, answer the check-in reread the journal through recent entries, the month calendar, search and the weekly review with its notes, and make the daily backup when you quit.
+A [terminal journal](openspec/changes/add-terminal-journal/proposal.md), `diary`, lets you write, check in, reread and back up the same journal from a full-screen terminal window, with no AI, while the desktop app is closed. It is a development preview: every part of its first version is implemented and tested automatically, and its manual acceptance in Terminal.app and iTerm2 is still to be recorded.
 
 ## Privacy and AI
 
