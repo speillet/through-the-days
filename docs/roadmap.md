@@ -77,6 +77,25 @@ Flexible paths keep distinct dated typed attempts and optional review. Creating 
 
 Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require verified encrypted pre-upgrade backup; ordinary current-build restore produces schema 7. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The later P2 library remains separate and references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
 
+### Front-end follow-up — Terminal journal (implemented; manual acceptance pending)
+
+D-032–D-037 add `diary`, a full-screen terminal interface for the same journal, used while the desktop app is closed. [add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) covers:
+- light-Markdown writing that saves only through an exact document round trip;
+- the complete check-in;
+- reading by date, recent entries, the calendar, search and the weekly review with its notes;
+- the encrypted daily backup at quit.
+
+It uses no AI and refuses instead of creating, upgrading or restoring a journal.
+
+Implemented in this order, each step with automated tests (tasks 1–7):
+1. Move the desktop's data-folder, ownership and backup-Keychain code into a shared crate, without behavior change.
+2. Deliver a read-only `diary` with refusals in both directions.
+3. Add the Markdown round trip, then writing, the check-in, reading and backup.
+
+Remaining: the manual acceptance in Terminal.app and iTerm2 ([docs/terminal-acceptance.md](terminal-acceptance.md), task 8.1), then syncing the verified requirements into the main specs and archiving the change (task 8.2).
+
+It depends only on the delivered journal, reading views, ownership and backup format, and it does not close any milestone's native acceptance. See [ADR 0007](adr/0007-add-a-terminal-front-end-that-owns-the-data-folder-exclusively.md) and [ADR 0008](adr/0008-edit-terminal-writing-as-markdown-only-through-an-exact-round-trip.md).
+
 ### Phase 4 — Tags, keywords and goal counters
 
 - [ ] Manual tags, aliases/synonyms, autocomplete, suggestion approval and filters.
@@ -126,6 +145,7 @@ Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require v
 | 3b | [add-journal-led-cbt-practice](../openspec/changes/add-journal-led-cbt-practice/proposal.md) (software delivered; native acceptance open) | Journal-input analysis on request, evidence-linked hypotheses and flexible dated practice using existing exercises; verified software; manual native checks remain open |
 | 3b.1 | [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md) (software delivered) | Additive 72-word catalogue, compact overview, local search and family focus, with explicit reader compatibility before ACT |
 | 3c | [add-act-practices](act-practices.md) (software delivered) | Journal-led ACT and four offline versioned reflections, flexible attempts, explicit existing plans, protected schema 7 and an evaluated assistance gate; original native acceptance remains open |
+| T | [add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) (implemented; manual acceptance pending) | Full-screen `diary` terminal front end for the same journal, one program at a time: writing, check-in, reading and backup without AI |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
 | 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |

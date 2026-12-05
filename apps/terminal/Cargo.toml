@@ -1,0 +1,44 @@
+[package]
+name = "through-the-days-terminal"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "diary, a full-screen terminal interface for the Through the Days journal"
+
+[[bin]]
+name = "diary"
+path = "src/main.rs"
+
+[dependencies]
+journal-core = { path = "../../crates/journal-core" }
+journal-host = { path = "../../crates/journal-host" }
+# Full-screen terminal drawing, with its crossterm backend re-exported as `ratatui::crossterm`.
+ratatui = { version = "0.30", default-features = false, features = ["crossterm", "layout-cache"] }
+# The writing editor: Unicode-aware soft wrapping, undo and redo, from the ratatui organisation.
+# Its own key bindings are not used, so it needs no terminal backend.
+ratatui-textarea = { version = "0.9.5", default-features = false }
+chrono = "0.4"
+serde_json = "1"
+unicode-segmentation = "1.13"
+unicode-width = "0.2"
+# Ends the session cleanly when the terminal or another process asks it to stop.
+signal-hook = "0.4"
+# Identifiers of the small wins and activities added in the check-in, as journal-core's own.
+uuid = { version = "1", features = ["v4"] }
+# The backup passphrase typed in a session is wiped from memory when it is dropped.
+zeroize = "1"
+
+[dev-dependencies]
+# The in-memory Keychain for the backup tests, so they never touch the real Keychain.
+journal-host = { path = "../../crates/journal-host", features = ["test-support"] }
+# A pseudo-terminal for the tests that close diary's terminal while it runs.
+libc = "0.2"
+# Typed text of every shape for the Markdown round-trip properties.
+proptest = "1"
+# Synthetic older, newer and damaged journals for the launch refusal tests.
+rusqlite = { version = "0.40", features = ["bundled"] }
+tempfile = "3"
+
+[lints]
+workspace = true

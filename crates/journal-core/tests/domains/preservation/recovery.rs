@@ -202,6 +202,53 @@ fn daily_backups_catch_up_current_state_without_inventing_closed_days() {
     assert_eq!(list_backups(directory.path()).unwrap().len(), 2);
 }
 
+/// local-data-protection — Daily backups with launch catch-up; terminal-journal — Daily backup
+/// at quit / Due backup at quit: the due rule follows midnight in the preference time zone.
+#[test]
+fn the_daily_backup_becomes_due_at_midnight_in_the_preference_time_zone() {
+    let directory = tempfile::tempdir().unwrap();
+    let journal = Journal::open(&directory.path().join("journal.sqlite")).unwrap();
+    let preferences = Preferences {
+        time_zone: "Pacific/Auckland".into(),
+        ..Preferences::default()
+    };
+    let mut plan = BackupPlan {
+        folder: Some(directory.path().to_owned()),
+        ..BackupPlan::default()
+    };
+    // 23:59:59 and then 00:00:00 in Auckland (UTC+13 in December).
+    let before: chrono::DateTime<chrono::Utc> = "2026-12-03T10:59:59Z".parse().unwrap();
+    let after: chrono::DateTime<chrono::Utc> = "2026-12-03T11:00:00Z".parse().unwrap();
+    assert!(plan.is_due("2026-12-03"));
+    let passphrase = Some("synthetic daily passphrase");
+    assert_eq!(
+        journal
+            .backup_if_due(&mut plan, passphrase, before, &preferences)
+            .unwrap(),
+        DailyBackup::Saved
+    );
+    assert_eq!(plan.last_success_date.as_deref(), Some("2026-12-03"));
+    assert_eq!(plan.last_success_at, Some(before.timestamp()));
+    assert!(!plan.retention_warning);
+    assert!(!plan.is_due("2026-12-03"));
+    assert_eq!(
+        journal
+            .backup_if_due(&mut plan, passphrase, before, &preferences)
+            .unwrap(),
+        DailyBackup::NotDue
+    );
+    assert!(plan.is_due("2026-12-04"));
+    assert_eq!(
+        journal
+            .backup_if_due(&mut plan, passphrase, after, &preferences)
+            .unwrap(),
+        DailyBackup::Saved
+    );
+    assert_eq!(plan.last_success_date.as_deref(), Some("2026-12-04"));
+    assert_eq!(plan.last_success_at, Some(after.timestamp()));
+    assert_eq!(list_backups(directory.path()).unwrap().len(), 2);
+}
+
 /// local-data-protection — Daily backups with launch catch-up (success only after completion).
 #[test]
 fn failed_daily_backup_records_no_success() {

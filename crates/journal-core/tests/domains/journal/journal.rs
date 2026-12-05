@@ -258,6 +258,103 @@ fn entries_on_validates_the_date_and_lists_active_entries_morning_first() {
     assert_eq!(journal.entries_on("2026-11-22").unwrap(), vec![morning]);
 }
 
+/// terminal-journal — Reading in the terminal: a month or a week of entries is read in one
+/// query, and the latest entries come newest first.
+#[test]
+fn entries_between_lists_a_range_oldest_first_and_recent_lists_the_latest_first() {
+    let (_directory, journal) = temporary_journal();
+    let mut saved = Vec::new();
+    for (date, slot) in [
+        ("2026-11-30", Slot::Evening),
+        ("2026-12-01", Slot::Evening),
+        ("2026-12-01", Slot::Morning),
+        ("2026-12-31", Slot::Morning),
+        ("2027-01-01", Slot::Morning),
+        ("9999-12-31", Slot::Evening),
+        ("0001-01-01", Slot::Morning),
+    ] {
+        saved.push(journal.save(Entry::draft(date, slot)).unwrap());
+    }
+    let december: Vec<_> = journal
+        .entries_between("2026-12-01", "2026-12-31")
+        .unwrap()
+        .into_iter()
+        .map(|entry| (entry.date, entry.slot))
+        .collect();
+    assert_eq!(
+        december,
+        [
+            ("2026-12-01".to_owned(), Slot::Morning),
+            ("2026-12-01".to_owned(), Slot::Evening),
+            ("2026-12-31".to_owned(), Slot::Morning),
+        ]
+    );
+    assert_eq!(
+        journal.entries_between("0001-01-01", "0001-01-31").unwrap(),
+        vec![saved[6].clone()]
+    );
+    assert_eq!(
+        journal.entries_between("9999-12-27", "9999-12-31").unwrap(),
+        vec![saved[5].clone()]
+    );
+    assert!(
+        journal
+            .entries_between("2026-12-02", "2026-12-30")
+            .unwrap()
+            .is_empty()
+    );
+    for (from, to) in [
+        ("2026-12-02", "2026-12-01"),
+        ("2026-13-01", "2026-12-31"),
+        ("2026-12-01", "31/12/2026"),
+        ("9999-12-27", "+10000-01-02"),
+        ("-0001-12-31", "0001-01-31"),
+    ] {
+        assert_eq!(
+            journal.entries_between(from, to),
+            Err(Error::Date),
+            "{from} {to}"
+        );
+    }
+    let recent: Vec<_> = journal
+        .recent(3)
+        .unwrap()
+        .into_iter()
+        .map(|entry| (entry.date, entry.slot))
+        .collect();
+    assert_eq!(
+        recent,
+        [
+            ("9999-12-31".to_owned(), Slot::Evening),
+            ("2027-01-01".to_owned(), Slot::Morning),
+            ("2026-12-31".to_owned(), Slot::Morning),
+        ]
+    );
+    // The latest entries come in the order of `list`, so that reading lists agree.
+    let all = journal.recent(usize::MAX).unwrap();
+    assert_eq!(all, journal.list().unwrap());
+    assert_eq!(
+        (all[3].date.as_str(), all[3].slot),
+        ("2026-12-01", Slot::Morning)
+    );
+    assert_eq!(
+        (all[4].date.as_str(), all[4].slot),
+        ("2026-12-01", Slot::Evening)
+    );
+    assert_eq!(all[6].date, "0001-01-01");
+    assert!(journal.recent(0).unwrap().is_empty());
+    // Trashed entries are left out of both.
+    journal.trash(&saved[3].id, saved[3].revision, NOW).unwrap();
+    assert_eq!(
+        journal
+            .entries_between("2026-12-01", "2026-12-31")
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(journal.recent(3).unwrap()[2].date, "2026-12-01");
+}
+
 /// journal-entries — Chosen civil date / Writing after midnight, Open entry crosses midnight, Travel.
 #[test]
 fn chosen_date_survives_midnight_and_time_zone_changes() {

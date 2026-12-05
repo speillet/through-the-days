@@ -56,6 +56,8 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
                          Optional Hugo blog
 ```
 
+**Terminal front end (D-032–D-037).** `diary`, a full-screen terminal interface, links journal-core directly. It claims the same exclusive data-folder ownership as the desktop shell, so only one of the two programs opens a journal at a time. Folder resolution, ownership and the backup Keychain item have already moved into the shared Tauri-free `journal-host` crate. The terminal crate holds its own light Markdown dialect, and saves writing only through an exact document round trip that the desktop editor accepts. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md). Implemented: the shared host crate, the reader with its refusals, the light Markdown dialect, writing with depths, Gentle view and completion, the check-in, the reading views with weekly notes, and the backup at quit with Back up now. Its manual acceptance (task 8.1) remains.
+
 ### 10.3. Data location and security
 
 Use a dedicated macOS app data directory, resolved with Tauri's runtime path APIs, typically beneath `~/Library/Application Support/<application identifier>/`.
@@ -177,6 +179,7 @@ Milestone 1 layout:
 ```text
 through-the-days/
 ├── crates/journal-core/      # journal authority: entry aggregate, validation, SQLite, trash, backups
+├── crates/journal-host/      # data folder, ownership lock, backup Keychain item; no Tauri
 ├── apps/desktop/
 │   ├── src/                  # React interface: api, domain, state, components, features, styles, guards
 │   ├── e2e/                  # Playwright tests with synthetic data
@@ -185,6 +188,8 @@ through-the-days/
 ├── docs/                     # product, design, backup format, ADRs
 └── openspec/                 # delivered specs and proposed changes
 ```
+
+`crates/journal-host/` holds the Tauri-free code that any program opening the journal needs, moved from the desktop shell without behavior change: data-folder resolution with the development rules, the restore marker and journal replacement, the ownership lock and the backup passphrase's Keychain item. The terminal journal adds `apps/terminal/` (the `diary` binary) on top of it. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
 
 The planned layout for later milestones:
 

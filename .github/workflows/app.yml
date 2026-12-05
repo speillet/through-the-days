@@ -73,10 +73,26 @@ jobs:
         run: npm run build
       - name: Install pinned Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
-      - name: Lint native commands
-        run: cargo clippy -p through-the-days --all-targets --locked -- -D warnings
-      - name: Test native commands
-        run: cargo test -p through-the-days --locked
+      - name: Lint native commands and shared host code
+        run: cargo clippy -p through-the-days -p journal-host --all-targets --locked -- -D warnings
+      - name: Test native commands and shared host code
+        run: cargo test -p through-the-days -p journal-host --locked
+
+  terminal:
+    name: Terminal journal (macOS)
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: Lint the terminal journal
+        run: cargo clippy -p through-the-days-terminal --all-targets --locked -- -D warnings
+      - name: Test the terminal journal with synthetic journals
+        run: cargo test -p through-the-days-terminal --locked
 
   interface:
     name: Unit tests

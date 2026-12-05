@@ -42,6 +42,256 @@ Compiler, unit and browser results now have separate CI checks. The shared `npm 
 
 Verification: all twenty-one isolated Git-hook contracts, 689 interface cases and 218 WebKit/Chromium cases pass through the shared route. TypeScript, shell syntax, workflow YAML parsing, thirty-one strict specification items and both archived changes pass. The JUnit report still contains all 689 passing cases after the browser suite, and its HTML report is available. These are tooling and test-synchronisation changes: no product capability, schema, model, main-spec sync or milestone archive changes. Original physical native acceptance remains open.
 
+## Terminal acceptance, automated part, on December 5, 2026
+
+Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is prepared, not completed: its manual checks follow [the terminal acceptance protocol](terminal-acceptance.md) and have not been run yet, so the task stays unchecked.
+- **Synthetic journal.** `make terminal-acceptance` creates a new temporary folder with a synthetic journal, its backup folder and plan (`REMEMBER=1` makes the plan remember the passphrase), and copies the development `diary` beside it and prints the command that runs it on that journal; the first run builds it and says so. The journal holds French with a quotation, a list and a joined emoji, Japanese, a long entry, writing the terminal shows read-only, check-in answers and this week's notes (`apps/terminal/examples/acceptance_journal.rs`).
+- **Automated checks** of the real development binary on a pseudo-terminal (`apps/terminal/tests/acceptance.rs`), with temporary data folders:
+  - a window shrunk below 80×24 shows only the request for a larger window, without journal text, and, enlarged again, the editor with the text being typed, which is then saved;
+  - without `NO_COLOR` colour is drawn, and with it no colour parameter is sent at all, while the selected slot and the chosen score stay in reverse video;
+  - accents, a joined emoji and Japanese text, as an input method commits it, are saved exactly as typed;
+  - a paste of 1,500 lines arrives whole through bracketed paste and is saved as pasted;
+  - `diary` refuses a folder another process holds, exits with status 1 and changes no file, and while it runs another process cannot claim the folder until it has quit.
+- **Desktop side.** A desktop-shell test holds the data folder through the shared lock, as `diary` does, and checks that the desktop refuses with "This journal is already open in Through the Days or diary. Quit the other program, then try again.", changes nothing, and opens once the folder is released.
+- **Pseudo-terminal run** of `diary` on the synthetic journal at 80×24: today's French entry with its quotation, list, scores, emotion and answers; yesterday's Evening with its difficulty and small win; the long entry; the read-only note on the writing from another editor; this week's coverage, measures and days; at quit, the passphrase fields, then Control-Q and "Today’s backup was not made. Through the Days makes it when it next opens."
+- **Still manual** (task 8.1): both terminal apps, light and dark themes, French dead keys and the Japanese input method as typed, each Keychain dialog answer, SSH, Secure Keyboard Entry, refusal with the desktop app itself, closing a real window, scrollback, and VoiceOver.
+- **Manual results so far**, as the person reported them, by the protocol's numbers (versions and keyboard layouts to be added):
+
+  | Check | Terminal.app | iTerm2 |
+  |---|---|---|
+  | A1–A4 window size | As expected | Not run yet |
+  | B1 light and dark themes | As expected | Not run yet |
+  | B2 `NO_COLOR` | As expected | Not run yet |
+  | C1–C6 dead keys, French quotation marks, Character Viewer emoji, Japanese input method, long paste, Option letters | As expected | Not run yet |
+  | D1–D3 check-in, reading views and search, read-only writing | As expected | Not run yet |
+  | E1–E5 Back up now with the development Keychain item: waiting text, Deny then the typed passphrase, Allow, Always Allow, an unanswered dialog left with Escape | As expected | Not run yet |
+  | E6–E8 backup when quitting, over SSH, with Secure Keyboard Entry | As expected | Not run yet |
+  | F1–F3 one program at a time with the development desktop app on the same folder, and C7 the typed text reopened in the desktop app | As expected | Not run yet |
+  | G1 window closed mid-edit: the text saved; the backup folder still held one backup and the plan's last success was unchanged, and no `diary` process was left | As expected | Not run yet |
+  | G2 scrollback after quitting holds no journal text | As expected | Not run yet |
+  | H1 VoiceOver | Not run yet | Not run yet |
+- **Reconciliation** (task 8.2, first part): README, the product reference, the roadmap, the technical design, acceptance coverage and the decision register now describe the terminal journal as implemented, with its manual acceptance pending, instead of planned. Syncing its requirements into the main specs and archiving the change wait for the manual acceptance, so task 8.2 stays unchecked.
+- **Totals:**
+  - the terminal crate passes 204 tests, and `cargo test --workspace` passes 562 tests with 4 ignored, the desktop-shell refusal test included;
+  - strict Clippy and `cargo fmt` are clean; `npm run spec:validate` passes 32 items and `npm run openspec -- validate --archived --no-interactive` 2.
+
+## Terminal backup on December 5, 2026
+
+Task 7.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is delivered. `diary` makes the daily backup when the person quits with `q` or Control-Q and it is due, and `b` backs up now (D-037):
+- **Plan and folder.** The shared backup plan is read once the data folder is owned. Without a folder, or with a plan that cannot be read, `diary` says so in the desktop's words, makes no backup and never writes the plan; a missing plan stays missing.
+- **Passphrase.** The passphrase used earlier in the session; the Keychain item (`.dev` in development builds), read on a worker only when the plan remembers it and a backup is about to be made, with "Waiting for macOS Keychain…" while macOS may ask; or two hidden fields, "Backup passphrase" and "Confirm passphrase", checked as the desktop checks them. The fields show one • per character. A typed passphrase is kept in zeroized memory for the session only and is never written to Keychain or a file (O-013).
+- **Backup.** The snapshot is taken on the main thread and published on a worker while "Backing up your journal…" is shown. Success is recorded in the plan only after verification and registration, then diary quits or, for `b`, says "Backup saved." A failure shows its cause and "Earlier backups are not affected.", leaves the plan unchanged, and lets the person try again, return to the journal, which stays as it was, or quit without the backup.
+- **After closing.** One line below "diary closed your journal." says whether today's backup was saved, why none was made, or that it failed, with no folder, journal text or passphrase in it. A signal or a closed window saves pending input and makes no backup.
+
+Verification:
+- **Unit tests** of the backup stages: a due backup recorded once after it succeeds; the desktop's passphrase rules, Control-U, Tab and a different confirmation; a paste and Escape; the remembered passphrase read from the in-memory Keychain on a worker, also behind a prompt; a Keychain that fails, holds nothing, or waits until Escape; a failed backup that leaves the plan unchanged and is tried again; no folder, unreadable settings and a backup already made today; Back up now whatever the schedule, and a remembered passphrase that breaks the rule; quitting during a backup; the development Keychain item; closing notes without content.
+- **App tests:** `q` making today's backup first; Escape returning to unsaved writing, and Control-Q quitting during the backup; `b` and no second backup that day; missing settings explained, also from the reading views; a paste into the passphrase field.
+- **View tests** at 80×24: the passphrase fields with every character hidden, the cursor after the last •, the folder's name and the keys, a different confirmation pointed out, `NO_COLOR`; the backup in progress and a failure with its cause.
+- **Integration tests** (`tests/backup.rs`) on temporary synthetic journals and backup folders with the in-memory Keychain: a due backup at quit checked with `verify_backup` and the registry, recorded once in the plan, after which the desktop's due rule says it is done and a second session makes none, with Keychain never written; a typed passphrase for `b`, used again without asking and found in no file; a missing folder, an unreadable plan and no plan leaving the plan bytes unchanged or absent; an unavailable folder reported with its cause, leaving the plan, the journal and an earlier backup intact; the development Keychain item.
+- **Pseudo-terminal test** of the real development binary: `q`, the passphrase typed twice in hidden fields, the backup made before `diary` closes, verified and recorded, and the passphrase nowhere in what the terminal received. The pseudo-terminal helpers moved from `tests/hangup.rs` to a shared `tests/pty` module.
+- **Pseudo-terminal smoke run.** A development `diary` at 80×24 on a synthetic journal and a temporary backup folder: `b` showed the two fields, a 27-character passphrase was drawn as 27 bullets, a different confirmation was pointed out, then "Backing up your journal…" and "Backup saved."; `q` quit with status 0 and no extra line, today's backup being done. The passphrase never reached the terminal's output, the folder held one registered backup that `verify_backup` opened, and the plan recorded the date.
+- **Totals:**
+  - the terminal crate passes 199 tests, and `cargo test --workspace` passes 556 tests with 4 ignored;
+  - strict Clippy and `cargo fmt` are clean, and `npm run spec:validate` passes 32 items;
+  - no desktop TypeScript changed.
+
+## Terminal reading on December 4, 2026
+
+Task 6.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is delivered. In `diary`, `r` opens the reading views from the day view and `/` opens search; Tab and Shift-Tab move between the four of them, Enter opens the entry or day shown, and Escape returns to the day. Their state stays while the day view is shown: the calendar keeps its browsed month, search its words and the week its notes.
+- **Recent entries.** The latest 100 saved entries, newest date first and Morning before Evening as in the desktop's My Journal, with their date, slot, status and first words. A longer journal says the list is cut.
+- **Calendar.** A Monday-first month with M and E markers, the focused day in reverse video and today underlined, the desktop's legend without its sentence about colours, and the focused date's entries with their values, wrapped rather than cut, and first words, or "No saved entry on this date." Arrows move a day or a week, Page Down and Page Up (or Control-N and Control-P) a month, `t` goes to today; months stop at January 0001 and December 9999. Empty days show nothing but their number.
+- **Search.** Words typed into the field run journal-core's search after a 300 ms pause, over the title, the writing, the check-in answers, activities, small wins and the person's own emotion word (D-017); results never say which field matched, and searching saves nothing.
+- **Week.** The Monday–Sunday ISO week of the day shown, or this week with `t`; ← and → move a week. The desktop's coverage sentence, one line per measure chosen for timelines, and the wins and actions sentence, or the desktop's one-sentence explanation while scores are hidden; then each day with its entries included in insights, or "No entry", with nothing counted or owed; then the notes. A week whose read fails shows no notes of the week left.
+- **Weekly notes.** Edited with the writing's editor and saved as acknowledged revisions after a pause, on Escape, Control-S, when the week is left and on quit; a failed save keeps the text and the week, and after a conflict Control-S keeps the typed text and Control-R loads the saved notes, or keeps the typed ones while the week cannot be read.
+
+journal-core gains `Journal::entries_between` and `Journal::recent`. The terminal's `Entries` and `Store` traits gain the reading and notes methods, and a shared test fixture replaces the per-module in-memory journals.
+
+Verification:
+- **Unit tests** of the calendar (Monday-first layout, markers, moves and pages across the month's edge and at the journal's limits, today across midnight, a failed read) and of the views' state (tabs, recent order and opening, a cut list, search after a pause and in a reflection answer, pastes, the calendar's month kept on return, week bounds, notes saved after a pause and when the week is left, a failed save keeping the text and the week, a conflict kept or loaded, a day of the week opened, the week following today unless notes are typed, the first and last journal weeks, a failed read keeping the notes).
+- **App tests:** `r` and `/`, a day opened from the calendar and the month kept on return, typed letters never quitting in search, notes saved on quit or the warning when they cannot be, pastes into the search words and the notes.
+- **View tests** at 80×24 and 120×40: recent entries with their dates and first words and the Gentle view count, the calendar's grid, markers, preview, reverse video and underline, search with its words, state, results and cursor, the week's counts, days and notes with the editor's cursor, Gentle view and hidden scores in the week, the reading views' keys list and their drawing under `NO_COLOR`.
+- **Integration tests** (`tests/reading.rs`) on temporary synthetic journals through journal-core's public API: a word found only in a difficulty answer, with accent folding and ignored emoji, searching saving nothing; the calendar keeping its month after a day opened from it; weekly notes saved as revisions and reopened from any day of the week as the desktop reads them, with the desktop's own save continuing the revisions; a failed notes save keeping the text until a retry; notes changed by the desktop loaded or kept after a conflict; an empty journal with empty views and an empty week keeping its notes without creating an entry.
+- **journal-core test:** `entries_between` oldest first with its limits and date errors, `recent` in the order of `list`, both without trashed entries.
+- **Pseudo-terminal run.** A development `diary` at 80×24 on a synthetic journal in a temporary `TTD_DATA_DIR` listed its recent entries, opened one, paged the calendar to the previous month and back from an opened day with the month kept, found "fatigue" in a difficulty answer and opened that entry, showed the week of that day and then this week with its counts, saved notes with an emoji after a pause (status "Notes · Saved", stored at revision 1), showed an empty previous week with "No entry" on every day, and quit with status 0 after leaving the alternate screen.
+- **Review fixes.** An adversarial review confirmed, and this slice fixes with tests: the notes of the week left shown and saved under a week whose read failed; Control-R marking typed notes saved when the week could not be read; the last week's days in the year 10000 opening a day view; the views restarting from a day they opened, or not restarting from a date chosen afterwards; failure messages cut at 80 columns; calendar values cut instead of wrapped; means rounded differently from the desktop; and `entries_between` comparing a signed-year bound as text.
+- **Totals:**
+  - the terminal crate passes 175 tests, and `cargo test --workspace` passes 532 tests with 4 ignored;
+  - strict Clippy and `cargo fmt` are clean, and `npm run spec:validate` passes 32 items;
+  - no desktop TypeScript changed, so Vitest is as in the check-in slice.
+
+## Terminal check-in on December 4, 2026
+
+Task 5.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) is delivered. In `diary`, `i` opens the slot's check-in:
+- **Stages.** The desktop's stages and order for the slot: Morning looks ahead with today's intention, a small step and activities already done; Evening looks back with what was done and the next step. An Evening entry with an intention keeps that stage. Quick Check-in asks for mood and energy only; with scores hidden it has no questions, and `i` says so. While scores are hidden (Gentle view or the scores preference), no score is asked and the progress stage goes, as on the desktop.
+- **Answers.**
+  - Mood and energy from 0 to 10, pride and progress from 1 to 10, by digit, arrow, Home or End; Delete clears a score, which is saved as no answer, never as 0.
+  - The emotion search lists matching words of the shared catalogue with their family and saves nothing; Enter chooses a word, its Clear keeps the scores and the person's own word, and "Another emotion" takes any language.
+  - Written answers, activities (preset or in the person's own words), small wins (added, edited, kept out of insights, removed, or "Nothing to add today"), and the pride answer added once as a small win.
+  - An answer holding a control character can only change in Through the Days.
+- **Saving.** The first change creates the draft in the preference time zone and depth. Answers are saved after the writing's quiet moment, on Escape, Control-S and quit, with the same save state, failure notices and Control-R reload after a conflict. A check-in save carries the stored document, so writing that is read-only in the terminal stays byte-identical. After the last stage, Enter saves and starts writing.
+- **Reading.** Below the writing, every answer is shown under its question, in the order of the stages, with scores hidden as the preferences say.
+- **Keys.** Tab and Shift-Tab move through questions and stages; Page Down and Page Up, or Control-N and Control-P, move a stage. The focused question is marked with › and an underline, and its keys are explained under it. The reading footer now lists `i check-in` instead of `d depth`, which the keys list still gives.
+
+The writing editor's text field moved to `editor.rs` and its save state to `autosave.rs`, unchanged, so the check-in's text answers use the same keys, drawing and caret. `rules.rs` ports the desktop's stages, score wording, activity categories and feeling areas, and `tests/fixtures/rules.json` now also holds their results.
+
+Verification:
+- **Unit tests** of the check-in's state and keys: a cleared score saved as no answer; digits, arrows, 1 then 0, and pride's 1–10 range; searching that saves nothing, then Clear keeping the scores and the person's own word; the search's matching and order; Morning and Evening stages and fields; Gentle view and Quick Check-in; moving through every stage without a change; small wins typed, kept, edited, emptied, kept out of insights and removed; pride added once; activities by category and in the person's own words; line breaks and pastes in answers; an answer with a control character.
+- **App tests:** the first answer creating the draft in Pacific/Auckland, saves after the pause and on Escape, and nothing saved by opening and closing again; a check-in save on read-only writing; a conflict keeping the answers until Control-R; Quick Check-in with hidden scores; Enter at the end starting writing; quitting with a failed save; an empty check-in at midnight.
+- **View tests** at 80×24 and 120×40: the steps, the focused question, its hint and the footer; a score in words and, under `NO_COLOR`, in reverse video; the emotion results with their families and the cursor in the search; a tall stage scrolled to the focused question; Gentle view; every answer in the reading view, with and without scores.
+- **Integration tests** (`tests/checkin.rs`) on temporary synthetic journals, reopened through journal-core's public API in the desktop's JSON format:
+  - every Morning answer saved as its own value: scores, emotion and own word, the reflection answers with a line break, a preset and an own activity, a manual win and the pride win;
+  - nothing saved by searching;
+  - a cleared mood and an untouched energy saved as null;
+  - read-only writing byte-identical after a check-in save.
+- **Rules fixture.** `rules.json` adds the 8 stage orders (slot, scores shown, intention), the four score scales with every value's words, the 9 activity categories and 36 feeling-area cases; Cargo and Vitest check them.
+- **Pseudo-terminal run.** A development `diary` at 80×24 answered an Evening check-in on a synthetic journal in a temporary `TTD_DATA_DIR`, with an emoji in an own word and an activity and a two-line answer. The status read "Saved" after a quiet moment, and Escape showed every answer in reading. Control-Q exited with status 0, and journal-core reopened each answer as its own value.
+- **Totals:**
+  - the terminal crate passes 130 tests, and `cargo test --workspace` passes 486 tests with 4 ignored;
+  - Vitest passes 725 tests in 64 files, and `tsc` is clean;
+  - strict Clippy and `cargo fmt` are clean.
+
+## Terminal writing on December 4, 2026
+
+Tasks 4.1–4.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. In `diary`:
+- **Writing.** Enter opens the slot's writing as light Markdown in a `ratatui-textarea` editor.
+  - The first input creates the draft in the preference time zone and depth.
+  - Text is saved 700 ms after the last edit, on Escape, on Control-S and on quit. Text that did not change is never written again.
+  - Closing the terminal window, a termination, hang-up or interrupt signal, a terminal that went away, or a panic also saves pending writing before the journal closes and the data folder is released. Terminal events are read on their own thread, since crossterm can keep rereading a closed terminal without returning.
+  - The save state follows the desktop's saver: Saved for a saved entry, Saving… while typed text waits, and Couldn't save, with its reason, from a failed save until a save succeeds.
+  - A failed save keeps the text and the editor open. Control-R loads the saved version after a conflict. Quitting with unsaved text asks twice, also in a window below 80×24, which then shows the warning.
+  - At midnight, as on the desktop's Today view, an entry open stays on its date and a view with no entry open moves on to the new date.
+- **Keys.** Control-Z undoes and Control-Y redoes; Control-Shift-Z redoes only in terminals that report Shift with Control. Word moves and deletions follow what macOS terminals send, Option letters type their letter, and Control-L draws the screen again. Reading ignores Control and Option combinations.
+- **Read-only writing.** Writing the dialect cannot reproduce exactly, or that holds a control character, stays read-only with a note.
+- **Depth and completion.** `d` cycles the writing depth, and `c` marks the entry complete or back to draft. A refused completion names what is missing; its note on hidden scores points to Through the Days. Gentle view hides durations and completion, and keeps the status as the desktop does. Unreadable display preferences are reported above the status line, which keeps the depth, status and save state.
+
+The spike chose `ratatui-textarea` 0.9.5; design.md records why. The widget measures each character on its own:
+- it counts a joined emoji such as 👩‍💻 as two glyphs, so `diary` places the caret over the drawn graphemes itself;
+- it counts an emoji with a variation selector such as ❤️ as one cell where terminals draw two, and cuts rows at the editor's edge, so `diary` draws the rows itself and wraps the text short of the edge when a row would reach past it.
+
+The caret and Backspace still step through a joined emoji one character at a time; manual acceptance (task 8.1) will record how this feels.
+
+An adversarial review of the first version of this slice confirmed and fixed:
+- writing lost, and `diary` left running with the folder held, when the terminal window closed;
+- Escape or Control-S rewriting an unchanged entry;
+- Option-←/→ typing `b` or `f`;
+- ❤️ rows hiding characters;
+- the caret after a full row;
+- a quit warning hidden in a small window;
+- notices after failed depth and completion changes;
+- a paste between two Control-Q presses;
+- midnight, save-state and Gentle-view differences from the desktop;
+- the status line hidden by unreadable preferences;
+- `--help` and failure reports describing a read-only `diary`;
+- the hidden-scores note;
+- a rules fixture case;
+- documentation of Control-Shift-Z.
+
+It rejected ignoring keys in a small window, which could lose typing during a resize.
+
+Verification:
+- **Measurements** of a 50,000-word entry in a release build, a key and a full redraw at 100×30:
+  - about 4 ms per key with 500 paragraphs, 4.6 ms with one paragraph, at worst 5 ms;
+  - with a ❤️ every 15 words, a median of 4.4 ms, and up to 43 ms for the redraw that first narrows the editor;
+  - about 20 ms to open the editor;
+  - 2–8 ms to read the text before a save.
+- **Unit and view tests:**
+  - draft creation in Pacific/Auckland;
+  - nothing created without typing, also after typing and erasing, and nothing saved by leaving an unchanged editor;
+  - autosave timing, save states and failures that stay shown until a save succeeds;
+  - storage failures and conflicts that keep the text, and the notices of failed depth and completion changes;
+  - quitting twice after a failure, a key or paste in between, and the warning in a small window;
+  - the nesting limit;
+  - read-only writing;
+  - depth before and after the draft;
+  - completion and its explanations;
+  - midnight with an empty editor, a saved entry and an empty slot chosen afterwards;
+  - Gentle view, with durations following their own preference;
+  - unreadable preferences;
+  - the word keys terminals send, and reading ignoring Control and Option;
+  - the caret after CJK, emoji and joined emoji on a wrapped row, and after a full row;
+  - rows with ❤️, sparse and dense, drawn whole;
+  - `NO_COLOR` while writing;
+  - the small window keeping the writing;
+  - control characters left out of pastes.
+- **Integration tests** on temporary journals through the launch API, each reopened through journal-core's public API as the desktop does:
+  - formatted French text with emoji, a link and HTML kept as text, saved once as the next revision of one Evening entry;
+  - nothing created after moving and quitting without typing;
+  - a failed save kept until a retry saves it;
+  - a conflict reported by journal-core, then the saved version reloaded;
+  - read-only writing byte-identical after depth and completion saves;
+  - the nesting limit saving nothing.
+- **Pseudo-terminal tests** (`tests/hangup.rs`): the development `diary` writes on a pseudo-terminal, which is closed before the autosave delay, once with the hang-up signal and once without. The text is saved, `diary` ends, and the folder opens again. Both tests fail on the first version, where `diary` kept running.
+- **Rules fixture.** `apps/terminal/tests/fixtures/rules.json` covers 8 visibility combinations, the 3 depths, 3 statuses and 14 completion explanations. Cargo and the desktop's `terminal-rules.test.ts` both check it.
+- **Desktop change.** `completionExplanation` moved unchanged from `CompletionControl.tsx` to `status.ts`, so that the test can import it.
+- **Pseudo-terminal smoke run** of this version (a 100×30 pseudo-terminal, a new synthetic development journal):
+  - Enter, then `Merci ❤️ pour cette journée **calme** ☀️ et` and a long word, saved after the pause;
+  - Escape returned to reading without saving again;
+  - `d` saved Deep Reflection, `c` explained the missing mood and energy, and `q` quit with exit status 0;
+  - the journal held one Morning entry at revision 2 with the text, the bold mark and both emoji;
+  - "diary closed your journal." was the only line printed after the alternate screen closed.
+- **Totals:**
+  - the terminal crate passes 98 tests;
+  - the desktop's Rust crate passes 184, with 4 ignored as before;
+  - Vitest passes 722 tests in 64 files;
+  - `npm run spec:validate` passes 32 items;
+  - strict Clippy, `cargo fmt` and `tsc` are clean.
+
+## Terminal light Markdown on December 4, 2026
+
+Tasks 3.1–3.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered; task 4.2 wired the dialect into `diary`. `apps/terminal/src/markdown.rs` provides three functions:
+- `render` writes a document as light Markdown;
+- `parse` reads typed text into the journal's nodes and marks;
+- `editable_text` gives the text only when it reads back as the same document.
+
+The dialect is line-based and simpler than CommonMark: blank lines separate blocks, a new line in a paragraph is a line break, and links and other HTML stay text. Documents it cannot reproduce, such as bold that starts with a space, a letter-numbered list or an unknown node, are not editable and so stay read-only.
+
+The design changed during implementation. The first proposal reproduced the desktop's TipTap export byte for byte in journal-core and parsed CommonMark. The specs only need the document to stay the authority and the desktop to open it exactly, so a dialect of the terminal's own replaced it, with an acceptance check by the desktop. design.md and ADR 0008 record the reasons.
+
+Verification:
+- **Unit tests:** 15 cover every construct, escapes, empty paragraphs and breaks, read-only documents, the nesting limit and reading time that grows linearly with the length of the text.
+- **Property tests:**
+  - Any typed text built from 43 markup fragments becomes a valid document that reopens for editing unchanged. This passed 50 consecutive runs of 4,000 generated texts each. The failures it found during development were fixed and their seeds kept in `apps/terminal/proptest-regressions`:
+    - a code span ending with a backslash;
+    - white space at the edge of a mark;
+    - a paragraph of white space alone;
+    - a paragraph starting with spaces after a list.
+  - Any text at all parses without panicking.
+- **Shared fixture** `apps/terminal/tests/fixtures/markdown.json` (15 canonical texts covering every node and mark):
+  - Cargo reads each back exactly, and journal-core saves each document;
+  - the desktop's `terminal-markdown.test.ts` passes 16 cases with `canEditExactly`.
+- **Totals:** the terminal crate passes 51 tests. Strict Clippy, `cargo fmt` and `tsc` are clean.
+
+## Read-only terminal journal on December 4, 2026
+
+Tasks 2.1–2.3 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered. `apps/terminal` builds `diary`, which:
+- refuses without an interactive terminal, then opens the journal only after the checks in design.md's launch order:
+  - a missing folder or journal, or an unfinished restore, is refused before ownership is claimed, so nothing is created;
+  - the ownership lock is claimed next;
+  - older, newer and damaged journals are refused through journal-core's read-only inspection;
+- shows today's journal date in the preference time zone, Morning and Evening, the title, the writing and a check-in summary, all read-only;
+- moves between days within 0001–9999, follows today across midnight, scrolls and lists its keys.
+
+Journal text appears only on the alternate screen. Control characters are drawn as inert placeholders, `NO_COLOR` is honoured, and below 80×24 only a request for a larger window is drawn. A panic restores the terminal and reports only its source location. The command line accepts only `--help` and `--version`. The desktop's ownership refusal now names Through the Days and diary. `make terminal`, `make terminal-dev` and `make install-terminal` were added (the last is release only and was not run), along with a macOS CI job for the terminal crate.
+
+Verification:
+- **Rust suites (local):**
+  - journal-core: 151 tests;
+  - journal-host: 21;
+  - desktop: 184 passed with 4 live-only ignored, including the new two-program refusal message test;
+  - terminal: 33 tests. These are 24 unit tests (sanitising, document rendering and wrapping, navigation, midnight, dates, scrolling, keys, `NO_COLOR`, views at 80×24 and 120×40, Gentle view, the small window, the alternate-screen sequences), 6 launch tests on temporary folders and 3 tests that run the binary.
+- **Formatting and lint:** `cargo fmt --all --check` and strict Clippy pass for all four crates.
+- **Refusals:**
+  - Missing folders and journals, and unfinished restores, create no file.
+  - A held folder stays byte-identical.
+  - Older (version 5), newer (a future version 99) and damaged journals keep their database byte-identical. As with the desktop's read-only inspection, SQLite adds an empty `-wal` and its `-shm` index when it reads a write-ahead-log journal.
+  - Unreadable preferences fall back to the defaults and stay as stored.
+- **Pseudo-terminal smoke run** (`script`, a 100×30 window, a synthetic development journal), with the keys `l`, `h` and `q`:
+  - the date header, slots, heading, writing with an emoji, mood and keys were drawn;
+  - the next day showed its neutral empty-slot note;
+  - quitting left the alternate screen;
+  - "diary closed your journal." was the only line printed after it, and no journal text appeared outside the alternate screen.
+- **Not yet run:** a physical Terminal.app and iTerm2 pass, as listed in task 8.1.
+
 ## Journal-led ACT software on December 4, 2026
 
 D-030 and the exact content approval D-031 are implemented: selected saved journal inputs can be explored with CBT, ACT or an explicitly chosen Both approach; four original ACT reflections also work fully offline. Separate versioned guided answers preserve authored language, optional steps, acknowledged revisions, correction history and 30-day trash. Flexible paths add distinct dated attempts; a separately confirmed action uses the existing plan authority. No value, answer, goal, win or outcome is inferred. [ACT delivery](act-practices.md) records entry routes, contracts and verification.
@@ -53,6 +303,42 @@ The separate ACT/Both gate enables only `gpt-5.4-mini-2026-03-17` / `journal-act
 The final interface suite passes 689 cases; the workspace Rust suite passes 346 cases with four live-only evaluations deliberately ignored. TypeScript, formatting and strict Clippy pass. All 218 compiled-browser cases and fourteen isolated native launches pass again after the final creation/preview fixes. The debug bundle builds and passes strict codesign verification; release-mode compilation also passes. [ACT delivery](act-practices.md) records exact boundaries and the fixture regression. Original physical keyboard, VoiceOver, Keychain/file dialogs, exFAT, OS-offline and other native acceptance remain open in their original changes. The installed application and personal journal remain untouched.
 
 Final PR review adds seven red-before/green-after creation regressions: manual ACT startup reuses its unacknowledged draft identity; an action preview retains pending text/operation, protects it during a reflection save and retries the original confirmed request after later authored edits. The full 689-case interface run and fourteen native launches pass after these fixes. This follow-up changes no schema, model or approved template wording.
+
+## Shared host crate for the terminal journal on December 3, 2026
+
+Tasks 1.1 and 1.2 of [add-terminal-journal](../openspec/changes/add-terminal-journal/tasks.md) are delivered without changing desktop behavior.
+
+`crates/journal-host` now holds, moved from the desktop shell:
+- data-folder resolution with the development rules, the restore marker and journal replacement (`paths`, moved whole);
+- the ownership lock (`ownership`);
+- the Keychain store with the backup passphrase item (`keychain`).
+
+The desktop re-exports them and keeps its AI provider items. The restore interruption hooks and the fake Keychain are reachable only through the `test-support` feature of the desktop's dev-dependency. `APP_IDENTIFIER` and `platform_data_dir()` prepare the terminal. journal-core adds:
+- `BackupPlan::is_due` and `BackupPlan::record_success`, used by `Journal::backup_if_due` and by the desktop's explicit and daily backups;
+- `Entry::draft_in`, for drafts in the preference time zone.
+
+Verification:
+- **Rust suites (local):**
+  - journal-core: 151 tests, including the new Pacific/Auckland midnight due-rule and `draft_in` cases;
+  - journal-host: 21 tests, the 15 moved data-folder tests plus a two-process ownership test, lock-file safety tests, the development backup item and the platform folder;
+  - desktop: 183 passed, with the 4 live-only cases ignored, including a new check that Tauri's data folder for the shared identifier equals `platform_data_dir()`.
+- **Test inventory:** every desktop test function on main still exists after the move (201 on the rebased main), in the desktop or in journal-host. `state/tests.rs` and the AI tests are unchanged.
+- **Formatting and lint:** `cargo fmt --all --check` and strict Clippy pass for journal-core, journal-host and the desktop.
+- **CI:** the macOS job now lints and tests journal-host. No TypeScript changed; the interface and end-to-end suites run in CI on the PR.
+- **Lockfile:** `Cargo.lock` only adds the new crate; no dependency version changes.
+
+## Terminal journal planning on December 3, 2026
+
+The person asked whether the journal could be used from a terminal, and confirmed these decisions (D-032–D-037):
+- a full-screen interface launched with `diary`, without AI;
+- one program at a time;
+- Morning and Evening writing, the complete check-in, reading and the encrypted backup at quit;
+- light-Markdown editing that becomes the same document, or read-only writing when the round trip is not exact;
+- no title editing.
+
+[add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) specifies the new `terminal-journal` capability, along with deltas to `desktop-shell` (the refusal names both programs) and `journal-editor` (an exact round trip for an editing surface). ADRs 0007 and 0008 record the proposed ownership and Markdown trade-offs. O-013 defers whether the terminal may ever remember a typed passphrase.
+
+This is specification work only. No application code, crate, Make target, CI job, journal or backup changes, and every implementation task remains unchecked. The proposed shared host crate and journal-core additions are engineering proposals to verify during implementation.
 
 ## Expanded-emotion PR test follow-up on December 3, 2026
 

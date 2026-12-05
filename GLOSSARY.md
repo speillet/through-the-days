@@ -57,6 +57,10 @@ A possible future action; it becomes reported follow-through only when the perso
 **Trash**:
 Locally retained deleted entries that can be restored during their retention period.
 
+**Terminal journal**:
+A full-screen way to write, check in and reread the same journal from a terminal window, used instead of the desktop window rather than at the same time.
+_Avoid_: Command-line export, second journal.
+
 ## Exploration and assistance
 
 **ACT reflection**:

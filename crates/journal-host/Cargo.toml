@@ -1,0 +1,32 @@
+[package]
+name = "journal-host"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# Test doubles and observation hooks for the tests of crates that depend on this one, such as
+# the desktop shell. Builds of the app never enable it.
+test-support = []
+
+[dependencies]
+journal-core = { path = "../journal-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zeroize = "1"
+# The platform's application data folder, resolved as Tauri resolves it, without Tauri.
+dirs = "7"
+
+# Opening the ownership lock file without following a symbolic link.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

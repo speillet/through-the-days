@@ -4,7 +4,9 @@ members = [
     "crates/practice-models",
     "crates/ai-protocol",
     "crates/journal-core",
+    "crates/journal-host",
     "apps/desktop/src-tauri",
+    "apps/terminal",
 ]
 resolver = "2"
 

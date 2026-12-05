@@ -35,6 +35,8 @@ The interface is in **English**. Your journal can be written in **any language**
 
 These views appear in the sidebar as *Not available yet* until they are delivered.
 
+A [terminal journal](openspec/changes/add-terminal-journal/proposal.md), `diary`, lets you write, check in, reread and back up the same journal from a full-screen terminal window, with no AI, while the desktop app is closed. It is a development preview: every part of its first version is implemented and tested automatically, and its manual acceptance in Terminal.app and iTerm2 is still to be recorded.
+
 ## Privacy and AI
 
 The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 7 requires a protected upgrade from earlier journals, retaining the expanded-emotion compatibility barrier and adding ACT records. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
@@ -70,6 +72,26 @@ open -n "target/release/bundle/macos/Through the Days.app"
 ```
 
 Before pushing interface changes, run `make check` (or `npm run verify:ui`): it checks TypeScript and runs the interface/browser suites with the CI settings and a fresh test server. Install the two test browsers once with `npx playwright install webkit chromium`. `npm ci` installs the managed pre-push check when no custom hook is configured; it verifies the clean commit being pushed rather than unsaved local edits. See [CI checks and failure diagnosis](docs/ci-reliability.md) for scope, existing hooks and reports.
+
+### Terminal journal (development preview)
+
+`diary`, the [planned terminal journal](openspec/changes/add-terminal-journal/proposal.md), currently reads entries, edits their writing and check-in, rereads the journal and backs it up. To try it on the development journal, quit the desktop app, then run:
+
+```sh
+make terminal-dev
+```
+
+It needs a terminal window of at least 80 × 24. ←/→ change the day, `t` returns to today, Tab switches between Morning and Evening, `?` lists the keys and `q` quits.
+
+Enter opens the writing of the slot shown, in light Markdown: `- ` for lists, `> ` for quotations, `**bold**` and `*italic*`. Your text is saved after a short pause, when you press Escape, which returns to reading, and when you quit or close the window. Control-Z undoes and Control-Y redoes, and Control-L draws the screen again. `d` changes the writing depth, and `c` marks the entry complete once it has writing, mood and energy. Writing with formatting the terminal cannot reproduce exactly stays read-only; edit it in the app.
+
+`i` opens the check-in of the slot shown: mood and energy, a word for the feeling, then the Morning or Evening questions, small wins and reflections. Every question is optional. Tab moves to the next question and Page Down, or Control-N, to the next step; Escape saves and returns to reading. A score takes a digit or ← and →, and Delete clears it.
+
+`r` opens the reading views, and `/` goes straight to search: recent entries, the month calendar with its Morning and Evening markers, search over titles, writing, check-in answers, activities, small wins and your own emotion words, and the week with its notes. Tab moves between the views, Enter opens the entry or day shown, and Escape returns to the day. In the week, Enter on Your notes edits them; they are saved like writing.
+
+When you quit with `q` and today's backup is due, `diary` makes it in the folder chosen in Through the Days, with the passphrase remembered in macOS Keychain or, if it is not remembered, one you type twice; that passphrase is kept for the session only and never stored. `b` backs up now. macOS may ask whether `diary` can use the Keychain item, again after each rebuild; over SSH, the passphrase is asked for instead. Closing the window without quitting makes no backup, and Through the Days then makes it when it next opens.
+
+A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthedays.app.dev` folder, never your journal. It refuses while Through the Days has that journal open, and it never creates, upgrades or restores a journal. `make install-terminal` installs a release `diary` in `~/.local/bin`, which opens your real journal; it is not needed for trying it out.
 
 `npm run check`, `npm test`, `npm run test:e2e`, and `npm run test:rust` remain available separately; [the specification workflow](docs/specification-workflow.md) explains how changes are planned and verified.
 

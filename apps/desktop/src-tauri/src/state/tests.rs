@@ -326,6 +326,37 @@ fn fill(app: &AppState) {
     }
 }
 
+/// terminal-journal — Exclusive ownership at launch and desktop-shell One running copy /
+/// Desktop app and terminal journal: while `diary` owns the data folder, through the same lock
+/// it claims with `journal_host::ownership`, the desktop refuses, names both programs and
+/// changes nothing; it opens once `diary` has released the folder.
+#[test]
+fn the_desktop_refuses_while_diary_holds_the_data_folder() {
+    let fixture = Fixture::new();
+    let first = fixture.launch();
+    let entry = first
+        .lock()
+        .save_entry(draft("2026-11-22", Slot::Morning, "Synthetic entry."))
+        .unwrap();
+    drop(first);
+    let journal = fs::read(&fixture.paths().journal).unwrap();
+    let diary = journal_host::ownership::lock_data_folder(&fixture.paths().data_dir).unwrap();
+    let blocked = fixture.launch();
+    let status = blocked.startup_status();
+    assert_eq!(status.state, StartupState::Failed);
+    assert_eq!(
+        status.message.as_deref(),
+        Some(
+            "This journal is already open in Through the Days or diary. Quit the other program, then try again."
+        )
+    );
+    assert_eq!(fs::read(&fixture.paths().journal).unwrap(), journal);
+    assert!(!fixture.paths().plan.exists());
+    drop(diary);
+    assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
+    assert_eq!(blocked.lock().list_entries().unwrap(), vec![entry]);
+}
+
 #[test]
 fn a_data_folder_owner_blocks_another_state_before_cleanup_or_mutation() {
     let fixture = Fixture::new();
@@ -536,6 +567,21 @@ fn concurrent_launches_have_exactly_one_data_folder_owner() {
             .count(),
         1
     );
+}
+
+/// desktop-shell — One running copy / Desktop app and terminal journal: the refusal names both
+/// programs, since the lock does not tell which one holds the folder.
+#[test]
+fn a_refused_launch_names_both_programs_that_can_own_the_folder() {
+    let fixture = Fixture::new();
+    let owner = fixture.launch();
+    let refused = fixture.launch();
+    let status = refused.startup_status();
+    assert_eq!(status.state, StartupState::Failed);
+    let message = status.message.unwrap();
+    assert!(message.contains("Through the Days"), "{message}");
+    assert!(message.contains("diary"), "{message}");
+    drop(owner);
 }
 
 #[test]

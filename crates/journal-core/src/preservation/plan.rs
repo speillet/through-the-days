@@ -1,5 +1,5 @@
 use crate::{
-    Error, Journal, Preferences,
+    BackupInfo, Error, Journal, Preferences,
     fsutil::{parse_json_object, write_atomically},
 };
 use chrono::{DateTime, Utc};
@@ -60,6 +60,21 @@ impl BackupPlan {
         let bytes = serde_json::to_vec_pretty(self).map_err(|_| Error::Storage)?;
         write_atomically(path, &bytes, |_| Error::Storage)
     }
+
+    /// Whether the daily backup is still due on journal date `today`: no backup has succeeded
+    /// on that date. Every program that backs up the journal uses this rule, so a backup made
+    /// by one counts for the others.
+    pub fn is_due(&self, today: &str) -> bool {
+        self.last_success_date.as_deref() != Some(today)
+    }
+
+    /// Records a backup made on journal date `date` that was verified, published and
+    /// registered. The caller stores the plan.
+    pub fn record_success(&mut self, date: String, saved: &BackupInfo) {
+        self.last_success_date = Some(date);
+        self.last_success_at = Some(saved.created_at);
+        self.retention_warning = saved.retention_warning;
+    }
 }
 
 impl Journal {
@@ -77,7 +92,7 @@ impl Journal {
         preferences: &Preferences,
     ) -> Result<DailyBackup, Error> {
         let date = preferences.journal_date(now)?;
-        if plan.last_success_date.as_ref() == Some(&date) {
+        if !plan.is_due(&date) {
             return Ok(DailyBackup::NotDue);
         }
         let Some(folder) = &plan.folder else {
@@ -87,9 +102,7 @@ impl Journal {
             return Ok(DailyBackup::NeedsPassphrase);
         };
         let saved = self.backup_to(folder, passphrase, now.timestamp())?;
-        plan.last_success_date = Some(date);
-        plan.last_success_at = Some(saved.created_at);
-        plan.retention_warning = saved.retention_warning;
+        plan.record_success(date, &saved);
         Ok(DailyBackup::Saved)
     }
 }
