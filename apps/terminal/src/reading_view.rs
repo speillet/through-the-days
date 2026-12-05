@@ -27,7 +27,7 @@ use unicode_width::UnicodeWidthStr;
 
 const RECENT_KEYS: &str = "↑/↓ entry · Enter open · Tab view · Esc back · ? keys · q quit";
 const CALENDAR_KEYS: &str =
-    "←/→ ↑/↓ day · Page Down/Up month · t today · Enter open · Tab view · Esc back";
+    "←/→ day · ↑/↓ week · Page Down/Up month · t today · Enter open · Esc back";
 const SEARCH_KEYS: &str =
     "Type to search · ↑/↓ result · Enter open · Tab view · Esc back · Control-Q quit";
 const WEEK_KEYS: &str =
@@ -54,7 +54,7 @@ pub const GENTLE_COVERAGE: &str =
 /// The desktop's coverage note while scores are hidden, pointing to the desktop's settings.
 pub const HIDDEN_SCORES_COVERAGE: &str = "Scores are hidden at the moment; you can show them in Through the Days, in Settings, under Writing. Recorded dates stay visible; optional measures and counts are not shown.";
 pub const NOTES_LABEL: &str = "Your notes";
-pub const NOTES_PLACEHOLDER: &str = "What would you like to remember about this week?";
+pub use crate::reading::NOTES_PLACEHOLDER;
 /// Shown under writing-free entries in lists, as on the desktop.
 pub const CHECK_IN_ONLY: &str = "A saved check-in, ready to revisit.";
 
@@ -223,16 +223,24 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, theme: &Theme) {
 fn draw_recent(frame: &mut Frame, area: Rect, recent: &Recent, theme: &Theme) {
     let mut top = Vec::new();
     if recent.read_failed() {
-        top.push(Line::styled(
+        top.extend(document::text_lines(
             "Recent entries could not be read. Try again, or quit and open Through the Days.",
+            "",
             theme.error(),
+            area.width,
+            theme,
         ));
     } else if recent.entries().is_empty() {
         top.push(Line::from(NO_ENTRIES_YET));
     } else if recent.is_cut() {
-        top.push(Line::styled(
-            format!("The latest {RECENT_LIMIT} entries. The calendar and search reach the others."),
+        top.extend(document::text_lines(
+            &format!(
+                "The latest {RECENT_LIMIT} entries. The calendar and search reach the others."
+            ),
+            "",
             theme.hint(),
+            area.width,
+            theme,
         ));
     }
     if !top.is_empty() {
@@ -483,8 +491,10 @@ fn preview_lines(
     theme: &Theme,
 ) -> Vec<Line<'static>> {
     let bold = Style::default().add_modifier(Modifier::BOLD);
-    // "  Morning  " takes eleven cells before the status and values.
+    // "  Morning  " takes eleven cells before the status and values; the values wrap under
+    // them rather than being cut, so every score and the emotion stay visible.
     let lead = format!("  {:<9}", slot_name(entry.slot));
+    let indent = " ".repeat(lead.len());
     let room = usize::from(width).saturating_sub(lead.len());
     let mut first = status(entry).to_owned();
     let values = values(entry, scores_hidden);
@@ -496,16 +506,19 @@ fn preview_lines(
         Some(text) => (text, Style::default()),
         None => (CHECK_IN_ONLY.to_owned(), theme.hint()),
     };
-    vec![
-        Line::from(vec![
-            Span::styled(lead.clone(), bold),
-            Span::raw(one_line(&first, room)),
-        ]),
-        Line::from(vec![
-            Span::raw(" ".repeat(lead.len())),
-            Span::styled(one_line(&text, room), style),
-        ]),
-    ]
+    let mut lines = document::text_lines(&first, &indent, Style::default(), width, theme);
+    // The first row's indentation gives way to the slot's name.
+    if let Some(head) = lines.first_mut() {
+        match head.spans.first_mut() {
+            Some(span) if span.content == indent => *span = Span::styled(lead, bold),
+            _ => head.spans.insert(0, Span::styled(lead, bold)),
+        }
+    }
+    lines.push(Line::from(vec![
+        Span::raw(indent),
+        Span::styled(one_line(&text, room), style),
+    ]));
+    lines
 }
 
 // -- Search -----------------------------------------------------------------------------------
@@ -528,9 +541,12 @@ fn draw_search(frame: &mut Frame, area: Rect, search: &Search, theme: &Theme) {
     }
     let mut top = Vec::new();
     if search.read_failed() {
-        top.push(Line::styled(
+        top.extend(document::text_lines(
             "The search could not read the journal. Try again, or quit and open Through the Days.",
+            "",
             theme.error(),
+            rest.width,
+            theme,
         ));
     } else if search.words().trim().is_empty() {
         top.extend(document::text_lines(
@@ -804,7 +820,9 @@ fn measure_text(measure: &Measure, calendar_days: usize) -> String {
     match measure.mean {
         None => "No observations".to_owned(),
         Some(mean) => {
-            let mut text = format!("{mean:.1}");
+            // One decimal at most, halves rounded away from zero, as the desktop's en-GB
+            // number format shows a mean.
+            let mut text = format!("{:.1}", (mean * 10.0).round() / 10.0);
             if let Some(whole) = text.strip_suffix(".0") {
                 text = whole.to_owned();
             }

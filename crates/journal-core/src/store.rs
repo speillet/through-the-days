@@ -182,9 +182,16 @@ impl Journal {
 
     /// Returns the active entries from `from` to `to`, both inclusive journal dates, oldest
     /// first and Morning before Evening on a date. Dates are compared as `YYYY-MM-DD` text,
-    /// which orders the journal's years 0001 to 9999 as dates.
+    /// which orders the journal's years 0001 to 9999 as dates, so a bound outside those years,
+    /// such as `+10000-01-02`, is [`Error::Date`] rather than a silently empty list.
     pub fn entries_between(&self, from: &str, to: &str) -> Result<Vec<Entry>, Error> {
-        if parse_date(from)? > parse_date(to)? {
+        let journal_date = |date: &str| {
+            parse_date(date)
+                .ok()
+                .filter(|_| date.len() == 10)
+                .ok_or(Error::Date)
+        };
+        if journal_date(from)? > journal_date(to)? {
             return Err(Error::Date);
         }
         payloads(

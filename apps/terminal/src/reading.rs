@@ -26,6 +26,9 @@ pub const RECENT_LIMIT: usize = 100;
 /// How long search waits after the last typed character before it runs.
 pub const SEARCH_DELAY: TimeDelta = TimeDelta::milliseconds(300);
 
+/// The desktop's placeholder for the weekly notes.
+pub const NOTES_PLACEHOLDER: &str = "What would you like to remember about this week?";
+
 /// Rows moved by Page Up and Page Down in a list.
 const PAGE: usize = 10;
 
@@ -115,6 +118,12 @@ impl Reading {
         }
         self.opened_on = date;
         self.load(source);
+    }
+
+    /// The views were left for the day view's `date`: returning while it still shows that
+    /// date keeps the browsed month and week.
+    pub fn left_on(&mut self, date: NaiveDate) {
+        self.opened_on = date;
     }
 
     /// Reads what the tab shown needs.
@@ -548,7 +557,7 @@ impl Week {
             read_failed: false,
             row: WeekRow::Day(0),
             editing: false,
-            notes: Editor::new("").with_placeholder("Notes on this week, for you."),
+            notes: Editor::new("").with_placeholder(NOTES_PLACEHOLDER),
             saved_notes: String::new(),
             revision: 0,
             dirty: false,
@@ -567,6 +576,11 @@ impl Week {
             self.reviewed = None;
             self.row = WeekRow::Day(0);
             self.editing = false;
+            // The notes left are saved; until the new week is read, it has none, so a failed
+            // read never shows or saves them under another week.
+            self.notes = Editor::new("").with_placeholder(NOTES_PLACEHOLDER);
+            self.saved_notes.clear();
+            self.revision = 0;
         }
         self.follow_today = today;
     }
@@ -596,8 +610,7 @@ impl Week {
                 if !self.dirty {
                     self.saved_notes = review.notes;
                     self.revision = review.revision;
-                    self.notes = Editor::new(&self.saved_notes)
-                        .with_placeholder("Notes on this week, for you.");
+                    self.notes = Editor::new(&self.saved_notes).with_placeholder(NOTES_PLACEHOLDER);
                 }
             }
             Err(_) => {
@@ -621,6 +634,12 @@ impl Week {
     pub fn days(&self) -> impl Iterator<Item = NaiveDate> {
         let start = self.start;
         (0..7).filter_map(move |offset| start.checked_add_days(Days::new(offset)))
+    }
+
+    /// Whether `date` is a journal date, which a day view can show: the last week's Saturday
+    /// and Sunday fall in the year 10000.
+    fn openable(date: NaiveDate) -> bool {
+        (first_date()..=last_date()).contains(&date)
     }
 
     pub fn reviewed(&self) -> Option<&Reviewed> {
@@ -725,11 +744,20 @@ impl Week {
         self.save(store)
     }
 
-    /// After a conflict, replaces the typed notes with the stored ones.
+    /// After a conflict, replaces the typed notes with the stored ones. When the week cannot
+    /// be read, the typed notes stay, with the conflict.
     fn load_saved(&mut self, source: &impl Entries) {
         if self.failure() != Some(SaveFailure::Conflict) {
             return;
         }
+        let date = self.start.format("%Y-%m-%d").to_string();
+        let Ok(review) = source.weekly_review(&date) else {
+            self.read_failed = true;
+            return;
+        };
+        self.saved_notes = review.notes;
+        self.revision = review.revision;
+        self.notes = Editor::new(&self.saved_notes).with_placeholder(NOTES_PLACEHOLDER);
         self.dirty = false;
         self.autosave = Autosave::default();
         self.load(source);
@@ -795,7 +823,7 @@ impl Week {
                 WeekRow::Notes => self.editing = true,
                 WeekRow::Day(index) => {
                     // Opening a day leaves the week, so its notes are saved first.
-                    let day = self.days().nth(index);
+                    let day = self.days().nth(index).filter(|date| Self::openable(*date));
                     if let Some(date) = day
                         && self.leave(store)
                     {
@@ -1407,5 +1435,89 @@ mod tests {
         assert!(reading.recent().read_failed());
         press(&mut reading, &[KeyCode::Tab], &fixture);
         assert!(reading.calendar().read_failed());
+    }
+
+    /// A week whose read fails shows no notes, and saves none, from the week left.
+    #[test]
+    fn a_week_that_cannot_be_read_shows_no_notes_of_the_week_left() {
+        let fixture = Fixture::default();
+        fixture
+            .notes
+            .borrow_mut()
+            .insert("2026-11-30".to_owned(), ("Last week's words".to_owned(), 2));
+        let mut reading = opened(&fixture, Tab::Week);
+        assert_eq!(reading.week().notes().text(), "Last week's words");
+        assert_eq!(reading.save_state(), "Saved");
+        fixture.unreadable.set(true);
+        press(&mut reading, &[KeyCode::Right], &fixture);
+        let week = reading.week();
+        assert_eq!(week.start(), date("2026-12-07"));
+        assert!(week.read_failed());
+        assert_eq!(week.notes().text(), "");
+        assert_eq!(reading.save_state(), "");
+        // Once the journal is readable, the new week's own notes are read.
+        fixture.unreadable.set(false);
+        press(&mut reading, &[KeyCode::Char('t')], &fixture);
+        press(&mut reading, &[KeyCode::Right], &fixture);
+        assert!(!reading.week().read_failed());
+        assert_eq!(reading.week().notes().text(), "");
+        assert_eq!(
+            fixture.notes.borrow().get("2026-12-07"),
+            None,
+            "nothing was written into the new week"
+        );
+    }
+
+    /// weekly-reviews — Notes changed elsewhere: Control-R loads the stored notes only when
+    /// the week can be read; otherwise the typed notes stay, with the conflict.
+    #[test]
+    fn control_r_keeps_the_typed_notes_when_the_week_cannot_be_read() {
+        let fixture = Fixture::default();
+        let mut reading = opened(&fixture, Tab::Week);
+        press(&mut reading, &[KeyCode::End, KeyCode::Enter], &fixture);
+        type_text(&mut reading, "Typed here", &fixture);
+        fixture
+            .notes
+            .borrow_mut()
+            .insert("2026-11-30".to_owned(), ("Changed elsewhere".to_owned(), 1));
+        assert!(!reading.save(&fixture));
+        assert_eq!(reading.failure(), Some(SaveFailure::Conflict));
+        fixture.unreadable.set(true);
+        reading.input(control('r'), now(), today(), &fixture);
+        assert_eq!(reading.week().notes().text(), "Typed here");
+        assert!(reading.is_dirty());
+        assert_eq!(reading.failure(), Some(SaveFailure::Conflict));
+        assert_eq!(reading.save_state(), "Couldn't save");
+        fixture.unreadable.set(false);
+        reading.input(control('r'), now(), today(), &fixture);
+        assert_eq!(reading.week().notes().text(), "Changed elsewhere");
+        assert!(!reading.is_dirty());
+    }
+
+    /// The last journal week's Saturday and Sunday fall in the year 10000, which no day view
+    /// shows: Enter on them opens nothing.
+    #[test]
+    fn the_last_weeks_days_in_the_year_10000_open_nothing() {
+        let fixture = Fixture::default();
+        let mut reading = Reading::new(date("9999-12-31"), today());
+        reading.open(Some(Tab::Week), date("9999-12-31"), today(), &fixture);
+        for _ in 0..5 {
+            press(&mut reading, &[KeyCode::Down], &fixture);
+        }
+        assert_eq!(reading.week().row(), WeekRow::Day(5));
+        assert_eq!(
+            press(&mut reading, &[KeyCode::Enter], &fixture),
+            Request::Nothing
+        );
+        press(&mut reading, &[KeyCode::Down], &fixture);
+        assert_eq!(
+            press(&mut reading, &[KeyCode::Enter], &fixture),
+            Request::Nothing
+        );
+        press(&mut reading, &[KeyCode::Up, KeyCode::Up], &fixture);
+        assert_eq!(
+            press(&mut reading, &[KeyCode::Enter], &fixture),
+            Request::Open(date("9999-12-31"), Slot::Morning)
+        );
     }
 }

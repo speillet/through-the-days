@@ -639,10 +639,14 @@ impl App {
         }
         match self.reading.input(key, now, self.today, store) {
             reading::Request::Nothing => {}
-            reading::Request::Close => self.browsing = false,
+            reading::Request::Close => {
+                self.browsing = false;
+                self.reading.left_on(self.date);
+            }
             reading::Request::Open(date, slot) => {
                 self.browsing = false;
                 self.show(date, slot, store);
+                self.reading.left_on(date);
             }
         }
         // The keys list never covers a field being typed in, nor follows to the day view.
@@ -1919,5 +1923,38 @@ mod tests {
             fixture.notes.borrow().get("2026-11-30").unwrap().0,
             "Pasted notes"
         );
+    }
+
+    /// The reading views keep their browsed month when the person returns from a day they
+    /// opened, and start again from a date the person then chose in the day view.
+    #[test]
+    fn the_reading_views_restart_only_from_a_date_chosen_in_the_day_view() {
+        let fixture = Fixture::with(vec![saved("2026-10-10", Slot::Morning, "October")]);
+        let mut app = app(&fixture);
+        for code in [
+            KeyCode::Char('r'),
+            KeyCode::Tab,
+            KeyCode::PageUp,
+            KeyCode::BackTab,
+            KeyCode::Enter,
+        ] {
+            app.handle(key(code), now(), &fixture);
+        }
+        assert_eq!(app.date(), date("2026-10-10"));
+        // Back from the day opened: the calendar is still on November.
+        for code in [KeyCode::Char('r'), KeyCode::Tab] {
+            app.handle(key(code), now(), &fixture);
+        }
+        assert_eq!(app.reading().calendar().month(), date("2026-11-01"));
+        // From a date chosen in the day view: the views start from it.
+        for code in [KeyCode::BackTab, KeyCode::Enter, KeyCode::Char('t')] {
+            app.handle(key(code), now(), &fixture);
+        }
+        assert_eq!(app.date(), date("2026-12-03"));
+        for code in [KeyCode::Char('r'), KeyCode::Tab] {
+            app.handle(key(code), now(), &fixture);
+        }
+        assert_eq!(app.reading().calendar().month(), date("2026-12-01"));
+        assert_eq!(app.reading().calendar().focus(), date("2026-12-03"));
     }
 }
