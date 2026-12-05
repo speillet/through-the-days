@@ -27,6 +27,13 @@ Task 8.1 of [add-terminal-journal](../openspec/changes/add-terminal-journal/task
 - **Desktop side.** A desktop-shell test holds the data folder through the shared lock, as `diary` does, and checks that the desktop refuses with "This journal is already open in Through the Days or diary. Quit the other program, then try again.", changes nothing, and opens once the folder is released.
 - **Pseudo-terminal run** of `diary` on the synthetic journal at 80×24: today's French entry with its quotation, list, scores, emotion and answers; yesterday's Evening with its difficulty and small win; the long entry; the read-only note on the writing from another editor; this week's coverage, measures and days; at quit, the passphrase fields, then Control-Q and "Today’s backup was not made. Through the Days makes it when it next opens."
 - **Still manual** (task 8.1): both terminal apps, light and dark themes, French dead keys and the Japanese input method as typed, each Keychain dialog answer, SSH, Secure Keyboard Entry, refusal with the desktop app itself, closing a real window, scrollback, and VoiceOver.
+- **Manual results so far**, as the person reported them, by the protocol's numbers (versions and keyboard layouts to be added):
+
+  | Check | Terminal.app | iTerm2 |
+  |---|---|---|
+  | A1–A4 window size | As expected | Not run yet |
+  | B1 light and dark themes | As expected | Not run yet |
+  | B2 and sections C to H | Not run yet | Not run yet |
 - **Reconciliation** (task 8.2, first part): README, the product reference, the roadmap, the technical design, acceptance coverage and the decision register now describe the terminal journal as implemented, with its manual acceptance pending, instead of planned. Syncing its requirements into the main specs and archiving the change wait for the manual acceptance, so task 8.2 stays unchecked.
 - **Totals:**
   - the terminal crate passes 204 tests, and `cargo test --workspace` passes 562 tests with 4 ignored, the desktop-shell refusal test included;
