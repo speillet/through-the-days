@@ -4,13 +4,16 @@
 use crate::app::{Entries, Store};
 use chrono::{Datelike, Days, NaiveDate};
 use journal_core::{
-    CbtEvidence, DayObservations, Entry, Error, Measure, Observation, ReadingReport, Slot,
-    WeeklyReview, document_text,
+    BackupInfo, CbtEvidence, DayObservations, Entry, Error, Measure, Observation, ReadingReport,
+    Slot, WeeklyReview, document_text,
 };
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashSet, VecDeque},
+    path::Path,
+    sync::mpsc::{self, Receiver, Sender},
 };
+use zeroize::Zeroizing;
 
 #[derive(Default)]
 pub struct Fixture {
@@ -24,6 +27,13 @@ pub struct Fixture {
     pub unreadable: Cell<bool>,
     /// The notes of each week, by its Monday, with their revision.
     pub notes: RefCell<BTreeMap<String, (String, u32)>>,
+    /// How each backup started ends, in order: `None` succeeds, as does a backup without one.
+    pub backup_outcomes: RefCell<VecDeque<Option<Error>>>,
+    /// The passphrase of each backup started.
+    pub backup_passphrases: RefCell<Vec<String>>,
+    /// While set, backups started never finish, as one still being made.
+    pub backup_held: Cell<bool>,
+    held: RefCell<Vec<Sender<Result<BackupInfo, Error>>>>,
 }
 
 impl Fixture {
@@ -278,5 +288,32 @@ impl Store for Fixture {
         }
         self.saves.set(self.saves.get() + 1);
         self.weekly_review(date)
+    }
+
+    /// Answers at once with the next outcome, unless backups are held.
+    fn start_backup(
+        &self,
+        folder: &Path,
+        passphrase: Zeroizing<String>,
+        now: i64,
+    ) -> Result<Receiver<Result<BackupInfo, Error>>, Error> {
+        self.backup_passphrases
+            .borrow_mut()
+            .push(passphrase.as_str().to_owned());
+        let (sender, receiver) = mpsc::channel();
+        if self.backup_held.get() {
+            self.held.borrow_mut().push(sender);
+            return Ok(receiver);
+        }
+        let outcome = match self.backup_outcomes.borrow_mut().pop_front().flatten() {
+            Some(error) => Err(error),
+            None => Ok(BackupInfo {
+                path: folder.join(format!("backup-{now}.ttdbackup")),
+                created_at: now,
+                retention_warning: false,
+            }),
+        };
+        let _ = sender.send(outcome);
+        Ok(receiver)
     }
 }

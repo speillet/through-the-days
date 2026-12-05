@@ -39,8 +39,11 @@ fn main() -> ExitCode {
         Err(refusal) => return refuse(refusal),
     };
     match terminal::run(session) {
-        Ok(()) => {
+        Ok(backup) => {
             report::closed();
+            if let Some(message) = backup.and_then(|note| note.message()) {
+                report::backup(&message);
+            }
             ExitCode::SUCCESS
         }
         Err(_) => {

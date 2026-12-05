@@ -25,7 +25,8 @@ change the day, t returns to today, Tab switches between Morning and Evening, â†
 ? lists the keys and q quits. Enter writes in the slot shown, in light Markdown, and i
 opens its check-in; what you type is saved after a short pause, and Escape saves it and
 returns to reading. r rereads the journal: recent entries, the month calendar, search
-and the week with its notes.";
+and the week with its notes. b backs up now, and quitting with q makes today's backup
+when it is due, in the folder chosen in Through the Days.";
 
 const DEVELOPMENT_NOTE: &str = "\
 This is a development build: it reads TTD_DATA_DIR, or the com.throughthedays.app.dev
@@ -56,6 +57,12 @@ pub fn refusal(refusal: Refusal) {
 /// Printed after the session ended normally.
 pub fn closed() {
     out(format_args!("diary closed your journal."));
+}
+
+/// What happened to today's backup, printed after the session ended with a key. It names no
+/// folder and quotes no journal text or passphrase (`backup::BackupNote::message`).
+pub fn backup(message: &str) {
+    out(format_args!("{message}"));
 }
 
 /// The terminal could not be prepared or drawn on, or went away during the session.

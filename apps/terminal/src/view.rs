@@ -3,8 +3,8 @@
 //! window is drawn, never journal text.
 
 use crate::{
-    app::App, checkin::Question, checkin_view, document, reading_view, rules, sanitize::inert,
-    theme::Theme, writing::Writing,
+    app::App, backup_view, checkin::Question, checkin_view, document, reading_view, rules,
+    sanitize::inert, theme::Theme, writing::Writing,
 };
 use journal_core::{Entry, Slot, document_text, emotion_vocabulary};
 use ratatui::{
@@ -58,7 +58,14 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         Constraint::Length(1),
     ])
     .areas(area);
-    let (title, tab_row) = if app.browsing() {
+    // A backup under way is drawn over the journal, which stays as it was beneath it.
+    let backup = app.backups().flow();
+    let (title, tab_row) = if let Some(flow) = backup {
+        (
+            Line::styled(backup_view::title(flow), theme.heading()),
+            Line::from(""),
+        )
+    } else if app.browsing() {
         (
             Line::styled(reading_view::title(app.reading()), theme.heading()),
             reading_view::tabs_line(app.reading(), theme),
@@ -72,7 +79,10 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         horizontal: 2,
         vertical: 1,
     });
-    let max_scroll = if let Some(writing) = app.writing() {
+    let max_scroll = if backup.is_some() {
+        backup_view::draw(frame, content, app.backups(), theme);
+        0
+    } else if let Some(writing) = app.writing() {
         draw_writing(frame, app.entry(), writing, content);
         0
     } else if let Some(check_in) = app.check_in() {
@@ -98,13 +108,17 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
             vertical: 0,
         }),
     );
-    let status_row = if app.browsing() {
+    let status_row = if backup.is_some() {
+        backup_view::status_line(app.backups(), theme)
+    } else if app.browsing() {
         reading_view::status_line(app, theme)
     } else {
         status_line(app, theme)
     };
     frame.render_widget(Paragraph::new(status_row), status);
-    let keys = if app.writing().is_some() {
+    let keys = if let Some(flow) = backup {
+        backup_view::keys(flow)
+    } else if app.writing().is_some() {
         WRITING_KEYS
     } else if app.check_in().is_some() {
         CHECK_IN_KEYS
@@ -114,7 +128,7 @@ pub fn draw(frame: &mut Frame, app: &App, theme: &Theme) -> u16 {
         DAY_KEYS
     };
     frame.render_widget(Paragraph::new(Line::styled(keys, theme.hint())), footer);
-    if app.help() {
+    if app.help() && backup.is_none() {
         let lines = if app.browsing() {
             reading_view::help_lines(theme)
         } else {
@@ -367,6 +381,7 @@ fn notice_lines(app: &App, width: u16, theme: &Theme) -> Vec<Line<'static>> {
     } else if app.writing().is_none()
         && app.check_in().is_none()
         && !app.browsing()
+        && app.backups().flow().is_none()
         && app.read_only()
     {
         (READ_ONLY_NOTE, theme.hint())
@@ -425,6 +440,7 @@ fn day_help_lines(app: &App, theme: &Theme) -> Vec<Line<'static>> {
         Line::from("i                 answer the check-in"),
         Line::from("r  or  /          reread the journal, or search it"),
         Line::from("d                 next writing depth"),
+        Line::from("b                 back up now"),
     ];
     if app.visibility().completion_prompts {
         lines.push(Line::from(
@@ -432,9 +448,8 @@ fn day_help_lines(app: &App, theme: &Theme) -> Vec<Line<'static>> {
         ));
     }
     lines.extend([
-        Line::from("?  or  Esc        close this list"),
-        Line::from("Control-L         draw the screen again"),
-        Line::from("q  or  Control-C  quit"),
+        Line::from("?  or  Esc        close this list;  Control-L  draw the screen again"),
+        Line::from("q  or  Control-C  quit, making today's backup first when it is due"),
         Line::styled("While writing", bold),
         Line::from("Esc, Control-S    save and stop writing, or save now"),
         Line::from("Control-Z, Control-Y   undo, redo"),
@@ -528,9 +543,12 @@ mod tests {
                 })
                 .unwrap();
         }
-        let cursor = (app.writing().is_some() || app.check_in().is_some() || app.browsing())
-            .then(|| terminal.get_cursor_position().ok())
-            .flatten();
+        let cursor = (app.writing().is_some()
+            || app.check_in().is_some()
+            || app.browsing()
+            || app.backups().flow().is_some())
+        .then(|| terminal.get_cursor_position().ok())
+        .flatten();
         let buffer = terminal.backend().buffer().clone();
         let rows = (0..height)
             .map(|y| {
@@ -924,7 +942,8 @@ mod tests {
             &rows,
             "Control-R         after a conflict, load the saved version"
         ));
-        assert!(shows(&rows, "Control-L         draw the screen again"));
+        assert!(shows(&rows, "Control-L  draw the screen again"));
+        assert!(shows(&rows, "b                 back up now"));
         // The whole list fits the smallest window, inside its border.
         assert!(shows(
             &rows,
@@ -1499,5 +1518,132 @@ mod tests {
         press(&mut app, &[KeyCode::Tab, KeyCode::Tab], &fixture);
         let rows = render(&app, COLOR, 120, 40).rows;
         assert!(shows(&rows, "Mean 6.3/10, n=4"), "{rows:#?}");
+    }
+
+    /// A session whose backup folder is "Journal backups", its plan stored nowhere.
+    fn with_backup_folder(fixture: &Fixture) -> App {
+        let plan = journal_core::BackupPlan {
+            folder: Some(std::path::PathBuf::from("/Volumes/Drive/Journal backups")),
+            ..journal_core::BackupPlan::default()
+        };
+        app_with(fixture, &Preferences::default()).with_backups(crate::backup::Backups::new(
+            Some(plan),
+            std::path::PathBuf::new(),
+            None,
+        ))
+    }
+
+    /// terminal-journal — Daily backup at quit / Passphrase not remembered: the passphrase is
+    /// asked for in two fields that show one • per character and never the characters, with the
+    /// cursor after the last, the folder's name and the keys.
+    #[test]
+    fn the_backup_asks_for_the_passphrase_with_every_character_hidden() {
+        let fixture = Fixture::with(vec![morning("Coffee on the balcony.")]);
+        let mut app = with_backup_folder(&fixture);
+        press(&mut app, &[KeyCode::Char('q')], &fixture);
+        let drawn = render(&app, COLOR, 80, 24);
+        assert_eq!(drawn.rows[0], "Today’s backup");
+        assert!(
+            shows(
+                &drawn.rows,
+                "A backup is due. Enter your backup passphrase so diary can"
+            ),
+            "{:#?}",
+            drawn.rows
+        );
+        assert!(shows(&drawn.rows, "› Backup passphrase"));
+        assert!(shows(&drawn.rows, "  Confirm passphrase"));
+        let joined = drawn
+            .rows
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(joined.contains(
+            "diary uses it for this session only and never stores it in macOS Keychain or a file."
+        ));
+        assert!(!shows(&drawn.rows, "Coffee"));
+        assert_eq!(drawn.rows[22], "Backup folder: Journal backups");
+        assert_eq!(
+            drawn.rows[23],
+            "Enter next · Tab field · Esc back · Control-Q quit without a backup"
+        );
+        for character in "secret words".chars() {
+            press(&mut app, &[KeyCode::Char(character)], &fixture);
+        }
+        let drawn = render(&app, COLOR, 80, 24);
+        assert!(!shows(&drawn.rows, "secret"));
+        let (row, column) = position(&drawn.rows, "••••••••••••");
+        assert!(shows(
+            &drawn.rows,
+            &format!("› Backup passphrase   {}", "•".repeat(12))
+        ));
+        assert_eq!(drawn.cursor, Some(Position::new(column + 12, row)));
+        // A confirmation that differs is pointed out under its field.
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        for character in "other words".chars() {
+            press(&mut app, &[KeyCode::Char(character)], &fixture);
+        }
+        press(&mut app, &[KeyCode::Enter], &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(
+            shows(&rows, "The two passphrases don’t match."),
+            "{rows:#?}"
+        );
+        // Under NO_COLOR every cell keeps the terminal's colours.
+        let buffer = render(&app, Theme { color: false }, 80, 24).buffer;
+        for y in 0..24 {
+            for x in 0..80 {
+                let cell = &buffer[(x, y)];
+                assert_eq!(
+                    (cell.fg, cell.bg),
+                    (Color::Reset, Color::Reset),
+                    "cell {x},{y}"
+                );
+            }
+        }
+    }
+
+    /// The backup being made, and a backup that failed, with their keys.
+    #[test]
+    fn the_backup_shows_its_progress_and_its_failure() {
+        let fixture = Fixture::default();
+        let mut app = with_backup_folder(&fixture);
+        fixture.backup_held.set(true);
+        press(&mut app, &[KeyCode::Char('b')], &fixture);
+        for _ in 0..2 {
+            for character in "correct horse battery".chars() {
+                press(&mut app, &[KeyCode::Char(character)], &fixture);
+            }
+            press(&mut app, &[KeyCode::Enter], &fixture);
+        }
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert_eq!(rows[0], "Back up now");
+        assert!(shows(&rows, "Backing up your journal…"));
+        assert_eq!(rows[23], "Control-Q quit without waiting");
+        // A failed backup says why and that earlier backups are kept.
+        let fixture = Fixture::default();
+        fixture
+            .backup_outcomes
+            .borrow_mut()
+            .push_back(Some(journal_core::Error::BackupFolder));
+        let mut app = with_backup_folder(&fixture);
+        press(&mut app, &[KeyCode::Char('q')], &fixture);
+        for _ in 0..2 {
+            for character in "correct horse battery".chars() {
+                press(&mut app, &[KeyCode::Char(character)], &fixture);
+            }
+            press(&mut app, &[KeyCode::Enter], &fixture);
+        }
+        app.tick(now(), &Preferences::default(), &fixture);
+        let rows = render(&app, COLOR, 80, 24).rows;
+        assert!(shows(&rows, "Backup failed"));
+        let text = rows.join(" ");
+        assert!(text.contains("The backup folder is not available or can't be written to."));
+        assert!(text.contains("Earlier backups are not affected."));
+        assert_eq!(
+            rows[23],
+            "Enter try again · Esc back · Control-Q quit without a backup"
+        );
     }
 }
