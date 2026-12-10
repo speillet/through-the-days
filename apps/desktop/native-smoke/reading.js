@@ -32,6 +32,13 @@
       (await waitFor(() => button('Read Morning in Book View'), 'Morning source')).click();
       await waitFor(() => text(document.querySelector('.book-page article')).includes(WRITING), 'complete saved writing');
       await waitFor(() => text(document.querySelector('.book-page article')).includes('Energy 3/10'), 'saved Book check-in');
+      (await waitFor(() => document.querySelector('.entry-tags > summary'), 'tag disclosure')).click();
+      fill(await waitFor(() => field('Find or create a tag'), 'tag input'), 'Synthetic reading topic');
+      (await waitFor(() => {
+        const create = button('Create and add tag');
+        return create && !create.disabled ? create : null;
+      }, 'enabled tag creation')).click();
+      await waitFor(() => button('Remove Synthetic reading topic from this entry'), 'acknowledged native tag');
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
       await open('Weekly Review');
@@ -48,7 +55,7 @@
       await sleep(100);
       (await waitFor(() => button('Save milestone'), 'Save milestone')).click();
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'saved milestone');
-      Object.assign(state, { done: true, ok: true, bookValues: true, report: true, weeklyNotes: true, milestone: true });
+      Object.assign(state, { done: true, ok: true, bookValues: true, manualTag: true, report: true, weeklyNotes: true, milestone: true });
     } catch (error) {
       Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 600) });
     }

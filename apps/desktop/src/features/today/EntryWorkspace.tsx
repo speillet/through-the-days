@@ -1,3 +1,4 @@
+import { EntryTags } from "../tags/EntryTags";
 // One entry: writing depth, the optional check-in below the journal page, the
 // editor, save state and completion. Nothing is saved until the first answer or
 // keystroke; from then on every change is saved progressively. An entry whose
@@ -270,6 +271,7 @@ export function EntryWorkspace({
             readOnly={readOnly}
             surface="todayWriting"
           />
+          {!focusMode ? <EntryTags key={entry?.id ?? date} entryId={entry && entry.revision > 0 ? entry.id : undefined} date={date} /> : null}
           <footer className="journal-page__footer">
             <CompletionControl
               entry={entry}

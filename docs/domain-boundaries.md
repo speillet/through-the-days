@@ -10,6 +10,7 @@ Through the Days keeps one local journal authority with two native programs: the
 |---|---|---|
 | Journal | `journal-core` | Entry identity, date/slot, writing, check-in, emotions, entry trash and journal preferences |
 | Reading & Reviews | `journal-core` | Search, reading projections, weekly reviews, notes and milestones |
+| Exploration | `journal-core` | Intentional tag taxonomy, entry/date annotations and merge identities through a read port for Reading |
 | Practice | `journal-core` | CBT worksheets, ACT exercises, action plans, evidence, journal-source selections and practice paths |
 | Preservation | `journal-core` + native orchestration | Backup plan, encrypted backup format, registry, restore, migration and erasure |
 | AI Assistance | Tauri shell | Consent-bounded requests, provider protocols, model gates, normalization and evaluation |
@@ -58,11 +59,12 @@ crates/journal-core/src/
     journal/
     reading/
     practice/
+    exploration/
   persistence/
   preservation/
 ```
 
-The renderer now composes `JournalApi` from leaf ports. The native renderer adapter is grouped under `api/tauri/` by Journal, Reading, Practice, Preservation, AI and Desktop lifecycle command families.
+The renderer now composes `JournalApi` from leaf ports. The native renderer adapter is grouped under `api/tauri/` by Journal, Reading, Exploration, Practice, Preservation, AI and Desktop lifecycle command families.
 The shared TypeScript contracts live in `packages/journal-contracts`; compatibility shims under `apps/desktop/src/api/` keep existing imports working while consumers move to leaf ports.
 
 Native commands are grouped under `apps/desktop/src-tauri/src/commands/`; `services/` contains application services that receive an already-locked `Core` or `AppState` and never introduce another locking policy.

@@ -10,3 +10,5 @@ export * from './ports/journal';
 export * from './ports/practice';
 export * from './ports/preservation';
 export * from './ports/reading';
+export * from './tag-types';
+export * from './ports/exploration';

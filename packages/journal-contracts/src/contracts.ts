@@ -1,3 +1,4 @@
+import type { ExplorationPort } from "./ports/exploration";
 // Composed compatibility facade. Features should depend on the narrowest port.
 import type { AiAssistancePort } from "./ports/ai";
 import type { DesktopLifecyclePort } from "./ports/desktop";
@@ -9,6 +10,7 @@ import type { PracticePort } from "./ports/practice";
 export interface JournalApi
   extends
     JournalPort,
+    ExplorationPort,
     ReadingPort,
     PreservationPort,
     AiAssistancePort,
@@ -21,3 +23,5 @@ export type { JournalPort } from "./ports/journal";
 export type { PreservationPort } from "./ports/preservation";
 export type { ReadingPort } from "./ports/reading";
 export type { PracticePort } from "./ports/practice";
+
+export type { ExplorationPort } from "./ports/exploration";

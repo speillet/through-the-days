@@ -74,6 +74,7 @@ impl ScoreMetric {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchRequest {
     pub text: String,
+    pub tag_id: Option<String>,
     pub from: Option<String>,
     pub to: Option<String>,
     pub slot: Option<Slot>,
@@ -258,10 +259,21 @@ impl Journal {
     /// `search`, reading only the wins included in insights when `insights` is set.
     fn find(&self, request: &SearchRequest, insights: bool) -> Result<Vec<Entry>, Error> {
         let dates = request.validate()?;
+        let tags = request
+            .tag_id
+            .as_ref()
+            .map(|_| crate::domains::ports::TagReader::tag_library(self))
+            .transpose()?;
         let entries: Vec<_> = self
             .list()?
             .into_iter()
             .filter(|entry| request.matches(entry, dates))
+            .filter(|entry| {
+                request.tag_id.as_ref().is_none_or(|id| {
+                    tags.as_ref()
+                        .is_some_and(|tags| tags.matches(id, &entry.id, &entry.date))
+                })
+            })
             .collect();
         if request.text.trim().is_empty() {
             return Ok(entries);

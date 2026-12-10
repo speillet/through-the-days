@@ -1,3 +1,4 @@
+import { createMemoryExplorationAdapter } from "./memory/exploration";
 // Browser-preview and test implementation of JournalApi. Synthetic Web Storage
 // reproduces native persistence, validation, conflict and lifecycle behavior.
 
@@ -148,6 +149,13 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       slotTaken: session.slotTaken,
       activeEntries: session.activeEntries,
       purgeExpired: session.purgeExpired,
+    }),
+    ...createMemoryExplorationAdapter({
+      load: session.load,
+      commit: session.commit,
+      requireReady: session.requireReady,
+      failure,
+      activeEntries: session.activeEntries,
     }),
     ...createMemoryReadingAdapter({
       load: session.load,

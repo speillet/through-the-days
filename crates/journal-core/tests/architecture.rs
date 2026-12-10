@@ -7,6 +7,7 @@ use std::{fs, path::Path};
 
 const PURE_DOMAIN_KERNELS: &[&str] = &[
     "domains/journal/model.rs",
+    "domains/exploration/tags.rs",
     "domains/journal/emotions.rs",
     "domains/practice/hypotheses.rs",
 ];

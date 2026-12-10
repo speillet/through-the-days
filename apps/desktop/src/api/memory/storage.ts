@@ -1,3 +1,4 @@
+import { scrubTagSources } from "../tags-preview";
 import { DEFAULT_PREFERENCES } from "../../domain/preferences";
 import { normalizeGuidedSnapshot } from "../guided-preview";
 import { MEMORY_STORAGE_KEY } from "../memory-key";
@@ -110,6 +111,7 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     } as Preferences,
     weeklyReviews: (value.weeklyReviews ??
       {}) as JournalSnapshot["weeklyReviews"],
+    tags: value.tags as JournalSnapshot["tags"],
     milestones: (value.milestones ?? []) as JournalSnapshot["milestones"],
     cbtSessions: (value.cbtSessions ?? []) as JournalSnapshot["cbtSessions"],
     cbtPlans: (value.cbtPlans ?? []) as JournalSnapshot["cbtPlans"],
@@ -224,6 +226,7 @@ export function createMemoryStore(
 
   const commit = (loaded: Loaded): void => {
     if (loaded.state.journal) {
+      scrubTagSources(loaded.state.journal);
       scrubPracticeSources(
         loaded.state.journal,
         new Set(entriesOf(loaded.state, failure).map((row) => row.entry.id)),

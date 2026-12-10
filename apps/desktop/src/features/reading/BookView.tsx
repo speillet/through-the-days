@@ -1,3 +1,4 @@
+import { EntryTags } from "../tags/EntryTags";
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useReadingPort } from '../../api/client';
 import type { SearchRequest } from '../../api/types';
@@ -164,6 +165,7 @@ export function BookView() {
               </header>
               <JournalDocument document={entry.document} />
               <CheckInReading entry={entry} />
+              <EntryTags key={entry.id} entryId={entry.id} date={entry.date} />
             </article>
           </div>
           <footer className="reading-row">

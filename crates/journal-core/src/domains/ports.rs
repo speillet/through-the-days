@@ -40,3 +40,13 @@ impl PracticeEvidenceReader for Journal {
         self.cbt_evidence(from, to)
     }
 }
+
+/// Reading may consult authored tag annotations without importing their storage adapter.
+pub(crate) trait TagReader {
+    fn tag_library(&self) -> Result<crate::TagLibrary, Error>;
+}
+impl TagReader for Journal {
+    fn tag_library(&self) -> Result<crate::TagLibrary, Error> {
+        self.tags()
+    }
+}
