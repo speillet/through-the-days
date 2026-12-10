@@ -1,3 +1,4 @@
+pub(crate) mod exploration;
 pub(crate) mod journal;
 pub(crate) mod ports;
 pub(crate) mod practice;

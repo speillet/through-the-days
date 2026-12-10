@@ -234,6 +234,7 @@ export interface RestoreOutcome {
 
 export type ScoreMetric = 'mood' | 'energy' | 'pride' | 'progress';
 export interface SearchRequest {
+  tagId?: string | null;
   text?: string;
   from?: string | null;
   to?: string | null;

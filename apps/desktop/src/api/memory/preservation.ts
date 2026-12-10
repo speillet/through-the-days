@@ -1,3 +1,4 @@
+import { validateTagSnapshot } from "../tags-preview";
 import { ACT_TEMPLATES } from "../../domain/guided";
 import { validateGuidedSnapshot } from "../guided-preview";
 import type { PreservationPort } from "../ports/preservation";
@@ -174,6 +175,7 @@ export function createMemoryPreservationAdapter(
         throw context.failure("restore");
       }
       try {
+        if (!validateTagSnapshot(backup.snapshot)) throw new Error("Invalid tags");
         validatePracticeSnapshot(backup.snapshot);
         validateGuidedSnapshot(backup.snapshot, ACT_TEMPLATES);
       } catch {

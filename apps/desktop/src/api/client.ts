@@ -10,6 +10,7 @@ import type { JournalApi } from "./contracts";
 
 // Compatibility exports for existing renderer callers. Adapters import the leaf modules directly.
 export type {
+  ExplorationPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalApi,
@@ -19,6 +20,7 @@ export type {
   ReadingPort,
 } from "./contracts";
 import type {
+  ExplorationPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalPort,
@@ -49,6 +51,7 @@ export function ApiProvider({
   const observable = useMemo(() => {
     const mutations = new Set([
       "saveEntry",
+      "changeTags",
       "trashEntry",
       "restoreEntry",
       "deleteEntryPermanently",
@@ -126,5 +129,9 @@ export function useAiPort(): AiAssistancePort {
 }
 
 export function useDesktopPort(): DesktopLifecyclePort {
+  return useApi();
+}
+
+export function useExplorationPort(): ExplorationPort {
   return useApi();
 }

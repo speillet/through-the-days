@@ -47,3 +47,37 @@ Work first with synthetic data. Version persistent formats and derived indexes. 
 Resolve O-006 before counters. Choose offset indexing, multilingual tokenization, and exact normalization rules before keyword implementation.
 
 These are explicit gates before dependent implementation, not assumptions settled by this draft. Reopen the relevant interview branch when this milestone is requested. Technical details that do not change behavior can be selected during the prototype and recorded with evidence.
+
+## Manual tag slice: checked implementation design
+
+The first vertical slice is task 1.1, independently deliverable while keyword,
+suggestion and goal choices remain open. It includes entry and date annotations,
+optional types, aliases, favourites, autocomplete, rename/merge and combined
+reading filters. Suggestions, keyword metrics and goals remain unchecked.
+
+An Exploration domain owns a tag library and a narrow renderer port. The journal
+facade remains the single persistence authority. Schema 8 stores one versioned
+library aggregate; optimistic library revisions prevent lost edits across views.
+Reading uses a tag-catalog read port, without importing Exploration storage.
+Tags annotate sources; they neither change entry revisions nor imply events.
+
+Renaming retains the former name as an alias. Merging keeps the original tag and
+annotation identities with a redirect to the survivor; it does not rewrite source
+history. Entry annotations follow entry identity across edits and date changes.
+Date annotations follow the explicit journal date and include either saved slot.
+Trash hides entries from results and retains annotations for restoration;
+permanent deletion removes entry annotations in the same transaction. Independent
+date annotations remain. Unknown filters match nothing.
+
+Protected migration backs up schema 7 before upgrading. The frozen schema-7
+fixture tests compatibility. Canonical restore validates the library, redirect
+graph, revision and references; a tag-only journal requires a safety backup before
+replacement. No real journal, networking or paid AI requests are needed.
+
+## Confirmed sequencing (D-038 and D-039)
+
+The user chose completed 24-hour intervals as the avoid-mode default. The stored
+unit remains explicit; elapsed instants are independent of DST or display zone.
+The user also chose local phase-4 delivery first. Semantic AI classification,
+model evaluation and model-versioned comparisons now belong to the separate
+add-semantic-topic-exploration change, rather than being silently disabled here.

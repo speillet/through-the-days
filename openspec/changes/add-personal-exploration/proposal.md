@@ -8,19 +8,20 @@ The person needs to revisit themes and recognise reported actions without confla
 
 - Deliver milestone 4 (product-roadmap phase 4).
 - Deliver manual tags and exact counts first, then richer matching and independent goals with transparent units.
-- Keep the proposal and its tasks visibly unimplemented until verification.
+- Track verified vertical slices separately from the remaining phase-4 scope.
+- First delivered slice: task 1.1, manual tags and source-linked reading filters; see docs/manual-tags.md.
 
 ## Capabilities
 
 ### New Capabilities
 
 - tags-and-search: Manual and approved tags, aliases, merging, and filtered rereading.
-- keyword-analysis: Auditable exact, lexical-family, and semantic counts.
+- keyword-analysis: Auditable exact and approved lexical-family counts (D-039).
 - goal-counters: Independent tracking modes, explicit lapse events, and retained history.
 
 ### Modified Capabilities
 
-None. The delivered capability inventory is currently empty.
+None. Existing queries retain their behavior; the new optional tag filter is owned by tags-and-search.
 
 ## Impact
 
@@ -33,3 +34,11 @@ Out of scope: Automatic diagnostic labels, inferred lapses, a single psychologic
 Open decisions: Resolve O-006 before counters. Choose offset indexing, multilingual tokenization, and exact normalization rules before keyword implementation.
 
 Status: draft planning baseline derived from the README and recorded user decisions; no application implementation is claimed.
+
+## Confirmed phase-4 scope on December 10, 2026
+
+D-038 resolves the default avoid-counter unit to completed 24-hour intervals.
+D-039 confirms local functions first; semantic AI topics and model rescans are
+tracked in add-semantic-topic-exploration. Remaining technical counting choices
+are recorded and tested before keyword implementation. No semantic functionality
+is claimed by the local slice.

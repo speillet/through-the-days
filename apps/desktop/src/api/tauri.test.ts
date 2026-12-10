@@ -32,6 +32,8 @@ describe('native journal commands', () => {
     const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['getTags', () => api.getTags(), 'get_tags', {}],
+      ['changeTags', () => api.changeTags({ action: 'merge', fromId: 'old', intoId: 'new' }, 1), 'change_tags', { change: { action: 'merge', fromId: 'old', intoId: 'new' }, revision: 1 }],
       ['guidedExercises', () => api.guidedExercises(), 'guided_exercises', {}],
       ['guidedExercise', () => api.guidedExercise(guided.id), 'guided_exercise', { id: guided.id }],
       ['saveGuidedExercise', () => api.saveGuidedExercise(guided), 'save_guided_exercise', { exercise: guided }],

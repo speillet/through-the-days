@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Make word and topic exploration auditable with reproducible methods, source passages, and explicit corpus coverage.
+Make local word exploration auditable with reproducible methods, source passages, and explicit corpus coverage.
 
-Sources: README_THROUGH_THE_DAYS.md §16, 19.2, 20 case 16.
+Sources: README_THROUGH_THE_DAYS.md §16, 19.2, 20 case 16; D-039. Semantic topics are planned separately in add-semantic-topic-exploration.
 
 ## ADDED Requirements
 
 ### Requirement: Explicit matching methods
 
-The system SHALL distinguish exact matches, approved lexical families, and semantic topics, labelling normalization, algorithm/lexicon versions, and reviewable uncertainty.
+The system SHALL distinguish exact matches and approved lexical families, labelling normalization and algorithm/lexicon versions without presenting these counts as semantic topics or inferred events.
 
 #### Scenario: Phrase minimises rumination
 
@@ -51,7 +51,7 @@ The system SHALL allow Journal, ChatGPT, or Both source selection, preserve orig
 
 ### Requirement: Versioned rescanning
 
-A vocabulary or model change SHALL produce a separately versioned analysis run with its stated coverage, keeping earlier method metadata distinct without retaining source text that the person has deleted or excluded.
+A vocabulary change SHALL produce a separately versioned analysis run with its stated coverage, keeping earlier method metadata distinct without retaining source text that the person has deleted or excluded.
 
 #### Scenario: New lexical dictionary
 

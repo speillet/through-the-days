@@ -1,5 +1,15 @@
 # Development status
 
+## Manual tags: phase 4, first slice, on December 10, 2026
+
+Task 1.1 of [add-personal-exploration](../openspec/changes/add-personal-exploration/tasks.md) adds manual entry/date tags, optional types, aliases, favourites, autocomplete, rename/merge and combined reading filters. Today and Book View expose a compact Tags disclosure; Calendar/My Journal/Trends/Path filters reopen the associated journal sources. See [manual tags](manual-tags.md) for usage, verification and authority boundaries.
+
+Exploration owns the tag library behind its own renderer port. Reading uses a read port; journal entry revisions, provider consent and practice records retain their existing authorities. Schema 8 adds the library only after the existing verified encrypted pre-upgrade backup. Canonical recovery validates tags and source links; deletion scrubs entry annotations and retains independent date annotations. Tag-only records participate in native safety backups.
+
+Only the two verified manual-tag requirements are synchronized into the new main tags-and-search specification. The active phase-4 change is not archived: suggestion approval, keyword statistics/lexical families/semantic topics, counters and versioned rescans remain unchecked. D-038 resolves O-006 to completed 24-hour intervals; D-039 confirms local functions first and a separate semantic-AI milestone. Original native/manual acceptance and the terminal acceptance worktree remain separate and open.
+
+Verification uses synthetic data and fake host/provider transports. No personal journal, real Keychain item or paid model call is required. Commands and checked boundaries are listed in manual-tags.md; the PR records final integrated results.
+
 ## Refactor closure on December 10, 2026
 
 The refactoring requested for reduced coupling is merged in [PR #156](https://github.com/speillet/through-the-days/pull/156), followed by its ownership documentation in [PR #160](https://github.com/speillet/through-the-days/pull/160). All seven GitHub checks pass on the merged application at `f606b10`.

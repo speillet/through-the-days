@@ -15,6 +15,7 @@
 //! unencrypted live journal (D-004).
 
 mod ai;
+mod exploration;
 mod journal;
 mod lifecycle;
 mod practice;
@@ -22,6 +23,7 @@ mod preservation;
 mod reading;
 
 pub use ai::*;
+pub use exploration::*;
 pub use journal::*;
 pub use lifecycle::*;
 pub use practice::*;

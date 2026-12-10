@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::{fs, io, path::Path};
 
 /// Version this build writes to `PRAGMA user_version`.
-pub(crate) const SCHEMA_VERSION: u32 = 7;
+pub(crate) const SCHEMA_VERSION: u32 = 8;
 /// Oldest schema this build can upgrade, after an encrypted pre-migration backup.
 pub(crate) const OLDEST_SUPPORTED_VERSION: u32 = 1;
 
@@ -37,7 +37,8 @@ const CREATE_CURRENT_SCHEMA: &str = "
     CREATE TABLE cbt_practice_history (practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(practice_id,revision));
     CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction')), attempt_date TEXT NOT NULL);
     CREATE TABLE cbt_practice_links (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, session_id TEXT UNIQUE REFERENCES cbt_sessions(id) ON DELETE CASCADE, plan_id TEXT UNIQUE REFERENCES cbt_action_plans(id) ON DELETE CASCADE, guided_id TEXT UNIQUE REFERENCES guided_exercises(id) ON DELETE CASCADE, CHECK((session_id IS NOT NULL)+(plan_id IS NOT NULL)+(guided_id IS NOT NULL)=1));
-    PRAGMA user_version=7;";
+    CREATE TABLE tag_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=8;";
 
 /// Version 1 kept trashed entries out of the schema and had no perceived-progress answer.
 const UPGRADE_1_TO_2: &str = "
@@ -86,6 +87,10 @@ const UPGRADE_6_TO_7: &str = "
     DROP TABLE old_cbt_practice_links;
     DROP TABLE old_cbt_practice_operations;
     PRAGMA user_version=7;";
+
+const UPGRADE_7_TO_8: &str = "
+    CREATE TABLE tag_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=8;";
 
 /// What a journal path holds, determined without changing it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -189,6 +194,7 @@ pub(crate) fn upgrade(connection: &Connection, from: u32) -> Result<(), Error> {
             4 => UPGRADE_4_TO_5,
             5 => UPGRADE_5_TO_6,
             6 => UPGRADE_6_TO_7,
+            7 => UPGRADE_7_TO_8,
             _ => return Err(Error::Unsupported),
         };
         connection.execute_batch(step)?;
@@ -231,6 +237,10 @@ fn classify(connection: &Connection) -> Result<Stored, Error> {
             && (version < 7
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('cbt_practice_creation_ids','guided_exercise_ids','guided_exercises','guided_exercise_history','guided_plan_operations')",
-                )? == 5),
+                )? == 5)
+            && (version < 8
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='tag_library'",
+                )? == 1),
     })
 }

@@ -1,3 +1,4 @@
+import { TagFilter } from "../tags/TagFilter";
 import { useState } from 'react';
 import { useJournalPort, toCommandError, type JournalPort } from '../../api/client';
 import type { Entry, ReadingReport, ScoreMetric, SearchRequest } from '../../api/types';
@@ -133,6 +134,7 @@ export function Filters({ includeDates = true }: { includeDates?: boolean }) {
           <option value="true">Completed</option>
         </select>
       </label>
+      <TagFilter value={filters.tagId} onChange={(tagId) => setFilters({ ...filters, tagId })} />
       <details>
         <summary>More filters</summary>
         <div className="reading-filter-details">

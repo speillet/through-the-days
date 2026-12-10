@@ -6,6 +6,8 @@ Track independent personal goals with explicit units and preserved history, whil
 
 Sources: README_THROUGH_THE_DAYS.md §17, 19, 20 case 17.
 
+Default avoid-mode units are completed 24-hour intervals (D-038); local calendar days remain a distinct explicitly chosen unit.
+
 ## ADDED Requirements
 
 ### Requirement: Independent goal modes

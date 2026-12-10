@@ -7,6 +7,7 @@ fn renderer_calls() -> Commands {
         include_str!("../../../src/api/tauri/shared.ts"),
         include_str!("../../../src/api/tauri/journal.ts"),
         include_str!("../../../src/api/tauri/reading.ts"),
+        include_str!("../../../src/api/tauri/exploration.ts"),
         include_str!("../../../src/api/tauri/preservation.ts"),
         include_str!("../../../src/api/tauri/practice.ts"),
         include_str!("../../../src/api/tauri/ai.ts"),
@@ -54,6 +55,7 @@ fn native_commands() -> Commands {
         include_str!("practice.rs"),
         include_str!("preservation.rs"),
         include_str!("reading.rs"),
+        include_str!("exploration.rs"),
         include_str!("../practice_commands.rs"),
     ]
     .into_iter()

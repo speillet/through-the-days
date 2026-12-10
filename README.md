@@ -14,6 +14,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
+- **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
 - **Reflect and return later.** Use a seven-step CBT thought record or one of four offline ACT reflections: noticing thoughts, attention to the present, making room for feelings and personally chosen values/actions. Pause and resume, or explicitly plan a small action and record what happened later. Optionally analyse selected journal text with CBT, ACT or Both, inspect a tentative interpretation and follow a chosen target through separate dated attempts. Every AI send needs an exact preview and consent.
 - **Recover from mistakes.** Deleted entries stay in Trash for 30 days. Encrypted backups run daily while the app is open, into a folder you choose, and can be restored on another Mac with your backup passphrase.
 

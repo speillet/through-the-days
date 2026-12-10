@@ -18,6 +18,10 @@ pub(crate) use domains::reading::{queries as reading, reviews};
 pub(crate) use persistence::{schema, store};
 pub(crate) use preservation::{files as fsutil, plan, recovery, registry};
 
+pub use domains::exploration::tags::{
+    Tag, TagAnnotation, TagChange, TagKind, TagLibrary, TagOrigin, TagTarget,
+};
+
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
 pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
 pub use cbt_evidence::{CbtEvidence, CbtPlanSource, CbtWorksheetSource, GuidedSource};

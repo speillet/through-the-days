@@ -88,5 +88,9 @@ path = "tests/domains/preservation/schema.rs"
 name = "files"
 path = "tests/domains/preservation/files.rs"
 
+[[test]]
+name = "tags"
+path = "tests/domains/exploration/tags.rs"
+
 [lints]
 workspace = true

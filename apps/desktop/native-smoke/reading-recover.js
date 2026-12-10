@@ -26,7 +26,10 @@
       await waitFor(() => text(document.querySelector('[aria-label="Optional local summary"]')).includes('1 recorded day out of 7'), 'restored current summary');
       await open('The Path So Far');
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'restored private milestone');
-      Object.assign(state, { done: true, ok: true, weeklyNotesRecovered: true, milestoneRecovered: true, documentLanguage: document.documentElement.lang });
+      await open('Calendar');
+      (await waitFor(() => [...document.querySelectorAll('button')].find((element) => text(element) === 'Read Morning in Book View'), 'tagged source')).click();
+      await waitFor(() => text(document.querySelector('.entry-tags > summary')).includes('Synthetic reading topic'), 'persisted native tag');
+      Object.assign(state, { done: true, ok: true, manualTagRecovered: true, weeklyNotesRecovered: true, milestoneRecovered: true, documentLanguage: document.documentElement.lang });
     } catch (error) {
       Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 600) });
     }

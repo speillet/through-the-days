@@ -94,6 +94,8 @@ pub fn run() {
             commands::entries_on,
             commands::list_entries,
             commands::search_entries,
+            commands::get_tags,
+            commands::change_tags,
             commands::reading_report,
             commands::weekly_review,
             commands::save_weekly_notes,
