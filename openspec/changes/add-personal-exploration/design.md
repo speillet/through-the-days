@@ -4,7 +4,7 @@
 
 See proposal.md for product motivation and scope. Milestone: 4 (product-roadmap phase 4). build-offline-journal and add-journal-reading; preserve existing reading behavior.
 
-Status: draft design. Confirmed requirements are distinguished from the engineering proposals below; later milestone choices remain deferred in the decision register. Artifact presence is not implementation approval.
+Status: the manual-tag slice below is implemented and verified. Remaining keyword/goal details are engineering proposals until their public behavior and fixtures are checked; D-038 and D-039 record confirmed product choices.
 
 ## Goals / Non-Goals
 
@@ -44,7 +44,7 @@ Work first with synthetic data. Version persistent formats and derived indexes. 
 
 ## Decision gates
 
-Resolve O-006 before counters. Choose offset indexing, multilingual tokenization, and exact normalization rules before keyword implementation.
+O-006 is resolved by D-038. Choose offset indexing, multilingual tokenization and exact normalization rules before keyword implementation.
 
 These are explicit gates before dependent implementation, not assumptions settled by this draft. Reopen the relevant interview branch when this milestone is requested. Technical details that do not change behavior can be selected during the prototype and recorded with evidence.
 

@@ -64,6 +64,8 @@ rewritten. No keyword counts or inferred-event totals are manufactured from tags
   source navigation, rename/merge, failed save and focus after save.
 - `e2e/tags.spec.ts`: Chromium and WebKit restart/filter/source flow, tag-manager
   keyboard dismissal and serious accessibility checks.
+- The native smoke reading journey creates a tag through actual Tauri IPC and
+  recovers it after restarting the debug app in its temporary data folder.
 - Existing TypeScript, command-registration/argument parity, architecture and
   explicit macOS tab-stop guards also cover the slice.
 

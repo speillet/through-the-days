@@ -8,7 +8,7 @@ Exploration owns the tag library behind its own renderer port. Reading uses a re
 
 Only the two verified manual-tag requirements are synchronized into the new main tags-and-search specification. The active phase-4 change is not archived: suggestion approval, keyword statistics/lexical families/semantic topics, counters and versioned rescans remain unchecked. D-038 resolves O-006 to completed 24-hour intervals; D-039 confirms local functions first and a separate semantic-AI milestone. Original native/manual acceptance and the terminal acceptance worktree remain separate and open.
 
-Verification uses synthetic data and fake host/provider transports. No personal journal, real Keychain item or paid model call is required. Commands and checked boundaries are listed in manual-tags.md; the PR records final integrated results.
+Verification on PR #162 passes TypeScript, 768 interface cases, 220 Chromium/WebKit cases, 21 push-hook cases, the locked Rust workspace (582 cases, four live-only evaluations ignored), all six current tag cases and architecture, strict workspace Clippy, 34 OpenSpec items and six archived changes. The debug macOS bundle builds, its ad-hoc signature verifies, and all 14 isolated native smoke launches pass, including actual IPC tag creation and recovery after restart. Tests use synthetic data and fake host/provider transports; no personal journal, real Keychain item or paid model call is used. Commands and boundaries are listed in manual-tags.md.
 
 ## Refactor closure on December 10, 2026
 

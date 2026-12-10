@@ -31,9 +31,9 @@ Sources: README_THROUGH_THE_DAYS.md §§15–17, 8, 19–20.
 
 Out of scope: Automatic diagnostic labels, inferred lapses, a single psychological score, or treating zero mentions as proof of absence.
 
-Open decisions: Resolve O-006 before counters. Choose offset indexing, multilingual tokenization, and exact normalization rules before keyword implementation.
+Remaining technical gates: choose offset indexing, multilingual tokenization and exact normalization rules before keyword implementation. O-006 is resolved by D-038.
 
-Status: draft planning baseline derived from the README and recorded user decisions; no application implementation is claimed.
+Status: manual tags and source-linked filters (task 1.1) are implemented and verified. Keyword, suggestion, goal and rescan tasks remain unchecked.
 
 ## Confirmed phase-4 scope on December 10, 2026
 
