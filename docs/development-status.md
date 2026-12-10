@@ -1,14 +1,22 @@
 # Development status
 
+## Refactor closure on December 10, 2026
+
+The refactoring requested for reduced coupling is merged in [PR #156](https://github.com/speillet/through-the-days/pull/156), followed by its ownership documentation in [PR #160](https://github.com/speillet/through-the-days/pull/160). All seven GitHub checks pass on the merged application at `f606b10`.
+
+The completed [domain-boundary change](../openspec/changes/archive/2026-12-10-establish-domain-boundaries/tasks.md) (19/19 tasks) and [workflow-hotspot change](../openspec/changes/archive/2026-12-10-reduce-domain-context/tasks.md) (24/24 tasks) are now archived. Their `skip_specs: true` metadata and planning/verification history are preserved. No main-spec synchronization is needed: this closure changes documentation and change locations only. Existing product milestones and terminal/manual native acceptance remain open.
+
+Closure verification passes TypeScript in both renderer workspaces, all 11 architecture checks, 32 strict OpenSpec items and six archived changes. Application code and dependencies are unchanged from CI-green `f606b10`, so its integrated application evidence remains applicable.
+
 ## Domain-context hotspot refactor on December 5, 2026
 
 The completed domain boundaries are now followed by workflow-local ownership inside the remaining context hotspots. Browser preview memory, Practice preview, startup recovery, The Path So Far and native AI application work are separated behind their existing public facades. `memory.ts` is 193 lines, the Practice preview index 9, StartupGate 34, PathView 232 and `ai/mod.rs` 207; no additional runtime package or authority was introduced. This work is merged as [PR #156](https://github.com/speillet/through-the-days/pull/156), squashed onto `main` as `c9f450c`.
 
 Memory storage/validation/session, Practice sources/snapshot/attempts, startup/recovery/upgrade, Path range/data/layers/milestone and AI connection/coordination/corrections/CBT/journal-analysis modules preserve the existing public behavior and tests. Focused tests moved beside their workflows, while the architecture guard enforces composition budgets and narrow dependency directions.
 
-Final merged-workspace verification passes the shared UI route with 762 interface cases, 218 WebKit/Chromium cases and 21 git-hook checks. The locked workspace includes the terminal journal and strict Clippy; its desktop suite passes 195 native cases with four authorised live-only tests ignored, while 161 terminal cases pass. The debug macOS bundle builds and all fourteen isolated synthetic native desktop smoke launches pass. Active OpenSpec validation reports 34 passing items, and archived validation reports four passing changes. At documentation time, the squash run had TypeScript, OpenSpec and journal-core green while the remaining GitHub jobs were queued; the equivalent merged local suites pass.
+Final merged-workspace verification passes the shared UI route with 762 interface cases, 218 WebKit/Chromium cases and 21 git-hook checks. The locked workspace includes the terminal journal and strict Clippy; its desktop suite passes 195 native cases with four authorised live-only tests ignored, while 161 terminal cases pass. The debug macOS bundle builds and all fourteen isolated synthetic native desktop smoke launches pass. Active OpenSpec validation reports 34 passing items, and archived validation reports four passing changes. All seven GitHub checks subsequently passed for PR #156 and for merged main `f606b10`, including the desktop, terminal, unit and compiled-browser jobs.
 
-This internal continuation has no spec-level behavior change (`skip_specs: true`): main specifications, schema/backup versions, provider/model gates, prompts, wording and personal-data policy remain unchanged. Its completed maintenance change remains active for archival rather than claiming delivered product behavior.
+This internal continuation has no spec-level behavior change (`skip_specs: true`): main specifications, schema/backup versions, provider/model gates, prompts, wording and personal-data policy remain unchanged. Its completed maintenance change was archived on December 10, 2026 after verification of the merged implementation and all 24 completed tasks.
 
 ## Domain-boundary refactor on December 5, 2026
 
@@ -18,7 +26,7 @@ Native IPC commands are split by domain under `src-tauri/src/commands/`, with Jo
 
 The first-boundary slice passes the shared UI route with 722 interface cases and 218 WebKit/Chromium cases, plus all 21 git-hook checks. The Rust workspace passes 360 tests with four authorised live-only tests ignored. Strict workspace Clippy, TypeScript in both workspaces, 32 active/specification items and four archived changes pass. The final debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. It is delivered together with the hotspot continuation in PR #156; no model, prompt, schema, backup-format version, product wording or journal data changed.
 
-This internal change has no spec-level behavior change (`skip_specs: true`), so main specs stay unchanged. Its completed maintenance change remains active for archival. Original milestone and physical native acceptance remain open.
+This internal change has no spec-level behavior change (`skip_specs: true`), so main specs stay unchanged. Its completed maintenance change was archived on December 10, 2026 after verification of the merged implementation and all 19 completed tasks. Original milestone and physical native acceptance remain open.
 
 ## Renderer decoupling on December 4, 2026
 

@@ -120,7 +120,7 @@ The `reduce-domain-context` continuation further reduced the composition hotspot
 
 The moved workflows remain behind their public facades: `createMemoryApi`, `createPracticePreview`, `StartupGate`, `PathView`, `Ai` and all native command names. Architecture guards enforce the 250/200/150/250/250-line composition budgets and reject broad API or storage/Tauri dependencies in the extracted workflow modules.
 
-The complete boundary and hotspot refactor is delivered on `main` in squash commit `c9f450c`, from [PR #156](https://github.com/speillet/through-the-days/pull/156). The refactor keeps the compatibility facades while `journal-core`, `journal-host`, the desktop shell and the terminal journal remain distinct authorities.
+The complete boundary and hotspot refactor is delivered on `main` in squash commit `c9f450c`, from [PR #156](https://github.com/speillet/through-the-days/pull/156). The refactor keeps the compatibility facades while `journal-core`, `journal-host`, the desktop shell and the terminal journal remain distinct authorities. The completed planning records are archived as [establish-domain-boundaries](../openspec/changes/archive/2026-12-10-establish-domain-boundaries/tasks.md) and [reduce-domain-context](../openspec/changes/archive/2026-12-10-reduce-domain-context/tasks.md), with all 43 tasks complete.
 
 ## Baseline before refactoring
 
