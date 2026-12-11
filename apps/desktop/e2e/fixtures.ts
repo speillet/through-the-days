@@ -1,4 +1,4 @@
-import type { KeywordLibrary, TagLibrary } from "@through-the-days/contracts";
+import type { Goal, KeywordLibrary, TagLibrary } from "@through-the-days/contracts";
 // Shared end-to-end fixtures: a fixed starting time, a guard that blocks and fails
 // any request leaving this machine, and helpers that seed the browser preview's
 // synthetic journal. Every record here is fictional.
@@ -114,7 +114,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
 }
 
 interface StoredJournal {
-  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary };
+  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[] };
   folder: { name: string }[];
 }
 

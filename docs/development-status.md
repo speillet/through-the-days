@@ -1,5 +1,35 @@
 # Development status
 
+## Verification and Gentle-view correction on December 11, 2026
+
+The merged main baseline (`a106248`) passes all seven GitHub checks. A fresh
+local verification passes 599 locked Rust workspace cases (four live-only
+provider evaluations ignored), the shared UI route, TypeScript, 21 push-hook
+cases, strict OpenSpec and six archived changes. All data is synthetic.
+
+An additional real-browser pass reproduced an integration gap: Gentle view left
+pinned goal counters visible despite stating that tracking was hidden. Current
+and historical keyword metrics also ignored the shared setting. New public
+interface regressions failed before the correction. The display overlay now
+hides counters, goal event/reminder prompts, keyword statistics, date-strip counts
+and total-match pagination, while retaining authored reasons, manual tags,
+source passages/navigation and explicit configuration. Turning it off preserves
+all goal revisions/events, pending reminders, keyword definitions/runs and
+individual surface visibility. There is no schema, provider or clinical-content
+change.
+
+The correction passes its component regressions and both compiled Chromium/WebKit
+journeys. The debug macOS bundle builds and verifies its ad-hoc signature; all
+14 isolated native smoke launches pass, now including actual Gentle preference
+persistence and counter/prompt suppression/restoration. Full final interface
+verification runs on the published commit through the managed push guard.
+The goal-counters and keyword-analysis main specs are reconciled for these tested
+rules. add-personal-exploration completes 8/9 tasks; conditional phase-5 import
+acceptance remains open. Original VoiceOver, physical keys, native dialogs/real
+Keychain, OS-disabled networking, exFAT and sleep-across-midnight acceptance stays
+unchecked. No personal journal, personal credential or paid API request is used.
+
+
 ## Independent local goals on December 11, 2026
 
 The local phase-4 continuation adds Goals & Counters with independent Avoid,

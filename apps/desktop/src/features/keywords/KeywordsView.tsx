@@ -21,6 +21,7 @@ import {
 } from "../../domain/dates";
 import { newKeyword, isValidKeywordTerm } from "../../domain/keywords";
 import { useToday } from "../../state/clock";
+import { usePreferences } from "../../state/preferences";
 import { useTags } from "../tags/useTags";
 import { TagManager } from "../tags/TagManager";
 import { KeywordEditor } from "./KeywordEditor";
@@ -37,6 +38,7 @@ export function KeywordsView({
   onOpenSource(match: KeywordMatch, request: KeywordRequest): void;
 }) {
   const api = useKeywordPort();
+  const { preferences } = usePreferences();
   const tags = useTags();
   const { today } = useToday();
   const [library, setLibrary] = useState<KeywordLibrary | null>(null);
@@ -331,7 +333,8 @@ export function KeywordsView({
         Show hidden keywords for editing
       </label>
       <p className="reading-meta">
-        Source: Journal. Analysis stays on this device and runs only when requested.
+        Source: Journal. Analysis stays on this device and runs only when
+        requested.
       </p>
       {changed ? (
         <Notice>
@@ -345,13 +348,18 @@ export function KeywordsView({
             result.report.run?.id ?? `${key}:${result.report.sourceFingerprint}`
           }
           report={result.report}
+          showMetrics={!preferences.gentle}
           request={request}
           tags={tags.library}
           onOpenSource={onOpenSource}
         />
       ) : null}
       {library && selected ? (
-        <KeywordHistory library={library} keywordId={selected} />
+        <KeywordHistory
+          library={library}
+          keywordId={selected}
+          showMetrics={!preferences.gentle}
+        />
       ) : null}
       {editor && library ? (
         <KeywordEditor

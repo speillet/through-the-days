@@ -87,3 +87,17 @@ Saved-keyword analyses SHALL retain distinct run/method/lexicon versions, bounds
 
 - **WHEN** a supported older journal is upgraded or keyword-only data is restored
 - **THEN** the verified encrypted pre-upgrade/safety backup protects existing records and definitions/run versions recover without changing journal entries.
+
+### Requirement: Gentle keyword display
+
+The system SHALL hide current and historical keyword statistics, numeric date strips and total-match pagination in Gentle view while preserving source passages, explicit tag approval, method metadata and source navigation. Leaving Gentle view SHALL restore permitted counts without rewriting saved definitions or runs.
+
+#### Scenario: Read sources without metrics
+
+- **WHEN** the person runs local analysis or opens saved run history in Gentle view
+- **THEN** statistics and date-strip counts are absent, source passages and method metadata remain available and no hidden counts are included in accessible labels or titles.
+
+#### Scenario: Restore metrics
+
+- **WHEN** Gentle view is turned off
+- **THEN** permitted statistics can be displayed again and previously saved keyword definitions and run history are unchanged.

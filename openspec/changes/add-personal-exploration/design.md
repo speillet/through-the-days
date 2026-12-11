@@ -152,3 +152,15 @@ never confirms a lapse.
 Local phase-4 acceptance does not claim that phase-5 import exists. Repeated
 conversation-import non-mutation is retained in conditional task 5.1. Semantic
 AI remains in its separate change. Original physical Mac acceptance stays open.
+
+## Gentle-view verification correction
+
+The verification pass reproduced a global-visibility regression: optional pinned
+goal counters and keyword statistics ignored Gentle view. Apply the existing
+product-guardrails requirement (README section 24) as a display overlay. Keep
+goal titles, authored reasons and explicit configuration available; hide progress,
+journey/audit panels, event prompts and reminders. Current/historical keyword
+counts, numeric date strips and match-total pagination are hidden while source
+passages, method metadata, manual tags and navigation remain available. No goal,
+keyword/run, reminder acknowledgement or per-surface visibility is saved by this
+overlay. Turning it off restores the previously permitted display.

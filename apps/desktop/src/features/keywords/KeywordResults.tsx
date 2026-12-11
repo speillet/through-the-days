@@ -19,11 +19,13 @@ export function KeywordResults({
   report,
   request,
   tags,
+  showMetrics,
   onOpenSource,
 }: {
   report: KeywordReport;
   request: KeywordRequest;
   tags: TagLibrary | null;
+  showMetrics: boolean;
   onOpenSource(match: KeywordMatch, request: KeywordRequest): void;
 }) {
   const api = useKeywordPort();
@@ -46,59 +48,67 @@ export function KeywordResults({
           {formatLongDate(report.from)} to {formatLongDate(report.to)} · Journal
         </p>
       </header>
-      <dl className="keyword-stats">
-        {[
-          ["Occurrences", c.occurrences],
-          ["Entries with a match", c.matchingEntries],
-          ["Dates with a match", c.matchingDays],
-          ["Words in scope", c.words],
-          [
-            "Matches per 1,000 words",
-            c.perThousand === null
-              ? "Not available — no words"
-              : c.perThousand.toLocaleString("en-GB", {
-                  maximumFractionDigits: 2,
-                }),
-          ],
-          [
-            "Source coverage",
-            `${c.recordedDays} of ${pluralise(c.calendarDays, "date")} · ${pluralise(c.entries, "entry")}`,
-          ],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      {showMetrics ? (
+        <dl className="keyword-stats">
+          {[
+            ["Occurrences", c.occurrences],
+            ["Entries with a match", c.matchingEntries],
+            ["Dates with a match", c.matchingDays],
+            ["Words in scope", c.words],
+            [
+              "Matches per 1,000 words",
+              c.perThousand === null
+                ? "Not available — no words"
+                : c.perThousand.toLocaleString("en-GB", {
+                    maximumFractionDigits: 2,
+                  }),
+            ],
+            [
+              "Source coverage",
+              `${c.recordedDays} of ${pluralise(c.calendarDays, "date")} · ${pluralise(c.entries, "entry")}`,
+            ],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p>
+          Gentle view hides counts and coverage. Source passages stay available.
+        </p>
+      )}
       <p>
         These are text matches, not reported episodes. Zero mentions do not
         demonstrate absence.
       </p>
-      <div
-        className="keyword-days"
-        role="list"
-        aria-label="Recorded dates and missing observations"
-      >
-        {days.slice(0, 366).map((date) => {
-          const day = byDate.get(date);
-          const label = `${date}: ${day ? `${day.occurrences} matches in ${day.words} words` : "Not recorded"}`;
-          return (
-            <span
-              key={date}
-              role="listitem"
-              title={label}
-              aria-label={label}
-              className={
-                day ? "keyword-day" : "keyword-day keyword-day--missing"
-              }
-            >
-              {day ? day.occurrences : "·"}
-            </span>
-          );
-        })}
-      </div>
-      {days.length > 366 ? (
+      {showMetrics ? (
+        <div
+          className="keyword-days"
+          role="list"
+          aria-label="Recorded dates and missing observations"
+        >
+          {days.slice(0, 366).map((date) => {
+            const day = byDate.get(date);
+            const label = `${date}: ${day ? `${day.occurrences} matches in ${day.words} words` : "Not recorded"}`;
+            return (
+              <span
+                key={date}
+                role="listitem"
+                title={label}
+                aria-label={label}
+                className={
+                  day ? "keyword-day" : "keyword-day keyword-day--missing"
+                }
+              >
+                {day ? day.occurrences : "·"}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
+      {showMetrics && days.length > 366 ? (
         <p>
           Showing the first 366 recorded dates; totals cover the complete
           selected period.
@@ -217,11 +227,15 @@ export function KeywordResults({
             <Button disabled={!page} onClick={() => setPage((p) => p - 1)}>
               Previous passages
             </Button>
-            <span>
-              Passages {page * 50 + 1}–
-              {Math.min((page + 1) * 50, report.matches.length)} of{" "}
-              {report.matches.length}
-            </span>
+            {showMetrics ? (
+              <span>
+                Passages {page * 50 + 1}–
+                {Math.min((page + 1) * 50, report.matches.length)} of{" "}
+                {report.matches.length}
+              </span>
+            ) : (
+              <span>Source passages</span>
+            )}
             <Button
               disabled={(page + 1) * 50 >= report.matches.length}
               onClick={() => setPage((p) => p + 1)}
@@ -237,9 +251,11 @@ export function KeywordResults({
 export function KeywordHistory({
   library,
   keywordId,
+  showMetrics,
 }: {
   library: KeywordLibrary;
   keywordId: string;
+  showMetrics: boolean;
 }) {
   const keyword = library.keywords.find((k) => k.id === keywordId);
   if (!keyword || keyword.hidden) return null;
@@ -250,11 +266,16 @@ export function KeywordHistory({
   return (
     <details className="keyword-history">
       <summary tabIndex={TAB_STOP}>
-        Previous runs ({runs.length}
-        {library.runs.filter((r) => r.keywordId === keywordId).length > 20
-          ? " most recent"
-          : ""}
-        )
+        Previous runs{" "}
+        {showMetrics ? (
+          <>
+            ({runs.length}
+            {library.runs.filter((r) => r.keywordId === keywordId).length > 20
+              ? " most recent"
+              : ""}
+            )
+          </>
+        ) : null}
       </summary>
       <p>
         Historical snapshots of the stated method and source coverage. Re-run to
@@ -269,9 +290,11 @@ export function KeywordHistory({
           </p>
           <p>Terms in this run: {run.terms.join(" · ")}</p>
           <p>
-            {run.counts
-              ? `${run.counts.occurrences} matches · ${run.counts.words} words · ${run.counts.recordedDays}/${run.counts.calendarDays} dates`
-              : "Sources changed; historical counts are hidden. Method metadata is retained."}{" "}
+            {!showMetrics
+              ? "Gentle view hides historical counts. Method metadata is retained."
+              : run.counts
+                ? `${run.counts.occurrences} matches · ${run.counts.words} words · ${run.counts.recordedDays}/${run.counts.calendarDays} dates`
+                : "Sources changed; historical counts are hidden. Method metadata is retained."}{" "}
             · {run.algorithm}
           </p>
         </div>

@@ -36,6 +36,11 @@ personal reason. Explicit export permission gates the export data projection;
 file/screenshot export tools remain phase 6. OS screenshots cannot be blocked by
 this setting. A hidden number is not secretly included in a surface projection.
 
+Gentle view temporarily hides pinned summaries, numeric progress/history panels,
+event prompts and reminders. Goal titles, authored reasons and explicit editing
+remain available. Turning it off restores earlier visibility choices and pending
+reminders; it neither records an event nor dismisses a reminder.
+
 ## Authority and recovery
 
 The Goals domain owns definitions, events, calculations and audit behind a narrow
