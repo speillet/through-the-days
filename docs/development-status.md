@@ -31,6 +31,12 @@ isolated native smoke launches, including goal/urge creation and recovery after
 restart. No real journal, personal Keychain item or paid model call is used.
 
 
+The first PR #164 Linux core run caught an accidentally changed crash-test
+expectation: signal 9 had been treated as a schema literal. The assertion now
+uses `libc::SIGKILL`, making its purpose explicit and keeping future reader-version
+changes separate. Public persistence/core tests are rerun before the corrective
+push; this is a test-only correction with no product or main-spec delta.
+
 ## Local keyword exploration on December 11, 2026
 
 The next local phase-4 slice implements exact words/phrases, explicitly approved word families, separate denominators and actual 7/30/90-day/calendar/custom coverage. Book View selection becomes an explicit input; current passages open their exact sources. Optional local rules propose tags without applying them; explicit approval rechecks source/definition evidence and retains a readable origin.
