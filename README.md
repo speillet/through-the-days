@@ -12,7 +12,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Name how you feel.** Below your writing, use compact 0–10 mood and energy strips and a compact four-quadrant cloud with 72 coloured geometric emotions: the familiar 36-word overview, 18-word family exploration and local search. Pride and perceived progress from 1 to 10 remain optional.
 - **Notice what you did.** Note activities, small wins, what helped, what you learned, a difficulty, and a next small step. Every question is optional.
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
-- **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
+- **Keep things simple.** Gentle view hides scores, goal counters, keyword statistics and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
 - **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
 - **Explore your words locally.** In Keywords & Tags, analyse a word or phrase over chosen dates, inspect exact source passages, or approve your own related forms. Counts, coverage and versions stay separate; optional tag suggestions need your approval.

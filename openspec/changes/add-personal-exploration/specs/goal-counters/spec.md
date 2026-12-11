@@ -100,3 +100,17 @@ After the separate conversation-import milestone is delivered, repeated imports 
 
 - **WHEN** a supported conversation mentioning a countdown is imported repeatedly
 - **THEN** no goal period or event changes.
+
+### Requirement: Gentle goal display
+
+The system SHALL apply global Gentle view over per-goal display choices, hiding pinned summaries, numeric progress/history panels and event/reminder prompts while retaining goal titles, authored reasons and explicit configuration. Toggling Gentle view SHALL preserve events, reminder state and per-surface choices.
+
+#### Scenario: Temporarily hide tracking
+
+- **WHEN** Gentle view is enabled for a goal pinned to Today, Calendar and Book View
+- **THEN** those summaries and the Goals progress, history and reminder prompts disappear while authored reasons and configuration remain accessible.
+
+#### Scenario: Restore previous goal choices
+
+- **WHEN** Gentle view is turned off again
+- **THEN** previously permitted displays and pending reminders return without recording an event, dismissing a reminder or changing any goal revision or visibility choice.

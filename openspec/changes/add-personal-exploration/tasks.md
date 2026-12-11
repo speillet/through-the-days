@@ -1,6 +1,6 @@
 # Tasks for explore tags, keywords, and independent goals
 
-Status: local tags, approved suggestions, keyword counts/families, versioned rescans and independent goals are implemented and verified (7/8 tasks). Conditional imported-source and goal non-mutation acceptance depends on phase 5. D-038 resolves O-006 and D-039 keeps semantic AI separate. ADR 0009 records the checked counting rules.
+Status: local tags, approved suggestions, keyword counts/families, versioned rescans and independent goals are implemented and verified (8/9 tasks, including Gentle-view regression verification). Conditional imported-source and goal non-mutation acceptance depends on phase 5. D-038 resolves O-006 and D-039 keeps semantic AI separate. ADR 0009 records the checked counting rules.
 
 ## 1. Scope and first usable slice
 
@@ -16,6 +16,8 @@ Status: local tags, approved suggestions, keyword counts/families, versioned res
 
 - [x] 3.1 Choose goal units and deliver independent avoid/reduce/build modes with retained history. Verify with recorded time-unit decision and independent-mode tests; include the slice's tests and relevant documentation.
 - [x] 3.2 Verify manual lapse confirmation, undo/correction, visibility controls, and non-mutation by local journal/analysed text. Verify with lapse correction, privacy visibility, and local content non-mutation tests; conditional imported-content acceptance remains in task 5.1; include the slice's tests and relevant documentation.
+
+- [x] 3.3 Respect global Gentle view in pinned/Goals counters, event/reminder prompts and current/historical keyword statistics; preserve authored reasons, manual tags, source navigation, recorded events, reminders and per-surface choices when toggled. Verify public interface and both browser engines.
 
 ## 4. Versioned comparisons
 

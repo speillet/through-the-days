@@ -150,6 +150,14 @@ export function GoalsView() {
                   Hidden on the Goals page. Edit visibility to show its
                   progress.
                 </p>
+              ) : preferences.gentle ? (
+                <>
+                  {d.reason ? <p className="goal-reason">{d.reason}</p> : null}
+                  <p>
+                    Gentle view keeps goal progress, event prompts and reminders
+                    hidden.
+                  </p>
+                </>
               ) : r ? (
                 <>
                   {d.mode === "avoid" ? <h3>Current period</h3> : null}

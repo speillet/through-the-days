@@ -2,6 +2,7 @@ import type { GoalReport, GoalSurface } from "@through-the-days/contracts";
 import { GOAL_UNITS, goalHeadline } from "../../domain/goals";
 import { Button } from "../../components/Button";
 import { useGoals } from "./useGoals";
+import { usePreferences } from "../../state/preferences";
 import "./goals.css";
 export function GoalProgress({ report: r }: { report: GoalReport }) {
   return (
@@ -35,7 +36,9 @@ export function GoalSummary({
   surface: Exclude<GoalSurface, "goals" | "export">;
   date?: string;
 }) {
+  const { preferences } = usePreferences();
   const { reports, error, reload } = useGoals(surface, date);
+  if (preferences.gentle) return null;
   if (error)
     return (
       <div className="goal-summary">

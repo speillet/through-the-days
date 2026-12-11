@@ -72,3 +72,17 @@ A vocabulary change SHALL produce a separately versioned analysis run with its s
 
 - **WHEN** a source is edited, excluded, trashed or permanently deleted after a run
 - **THEN** its old passages are unavailable and historical counts are not published as current eligible results; method metadata remains available without copied source text.
+
+### Requirement: Gentle keyword display
+
+The system SHALL hide current and historical keyword statistics, numeric date strips and total-match pagination in Gentle view while preserving source passages, explicit tag approval, method metadata and source navigation. Leaving Gentle view SHALL restore permitted counts without rewriting saved definitions or runs.
+
+#### Scenario: Read sources without metrics
+
+- **WHEN** the person runs local analysis or opens saved run history in Gentle view
+- **THEN** statistics and date-strip counts are absent, source passages and method metadata remain available and no hidden counts are included in accessible labels or titles.
+
+#### Scenario: Restore metrics
+
+- **WHEN** Gentle view is turned off
+- **THEN** permitted statistics can be displayed again and previously saved keyword definitions and run history are unchanged.

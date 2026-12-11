@@ -32,6 +32,11 @@ Current passages highlight the original quotation and reopen its exact source;
 returning from Book View preserves the query. A changed filter, source event or
 late request cannot restore an older displayed passage.
 
+Gentle view hides current and historical statistics, numeric date strips and
+total-match pagination. Source passages, explicit tag approval, method metadata
+and source navigation stay available. Leaving Gentle view restores permitted
+counts without changing definitions, runs or the journal.
+
 ## Counting contract
 
 ADR 0009 owns the durable trade-off. `journal-keywords-v1` compares literal

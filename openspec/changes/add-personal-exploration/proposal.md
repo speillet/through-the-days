@@ -42,3 +42,7 @@ D-039 confirms local functions first; semantic AI topics and model rescans are
 tracked in add-semantic-topic-exploration. Remaining technical counting choices
 are recorded and tested before keyword implementation. No semantic functionality
 is claimed by the local slice.
+
+The verification correction applies global Gentle view to local counters and
+keyword metrics without modifying records or per-surface display choices. Source
+passages, authored reasons, manual tags and explicit configuration stay usable.

@@ -184,3 +184,64 @@ it("hides a saved keyword and its historical results until explicitly shown for 
   ).toBeDisabled();
   expect(screen.queryByText(/Previous runs/)).not.toBeInTheDocument();
 });
+
+it("hides current and historical keyword metrics in Gentle view while preserving sources and saved runs", async () => {
+  const api = preview(),
+    user = userEvent.setup();
+  await api.saveEntry(source());
+  let library = await api.saveKeyword(newKeyword("walk"), 0);
+  const keyword = library.keywords[0];
+  const request = {
+    from: "2026-12-10",
+    to: "2026-12-10",
+    selection: {
+      kind: "saved" as const,
+      id: keyword.id,
+      method: "exact" as const,
+    },
+  };
+  await api.analyseKeywords(request);
+  library = await api.getKeywordLibrary();
+  const { setPreferences } = await import("../today/testing");
+  await setPreferences(api, { gentle: true });
+  render(<App api={api} initialView="keywords" />);
+  await screen.findByRole("option", { name: "walk" });
+  await user.selectOptions(
+    await screen.findByRole("combobox", { name: "Saved keyword" }),
+    keyword.id,
+  );
+  await user.click(screen.getByRole("button", { name: "Analyse locally" }));
+  const results = await screen.findByRole("region", {
+    name: "Keyword results",
+  });
+  expect(
+    within(results).getByRole("button", { name: "Read source in Book View" }),
+  ).toBeInTheDocument();
+  expect(
+    within(results).queryByText("Occurrences", { exact: true }),
+  ).not.toBeInTheDocument();
+  expect(
+    within(results).queryByRole("list", {
+      name: "Recorded dates and missing observations",
+    }),
+  ).not.toBeInTheDocument();
+  expect(within(results).queryByText(/^Passages \d/)).not.toBeInTheDocument();
+  await user.click(screen.getByText(/Previous runs/, { selector: "summary" }));
+  const history = document.querySelector(".keyword-history") as HTMLElement;
+  expect(history).not.toHaveTextContent(/matches · .*words ·/);
+  const retained = await api.getKeywordLibrary();
+  await user.click(screen.getByRole("button", { name: "Settings" }));
+  await user.click(await screen.findByRole("switch", { name: "Gentle view" }));
+  await user.click(screen.getByRole("button", { name: "Keywords & Tags" }));
+  await screen.findByRole("option", { name: "walk" });
+  await user.selectOptions(
+    await screen.findByRole("combobox", { name: "Saved keyword" }),
+    keyword.id,
+  );
+  await user.click(screen.getByText(/Previous runs/, { selector: "summary" }));
+  expect(document.querySelector(".keyword-history")).toHaveTextContent(
+    /matches · .*words ·/,
+  );
+  expect(await api.getKeywordLibrary()).toEqual(retained);
+  expect(retained.runs.length).toBe(library.runs.length + 1);
+});

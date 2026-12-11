@@ -23,7 +23,7 @@
   }
   async function open(name) {
     (await waitFor(() => button(name), name)).click();
-    await waitFor(() => text(document.querySelector('h1')) === name, `${name} heading`);
+    await waitFor(() => name === 'Today' ? text(document.querySelector('h1')).endsWith('Today') : text(document.querySelector('h1')) === name, `${name} heading`);
   }
   (async () => {
     try {
@@ -53,11 +53,24 @@
       await open('Goals & Counters');
       (await waitFor(() => button('New goal'), 'goal creation')).click();
       fill(await waitFor(() => field('Goal title'), 'goal title'), 'Synthetic native goal');
+      (await waitFor(() => field('Today'), 'pin goal to Today')).click();
       (await waitFor(() => { const save=button('Save goal'); return save && !save.disabled ? save : null; }, 'goal save')).click();
       await waitFor(() => [...document.querySelectorAll('.goal-card')].some(card => text(card).includes('Synthetic native goal')), 'native goal');
       (await waitFor(() => button('Log an urge'), 'explicit urge')).click();
       (await waitFor(() => button('Save event'), 'urge save')).click();
       await waitFor(() => !document.querySelector('[role="dialog"]'), 'saved urge');
+      await open('Today');
+      await waitFor(() => text(document.querySelector('[aria-label="Pinned goals"]')).includes('Synthetic native goal'), 'pinned native goal');
+      await open('Settings');
+      const gentle = await waitFor(() => [...document.querySelectorAll('input[role="switch"]')].find(input => [...input.labels].some(label => text(label)==='Gentle view')), 'Gentle view switch');
+      gentle.click(); await waitFor(() => gentle.checked, 'saved Gentle preference');
+      await open('Today');
+      await waitFor(() => text(document.body).includes('Gentle view is on') && !document.querySelector('[aria-label="Pinned goals"]'), 'hidden native goal summary');
+      await open('Goals & Counters');
+      await waitFor(() => text(document.body).includes('Gentle view keeps goal progress') && !document.querySelector('.goal-progress') && !button('Record a lapse'), 'hidden goal progress and prompts');
+      await open('Settings');
+      const restoreGentle = await waitFor(() => [...document.querySelectorAll('input[role="switch"]')].find(input => [...input.labels].some(label => text(label)==='Gentle view')), 'restore Gentle switch');
+      restoreGentle.click(); await waitFor(() => !restoreGentle.checked, 'restored display preference');
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
       await open('Weekly Review');
@@ -74,7 +87,7 @@
       await sleep(100);
       (await waitFor(() => button('Save milestone'), 'Save milestone')).click();
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'saved milestone');
-      Object.assign(state, { done: true, ok: true, bookValues: true, manualTag: true, keywordFamily: true, report: true, weeklyNotes: true, milestone: true });
+      Object.assign(state, { done: true, ok: true, bookValues: true, manualTag: true, keywordFamily: true, gentleGoals: true, report: true, weeklyNotes: true, milestone: true });
     } catch (error) {
       Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 600) });
     }
