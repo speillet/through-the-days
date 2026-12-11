@@ -39,6 +39,17 @@
         return create && !create.disabled ? create : null;
       }, 'enabled tag creation')).click();
       await waitFor(() => button('Remove Synthetic reading topic from this entry'), 'acknowledged native tag');
+      await open('Keywords & Tags');
+      fill(await waitFor(() => field('Word or phrase'), 'keyword input'), 'synthetic');
+      (await waitFor(() => { const save = button('Save to keyword list'); return save && !save.disabled ? save : null; }, 'keyword definition')).click();
+      fill(await waitFor(() => field('Approved related forms, one per line'), 'approved family'), 'native');
+      await sleep(100);
+      (await waitFor(() => button('Save approved terms'), 'save approved terms')).click();
+      const method = await waitFor(() => [...document.querySelectorAll('select')].find((element) => [...(element.labels ?? [])].some((label) => text(label).startsWith('Counting method'))), 'method choice');
+      method.value = 'lexicalFamily'; method.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(100);
+      (await waitFor(() => button('Analyse locally'), 'local analysis')).click();
+      await waitFor(() => document.querySelectorAll('[aria-label="Keyword results"] mark').length === 2, 'separate native family counts');
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
       await open('Weekly Review');
@@ -55,7 +66,7 @@
       await sleep(100);
       (await waitFor(() => button('Save milestone'), 'Save milestone')).click();
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'saved milestone');
-      Object.assign(state, { done: true, ok: true, bookValues: true, manualTag: true, report: true, weeklyNotes: true, milestone: true });
+      Object.assign(state, { done: true, ok: true, bookValues: true, manualTag: true, keywordFamily: true, report: true, weeklyNotes: true, milestone: true });
     } catch (error) {
       Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 600) });
     }

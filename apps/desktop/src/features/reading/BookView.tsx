@@ -1,3 +1,4 @@
+import { AnalyseSelection } from "../keywords/AnalyseSelection";
 import { EntryTags } from "../tags/EntryTags";
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useReadingPort } from '../../api/client';
@@ -18,6 +19,7 @@ const RETURN_LABELS = {
   journal: 'My Journal',
   weekly: 'Weekly Review',
   path: 'The Path So Far',
+  keywords: 'Keywords & Tags',
 };
 
 export function BookView() {
@@ -163,9 +165,11 @@ export function BookView() {
                 </p>
                 <EntryValues entry={entry} />
               </header>
-              <JournalDocument document={entry.document} />
-              <CheckInReading entry={entry} />
-              <EntryTags key={entry.id} entryId={entry.id} date={entry.date} />
+              <AnalyseSelection key={`selection:${entry.id}`}>
+                <JournalDocument document={entry.document} />
+                <CheckInReading entry={entry} />
+              </AnalyseSelection>
+              <EntryTags key={`tags:${entry.id}`} entryId={entry.id} date={entry.date} />
             </article>
           </div>
           <footer className="reading-row">

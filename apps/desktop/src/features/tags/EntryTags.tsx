@@ -3,7 +3,13 @@ import { useId, useState } from "react";
 import type { TagTarget } from "@through-the-days/contracts";
 import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
-import { assignedTags, newTag, sortedTags } from "../../domain/tags";
+import {
+  assignedTags,
+  newTag,
+  sortedTags,
+  resolveTag,
+  sameTagTarget,
+} from "../../domain/tags";
 import { TagManager } from "./TagManager";
 import { useTags } from "./useTags";
 import "./tags.css";
@@ -204,6 +210,23 @@ export function EntryTags({
           >
             Manage tags
           </Button>
+          {tags.length ? (
+            <details className="tag-origins">
+              <summary tabIndex={TAB_STOP}>Tag origins</summary>
+              <ul>
+                {library.annotations
+                  .filter((a) => sameTagTarget(a.target, target))
+                  .map((a, index) => (
+                    <li key={`${a.tagId}:${index}`}>
+                      {resolveTag(library, a.tagId)?.name}:{" "}
+                      {a.origin === "manual"
+                        ? "Added manually."
+                        : a.provenance?.explanation}
+                    </li>
+                  ))}
+              </ul>
+            </details>
+          ) : null}
           {managing ? (
             <TagManager
               {...state}

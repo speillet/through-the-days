@@ -99,8 +99,9 @@ It depends only on the delivered journal, reading views, ownership and backup fo
 ### Phase 4 — Tags, keywords and goal counters
 
 - [x] Manual entry/date tags, aliases, favourites, autocomplete, rename/merge and reading filters (task 1.1; [usage and evidence](manual-tags.md)).
-- [ ] Suggestion approval with retained explanation and origin.
-- [ ] Selected-term analysis: exact matches, approved morphological variants, distinct days and normalised frequency; 7/30/90-day filters.
+- [x] Local word-rule suggestion approval with retained explanation and origin.
+- [x] Local selected-term analysis: exact matches, approved related forms, distinct days and normalised frequency; 7/30/90-day and calendar/custom ranges ([contract](local-keyword-exploration.md)).
+- [ ] Conditional imported-corpus selection after phase 5 delivers import.
 - [ ] Independent behaviour/goal counters, optional visibility, non-destructive history, milestones and manual confirmation of lapses.
 - [ ] Non-judgmental pride, activity and multiple-indicator trends.
 

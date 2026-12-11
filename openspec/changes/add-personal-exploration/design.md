@@ -81,3 +81,35 @@ unit remains explicit; elapsed instants are independent of DST or display zone.
 The user also chose local phase-4 delivery first. Semantic AI classification,
 model evaluation and model-versioned comparisons now belong to the separate
 add-semantic-topic-exploration change, rather than being silently disabled here.
+
+## Local keyword slice: verified calculation contract
+
+Tasks 1.2, 2.1, 2.2 and 4.1 use a pure Exploration calculation with saved Journal
+sources supplied through the entry read port. ADR 0009 records the checked literal normalization, multilingual counted units
+and UTF-16 field offsets, verified by public known-count fixtures.
+
+A keyword definition owns its primary term, explicitly approved family, case
+choice, visibility and optional lexical tag-suggestion rule. A separate narrow
+keyword port exposes saved definitions, on-demand analysis and explicit tag
+approval. Do not call providers. Suggestions never become annotations without
+approval and stale source/definition evidence conflicts before assignment.
+
+Schema 9 stores a separate optimistic keyword-library aggregate. Runs
+retain method/version, bounds, counts, coverage and a source fingerprint without
+copying source passages. Current reports are recalculated; entry edits, deletion,
+Trash or permission changes hide stale passages immediately. Removing a keyword
+also removes its run metadata. Hidden keywords stay out of derived comparisons.
+Exact occurrences, family occurrences and manual annotations are never summed.
+
+Rolling 7/30/90 days and calendar week/month show their inclusive chosen-date
+bounds. Denominators include only eligible journal fields and permitted wins;
+zero words give missing normalized frequency. Empty saved entries still count
+as observed dates. Journal is the available corpus until the separate import
+milestone provides imported sources; no ChatGPT data is fabricated here.
+
+Published historical counts are nullable: hidden definitions or changes to the
+eligible source identity/revision scope suppress numbers, while method metadata
+and content-free source revisions remain distinct. This projection runs at reads;
+journal writing does not depend on deserializing or mutating exploration data.
+The conditional Journal/ChatGPT/Both scenario remains explicitly unchecked until
+phase 5 supplies imported sources; current main specs claim Journal only.

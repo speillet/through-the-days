@@ -1,3 +1,4 @@
+import type { KeywordLibrary, TagLibrary } from "@through-the-days/contracts";
 // Shared end-to-end fixtures: a fixed starting time, a guard that blocks and fails
 // any request leaving this machine, and helpers that seed the browser preview's
 // synthetic journal. Every record here is fictional.
@@ -113,7 +114,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
 }
 
 interface StoredJournal {
-  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences };
+  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary };
   folder: { name: string }[];
 }
 
@@ -125,7 +126,7 @@ export async function storedJournal(page: Page): Promise<StoredJournal> {
 }
 
 /** Opens a view from the navigation rail. */
-export async function openView(page: Page, name: 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
+export async function openView(page: Page, name: 'Keywords & Tags' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 }
 

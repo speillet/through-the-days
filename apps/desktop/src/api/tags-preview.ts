@@ -58,7 +58,11 @@ export function validateTagLibrary(library: TagLibrary): boolean {
   for (const a of library.annotations) {
     const key = JSON.stringify([a.tagId, a.target]);
     if (
-      a.origin !== "manual" ||
+      !((a.origin === "manual" && a.provenance === undefined) ||
+        (a.origin === "lexicalRule" && a.target.kind === "entry" && a.provenance && UUID.test(a.provenance.keywordId) &&
+          a.provenance.keywordRevision > 0 && a.provenance.entryRevision > 0 &&
+          a.provenance.startOffset < a.provenance.endOffset && a.provenance.field &&
+          a.provenance.explanation.trim() && [...a.provenance.explanation].length <= 512)) ||
       !targetValid(a.target) ||
       !resolveTag(library, a.tagId) ||
       annotations.has(key)

@@ -26,10 +26,17 @@
       await waitFor(() => text(document.querySelector('[aria-label="Optional local summary"]')).includes('1 recorded day out of 7'), 'restored current summary');
       await open('The Path So Far');
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'restored private milestone');
+      await open('Keywords & Tags');
+      const keywords = await waitFor(() => [...document.querySelectorAll('select')].find((element) => [...element.options].some((option) => text(option) === 'synthetic')), 'persisted keyword');
+      keywords.value = [...keywords.options].find((option) => text(option) === 'synthetic').value;
+      keywords.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(100);
+      (await waitFor(() => [...document.querySelectorAll('button')].find((element) => text(element) === 'Analyse locally'), 'local exact rescan')).click();
+      await waitFor(() => document.querySelectorAll('[aria-label="Keyword results"] mark').length === 1, 'recovered exact keyword count');
       await open('Calendar');
       (await waitFor(() => [...document.querySelectorAll('button')].find((element) => text(element) === 'Read Morning in Book View'), 'tagged source')).click();
       await waitFor(() => text(document.querySelector('.entry-tags > summary')).includes('Synthetic reading topic'), 'persisted native tag');
-      Object.assign(state, { done: true, ok: true, manualTagRecovered: true, weeklyNotesRecovered: true, milestoneRecovered: true, documentLanguage: document.documentElement.lang });
+      Object.assign(state, { done: true, ok: true, manualTagRecovered: true, keywordRecovered: true, weeklyNotesRecovered: true, milestoneRecovered: true, documentLanguage: document.documentElement.lang });
     } catch (error) {
       Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 600) });
     }

@@ -40,6 +40,7 @@ const PRIMARY_ITEMS: readonly RailItem[] = [
   { view: 'weekly', label: 'Weekly Review', Icon: CalendarDays },
   { view: 'path', label: 'The Path So Far', Icon: BookOpenText },
   { view: 'cbt', label: 'CBT & ACT Exercises', Icon: Sprout },
+  { view: 'keywords', label: 'Keywords & Tags', Icon: Tags },
 ];
 
 const UTILITY_ITEMS: readonly RailItem[] = [

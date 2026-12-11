@@ -50,12 +50,28 @@ pub struct TagAnnotation {
     pub tag_id: String,
     pub target: TagTarget,
     pub origin: TagOrigin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<KeywordTagProvenance>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TagOrigin {
     Manual,
+    LexicalRule,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KeywordTagProvenance {
+    pub keyword_id: String,
+    pub keyword_revision: u32,
+    pub entry_revision: u32,
+    pub method: super::keywords::KeywordMethod,
+    pub field: String,
+    pub start_offset: usize,
+    pub end_offset: usize,
+    pub explanation: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -165,6 +181,18 @@ impl TagLibrary {
         let mut annotations = HashSet::new();
         for a in &self.annotations {
             a.target.validate()?;
+            match (&a.origin, &a.provenance, &a.target) {
+                (TagOrigin::Manual, None, _) => {}
+                (TagOrigin::LexicalRule, Some(p), TagTarget::Entry { .. })
+                    if uuid::Uuid::parse_str(&p.keyword_id).is_ok()
+                        && p.keyword_revision > 0
+                        && p.entry_revision > 0
+                        && p.start_offset < p.end_offset
+                        && !p.field.is_empty()
+                        && !p.explanation.trim().is_empty()
+                        && p.explanation.chars().count() <= 512 => {}
+                _ => return Err(Error::Document),
+            }
             if self.resolve(&a.tag_id).is_none()
                 || !annotations.insert(serde_json::to_string(&(a.tag_id.as_str(), &a.target))?)
             {
@@ -253,6 +281,7 @@ impl TagLibrary {
                         tag_id: id,
                         target,
                         origin: TagOrigin::Manual,
+                        provenance: None,
                     });
                 }
             }

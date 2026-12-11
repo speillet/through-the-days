@@ -16,12 +16,13 @@ import {
 } from 'react';
 
 export type View =
-  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path' | 'cbt';
+  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path' | 'cbt' | 'keywords';
 
 export type SettingsSection =
   'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'ai' | 'privacy' | 'erase';
 
 export interface NavigateOptions {
+  keywordText?: string;
   guidedId?: string;
   practiceId?: string;
   sessionId?: string;

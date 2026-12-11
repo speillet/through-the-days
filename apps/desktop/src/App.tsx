@@ -1,9 +1,11 @@
+import { KeywordsView } from "./features/keywords/KeywordsView";
+import type { KeywordRequest } from "@through-the-days/contracts";
 // Application shell: the startup gate until the journal is open, then the
 // workspace (navigation rail, status area and the current view). A view that fails
 // while rendering is replaced by a recoverable message; the rest stays mounted.
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiProvider, isTauri, useDesktopPort, type JournalApi } from './api/client';
 import { Button } from './components/Button';
 import { NavigationRail } from './components/NavigationRail';
@@ -79,7 +81,8 @@ function Shell() {
   const { view, target, requestId, navigate } = useNavigation();
   const { focusMode, setFocusMode } = useFocusMode();
   const { notice, noticeTone, showNotice, dismissNotice } = useStartup();
-  const { setDate: setReadingDate } = useReading();
+  const { setDate: setReadingDate, setBookRequest, setBookId, setReturnView } = useReading();
+  const [keywordLocation, setKeywordLocation] = useState<KeywordRequest | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
   useTextSizeShortcuts();
 
@@ -143,6 +146,12 @@ function Shell() {
           {view === 'cbt' ? (
             <CbtView key={requestId} initialPracticeId={target?.practiceId} initialSessionId={target?.sessionId} initialPlanId={target?.planId} initialGuidedId={target?.guidedId}
               sourceEntryId={target?.sourceEntryId} initialDate={target?.date} />
+          ) : view === 'keywords' ? (
+            <KeywordsView key={requestId} initialRequest={keywordLocation} initialTerm={target?.keywordText}
+              onOpenSource={(match, request) => {
+                setKeywordLocation(request); setReadingDate(match.date); setBookId(match.entryId);
+                setBookRequest({ from: match.date, to: match.date }); setReturnView('keywords'); navigate('book');
+              }} />
           ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />
           ) : view === 'trash' ? (

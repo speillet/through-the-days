@@ -18,8 +18,12 @@ pub(crate) use domains::reading::{queries as reading, reviews};
 pub(crate) use persistence::{schema, store};
 pub(crate) use preservation::{files as fsutil, plan, recovery, registry};
 
+pub use domains::exploration::keywords::{
+    Keyword, KeywordCounts, KeywordDay, KeywordLibrary, KeywordMatch, KeywordMethod, KeywordReport,
+    KeywordRequest, KeywordRun, KeywordSelection, KeywordSourceRevision, KeywordTagSuggestion,
+};
 pub use domains::exploration::tags::{
-    Tag, TagAnnotation, TagChange, TagKind, TagLibrary, TagOrigin, TagTarget,
+    KeywordTagProvenance, Tag, TagAnnotation, TagChange, TagKind, TagLibrary, TagOrigin, TagTarget,
 };
 
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
