@@ -200,7 +200,7 @@ fn protected_schema_7_upgrade_and_encrypted_restore_preserve_tag_only_records() 
     std::fs::create_dir(&backups).unwrap();
     let phrase = "synthetic portable backup passphrase";
     let journal = Journal::migrate_with_backup(&path, &backups, phrase, 1000).unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(9));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(10));
     assert!(journal.tags().unwrap().tags.is_empty());
     let tag = Tag::new("Fictional project");
     let mut library = journal

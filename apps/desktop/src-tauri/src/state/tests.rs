@@ -442,7 +442,7 @@ fn retry_after_the_owner_exits_protects_and_upgrades_a_schema_six_journal() {
     assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(9)
+        Some(10)
     );
     assert_eq!(blocked.lock().list_entries().unwrap().len(), 2);
     let backups = blocked.list_backups().unwrap();
@@ -3417,7 +3417,7 @@ fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(9)
+        Some(10)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
@@ -3482,7 +3482,7 @@ fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
     assert_eq!(app.lock().list_trash().unwrap(), trash);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(9)
+        Some(10)
     );
     drop(app);
     let reopened = fixture.launch();
@@ -3514,7 +3514,7 @@ fn schema_six_waits_for_a_verified_backup_before_guided_act_writes() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(9)
+        Some(10)
     );
     let mut draft =
         journal_core::GuidedExercise::new("2026-12-03", "act.defusion.v1", None).unwrap();
@@ -3772,6 +3772,75 @@ fn keyword_only_records_get_a_safety_backup_with_method_versions() {
             .unwrap()
             .keyword_library()
             .unwrap(),
+        original
+    );
+}
+
+#[test]
+fn goal_only_journal_requires_safety_backup_and_recovers_independent_history() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    let definition =
+        journal_core::GoalDefinition::new("Synthetic native goal", "2026-11-01T10:00", "UTC");
+    let goal = app
+        .lock()
+        .journal()
+        .unwrap()
+        .change_goal(
+            journal_core::GoalChange::Save {
+                definition,
+                revision: 0,
+            },
+            noon().timestamp(),
+        )
+        .unwrap();
+    app.lock()
+        .journal()
+        .unwrap()
+        .change_goal(
+            journal_core::GoalChange::Record {
+                goal_id: goal.definition.id,
+                revision: goal.revision,
+                event: journal_core::GoalEventInput::new(
+                    journal_core::GoalEventKind::Urge,
+                    "2026-11-20T10:00",
+                ),
+                confirmed_lapse: false,
+            },
+            noon().timestamp(),
+        )
+        .unwrap();
+    let original = app.lock().journal().unwrap().goals().unwrap();
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(app.lock().journal().unwrap().goals().unwrap().is_empty());
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|b| b.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert_eq!(
+        fixture.launch().lock().journal().unwrap().goals().unwrap(),
         original
     );
 }

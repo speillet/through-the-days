@@ -1,3 +1,4 @@
+import { GoalSummary } from "../goals/GoalSummary";
 // Today: the open journal date, its Morning and Evening entries, and the writing
 // workspace. The date opens on today and, while the person has not chosen another
 // date, moves on to the new today after midnight as soon as no entry is open (an
@@ -212,6 +213,8 @@ export function TodayView({ autosaveDelayMs, initialDate, initialSlot }: TodayVi
         headingRef={headingRef}
         onNavigate={(next) => void chooseDate(next)}
       />
+
+      {!focusMode ? <GoalSummary surface="today" date={date} /> : null}
 
       {notice ? (
         <Notice

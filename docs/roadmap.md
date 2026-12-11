@@ -102,7 +102,7 @@ It depends only on the delivered journal, reading views, ownership and backup fo
 - [x] Local word-rule suggestion approval with retained explanation and origin.
 - [x] Local selected-term analysis: exact matches, approved related forms, distinct days and normalised frequency; 7/30/90-day and calendar/custom ranges ([contract](local-keyword-exploration.md)).
 - [ ] Conditional imported-corpus selection after phase 5 delivers import.
-- [ ] Independent behaviour/goal counters, optional visibility, non-destructive history, milestones and manual confirmation of lapses.
+- [x] Independent Avoid/Reduce/Build goals, per-surface visibility, retained history/milestones and explicitly confirmed lapses ([usage and evidence](independent-goals.md)).
 - [ ] Non-judgmental pride, activity and multiple-indicator trends.
 
 **Acceptance:** Counts match synthetic fixtures, time-zone changes do not corrupt counters, no automatic reset is triggered by text.

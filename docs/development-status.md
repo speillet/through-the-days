@@ -1,5 +1,36 @@
 # Development status
 
+## Independent local goals on December 11, 2026
+
+The local phase-4 continuation adds Goals & Counters with independent Avoid,
+Reduce and Build modes, explicit dated events, confirmed lapses, retained periods,
+correction/undo audit and optional in-app reminders. D-038 defaults elapsed time
+to completed 24-hour intervals; local calendar days remain distinct. Today,
+selected Calendar dates and Book View use compact permitted summaries. Export
+permission gates a data projection; export tools remain a later milestone.
+
+Schema 10 adds per-goal optimistic revisions and content-free creation/deletion
+identities. Canonical encrypted recovery validates histories; a goal-only journal
+receives native safety protection. Journal writing and content analysis do not
+read or mutate goal history. See [independent goals](independent-goals.md) and
+ADR 0010 for usage, retry, time-zone and privacy boundaries.
+
+Tags are merged in PR #162 and local keywords in PR #163, each after seven green
+GitHub checks. The local change now completes seven of eight tasks. Conditional
+conversation-import keyword acceptance and countdown non-mutation remain in 5.1;
+the change stays active and semantic AI stays separate (D-039). Original physical
+Mac acceptance is unchanged.
+
+Verification uses synthetic records: the locked Rust workspace passes 596 tests
+with four live-only cases ignored; all eight current goal core cases, schema
+refusal checks and the additional native goal-only safety case pass. Strict
+workspace Clippy passes. The shared UI route passes, alongside focused current
+preview/component cases and compiled Chromium/WebKit goal journeys. The debug
+macOS bundle builds, verifies its ad-hoc signature and passes all fourteen
+isolated native smoke launches, including goal/urge creation and recovery after
+restart. No real journal, personal Keychain item or paid model call is used.
+
+
 ## Local keyword exploration on December 11, 2026
 
 The next local phase-4 slice implements exact words/phrases, explicitly approved word families, separate denominators and actual 7/30/90-day/calendar/custom coverage. Book View selection becomes an explicit input; current passages open their exact sources. Optional local rules propose tags without applying them; explicit approval rechecks source/definition evidence and retains a readable origin.

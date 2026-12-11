@@ -105,7 +105,7 @@ fn encrypted_snapshot_restores_on_a_clean_store_and_rejects_bad_credentials() {
     ));
     let plaintext = decrypt(&backup.path, PASSPHRASE);
     assert!(plaintext.starts_with(&backup_plaintext(b"SQLite format 3\0")));
-    assert_eq!(image_user_version(&plaintext[BACKUP_MAGIC.len() + 1..]), 9);
+    assert_eq!(image_user_version(&plaintext[BACKUP_MAGIC.len() + 1..]), 10);
     // The image after the prefix is a standalone SQLite database file.
     let image = directory.path().join("decrypted-image.sqlite");
     fs::write(&image, &plaintext[BACKUP_MAGIC.len() + 1..]).unwrap();
@@ -349,7 +349,7 @@ fn pre_migration_backup_of_an_older_schema_restores_into_a_current_journal() {
         "Synthetic difficulty from the previous version."
     );
     drop(fresh);
-    assert_eq!(journal_core::schema_version(&fresh_path), Ok(Some(9)));
+    assert_eq!(journal_core::schema_version(&fresh_path), Ok(Some(10)));
     assert_eq!(
         Journal::open(&fresh_path).unwrap().list().unwrap(),
         vec![restored]
@@ -409,7 +409,7 @@ fn pre_migration_backup_of_a_version_2_journal_restores_its_trash_and_preference
     assert_eq!(preferences, migrated.preferences().unwrap());
     assert!(fresh.milestones().unwrap().is_empty());
     drop(fresh);
-    assert_eq!(journal_core::schema_version(&fresh_path), Ok(Some(9)));
+    assert_eq!(journal_core::schema_version(&fresh_path), Ok(Some(10)));
 }
 
 /// local-data-protection — Safe restore: what a restore would replace beyond entries. Weekly
@@ -829,7 +829,7 @@ fn restore_validates_format_schema_and_content_before_replacing_the_journal() {
         crafted("not-sqlite.age", &backup_plaintext(&[b'x'; 4096])),
         crafted(
             "newer-schema.age",
-            &variant("newer.sqlite", "PRAGMA user_version=10;"),
+            &variant("newer.sqlite", "PRAGMA user_version=11;"),
         ),
         crafted(
             "invalid-score.age",

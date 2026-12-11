@@ -1,3 +1,4 @@
+import { GoalsView } from "./features/goals/GoalsView";
 import { KeywordsView } from "./features/keywords/KeywordsView";
 import type { KeywordRequest } from "@through-the-days/contracts";
 // Application shell: the startup gate until the journal is open, then the
@@ -146,6 +147,8 @@ function Shell() {
           {view === 'cbt' ? (
             <CbtView key={requestId} initialPracticeId={target?.practiceId} initialSessionId={target?.sessionId} initialPlanId={target?.planId} initialGuidedId={target?.guidedId}
               sourceEntryId={target?.sourceEntryId} initialDate={target?.date} />
+          ) : view === 'goals' ? (
+            <GoalsView />
           ) : view === 'keywords' ? (
             <KeywordsView key={requestId} initialRequest={keywordLocation} initialTerm={target?.keywordText}
               onOpenSource={(match, request) => {

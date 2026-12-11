@@ -44,7 +44,6 @@ export const SAVE_STATE_LABELS = {
 
 /** Later milestones, listed in navigation as unavailable rather than as placeholder screens. */
 export const UNAVAILABLE_VIEWS = [
-  'Goals & Counters',
   'ChatGPT',
 ] as const;
 

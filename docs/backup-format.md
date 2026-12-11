@@ -22,6 +22,7 @@ A backup holds the whole journal database at one consistent moment:
 - every active entry with its writing, check-in answers, actions and small wins;
 - the trash: entries deleted less than 30 days earlier, with their deletion time;
 - authored weekly notes and private timeline milestones, with their identities and revisions;
+- independently revisioned goals, explicit dated events, correction audits and content-free creation/deletion identities;
 - CBT worksheets, action plans and their correction histories/trash;
 - versioned ACT guided reflections, authored values/answers, correction histories/trash and typed action origins;
 - practice paths, selected retained hypotheses, authored review notes, correction histories/trash and valid typed attempt associations;
@@ -54,15 +55,15 @@ The image is a consistent copy of the live database:
 2. `VACUUM` rebuilds the in-memory copy without free pages. The copy's temporary storage is in memory too (`temp_store=MEMORY`), so the rebuild never spills to a temporary file.
 3. The copy is serialised, and bytes 18 and 19 of its header (the file-format versions) are set to 1. The live journal uses WAL mode (value 2); SQLite [documents this change](https://www.sqlite.org/c3ref/deserialize.html) so that an image can be deserialised. Restoring into the live journal sets WAL mode again.
 
-The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This build writes version 9 and restores supported schema versions 1 through 9. Live schemas 1–8 require the existing protected upgrade; an app supporting schema 9 is the minimum reader for the resulting journal. Schema 6 introduced the expanded-vocabulary barrier without adding SQL columns. Schema 7 adds bounded ACT records and typed associations. Schema 8 adds the intentional tag library. The age envelope and backup format remain version 1; the emotion vocabulary remains version 2.
+The schema version is SQLite's `user_version`, a big-endian integer at offset 60 of the image header. This build writes version 10 and restores supported schema versions 1 through 10. Live schemas 1–9 require the existing protected upgrade; an app supporting schema 10 is the minimum reader for the resulting journal. Schema 6 introduced the expanded-vocabulary barrier without adding SQL columns. Schema 7 adds bounded ACT records and typed associations. Schema 8 adds the intentional tag library. The age envelope and backup format remain version 1; the emotion vocabulary remains version 2.
 
 The plaintext exists only in memory. Every SQLite connection that holds decrypted content (the snapshot, the staged copy of a backup and its rebuilt copy) is an in-memory database whose temporary storage is also in memory (`temp_store=MEMORY`). `VACUUM`, integrity checks and upgrades therefore never spill decrypted pages to temporary files, whatever the journal's size. Snapshots, verification and restore never write decrypted data to disk; a restore writes only into the live journal.
 
 ## Expanded-vocabulary reader compatibility
 
-Vocabulary v2 has 72 words and preserves the 36 original records exactly. Schema 6 introduced the barrier preventing older readers from opening an editable journal they cannot validate. The current schema 9 retains that protection, protects ACT records from schema-6 readers and protects tags from schema-7 readers and keyword records from schema-8 readers. Schemas 1–8 use the same protected, verified pre-upgrade backup before the live upgrade commits. Active/trash IDs and multilingual custom words survive recovery together with the other journal records; an unknown ID rejects the restore without replacing the live journal.
+Vocabulary v2 has 72 words and preserves the 36 original records exactly. Schema 6 introduced the barrier preventing older readers from opening an editable journal they cannot validate. The current schema 10 retains that protection, protects ACT records from schema-6 readers and protects tags from schema-7 readers and keyword records from schema-8 readers and goals from schema-9 readers. Schemas 1–9 use the same protected, verified pre-upgrade backup before the live upgrade commits. Active/trash IDs and multilingual custom words survive recovery together with the other journal records; an unknown ID rejects the restore without replacing the live journal.
 
-Rollback requires a compatible older build and its verified pre-upgrade backup, keeping the newer journal and companions aside. A restore performed by this build rebuilds to schema 9; it does not make the live journal readable by schema-5/schema-6 apps or convert later words or ACT answers. The actual old-reader/recovery probes and SQLite coordination-file limits are described in [expanded emotion vocabulary](emotion-vocabulary.md) and [ACT recovery](act-practices.md#persistence-deletion-and-recovery). Existing registry ownership and 30-backup retention rules below remain applicable; keep a separately protected copy of a pre-upgrade backup if it must remain available beyond managed retention.
+Rollback requires a compatible older build and its verified pre-upgrade backup, keeping the newer journal and companions aside. A restore performed by this build rebuilds to schema 10; it does not make the live journal readable by schema-5/schema-6 apps or convert later words or ACT answers. The actual old-reader/recovery probes and SQLite coordination-file limits are described in [expanded emotion vocabulary](emotion-vocabulary.md) and [ACT recovery](act-practices.md#persistence-deletion-and-recovery). Existing registry ownership and 30-backup retention rules below remain applicable; keep a separately protected copy of a pre-upgrade backup if it must remain available beyond managed retention.
 
 ## File names and permissions
 
@@ -134,7 +135,7 @@ A backup is validated when it is created and again before it is restored:
 - decryption with the passphrase, which authenticates every chunk;
 - the magic and format version 1;
 - an SQLite header and `PRAGMA integrity_check` returning `ok` (page structure, indexes, unique and check constraints);
-- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`; `weekly_reviews` and `timeline_milestones` from schema 3; `cbt_sessions`, `cbt_session_history`, `cbt_action_plans` and `cbt_plan_history` from schema 4; `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations` and `cbt_practice_links` from schema 5; `cbt_practice_creation_ids`, `guided_exercise_ids`, `guided_exercises`, `guided_exercise_history` and `guided_plan_operations` from schema 7; and `tag_library` from schema 8; and `keyword_library` from schema 9, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
+- exactly the expected objects for the source schema: `journal_entries`, `preferences` and `active_slot`; `weekly_reviews` and `timeline_milestones` from schema 3; `cbt_sessions`, `cbt_session_history`, `cbt_action_plans` and `cbt_plan_history` from schema 4; `cbt_practice_paths`, `cbt_practice_history`, `cbt_practice_operations` and `cbt_practice_links` from schema 5; `cbt_practice_creation_ids`, `guided_exercise_ids`, `guided_exercises`, `guided_exercise_history` and `guided_plan_operations` from schema 7; and `tag_library` from schema 8; and `keyword_library` from schema 9; and `goal_ids`/`goals` from schema 10, with SQLite's internal indexes. Triggers, views and unrelated tables are refused;
 - a supported schema version; an older one is upgraded first (see [Schema versions](#schema-versions));
 - every entry passes the validation used when saving it (date, slot, score ranges, emotion identifiers, actions, small wins and document structure), its columns match its content, its revision is at least 1, and a completed entry still meets the completion rule. The document may contain only the editor's node and mark types (links are not among them), no empty text nodes, and at most 32 levels of nesting, counting the document itself as the first;
 - at most one active entry for each date and slot;
@@ -150,7 +151,7 @@ The schema objects are checked by name only, because their definitions are not t
 
 ## Schema versions
 
-A restore accepts schema versions 1 through 9. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated and canonically rebuilt as version 9. A backup with a newer or unknown version is refused, and the journal is unchanged.
+A restore accepts schema versions 1 through 10. Older backups are upgraded inside the staged in-memory copy with the same migration steps used for the live journal, then validated and canonically rebuilt as version 10. A backup with a newer or unknown version is refused, and the journal is unchanged.
 
 The upgrade from version 1 to version 2:
 
@@ -377,7 +378,7 @@ The four approved immutable definitions are shared in `crates/journal-core/asset
 
 The opaque `cbt_practice_creation_ids` ledger prevents a delayed original creation command from resurrecting a permanently deleted or expired path. An unchanged retry of a live operation returns its current acknowledged records; changed target, date, template or retained analysis conflicts. These identities survive canonical backup/restore and leave with whole-journal erasure. They contain no deleted target, answer or outcome text. Source revocation scrubs generated ACT material/history while leaving separately authored values and answers intact; earlier published backups remain independent snapshots.
 
-Schema 9 is the minimum editable-reader version. Supported live schemas 1–8 require the verified encrypted pre-upgrade backup; failures preserve the previous journal. Ordinary restore accepts supported older backups and rebuilds to schema 9 without fabricating ACT content. The actual schema-5/schema-6 reader probes refuse the newer live journal; older-build recovery uses its compatible pre-upgrade backup with the newer journal kept aside. Backup envelope version 1 and vocabulary version 2 are unchanged.
+Schema 10 is the minimum editable-reader version. Supported live schemas 1–9 require the verified encrypted pre-upgrade backup; failures preserve the previous journal. Ordinary restore accepts supported older backups and rebuilds to schema 10 without fabricating ACT content. The actual schema-5/schema-6 reader probes refuse the newer live journal; older-build recovery uses its compatible pre-upgrade backup with the newer journal kept aside. Backup envelope version 1 and vocabulary version 2 are unchanged.
 
 Verification: `tests/guided.rs` covers all four templates, multilingual/empty answers, immutable registry/version rejection, histories/trash, strict retry payloads, typed attempts, explicit independent actions, permissions/source scrubbing, encrypted guided-only recovery, invalid replacement refusal and deleted-path identity recovery. `tests/act_compatibility.rs` covers protected schema-6 upgrade and frozen earlier journals. Native state tests `schema_six_waits_for_a_verified_backup_before_guided_act_writes` and `guided_only_and_trash_only_data_get_native_safety_backup_and_recover_after_restart` cover launch protection, safety backups and restart. See [the full ACT delivery evidence and limits](act-practices.md).
 
@@ -413,3 +414,14 @@ metadata under the existing retention policy. Only projected public responses ma
 feed derived comparisons. Keyword-only journals receive a native safety backup
 before replacement. Backup envelope version 1 and vocabulary version 2 stay the
 same. See [local keyword exploration](local-keyword-exploration.md).
+
+## Independent goal recovery
+
+Schema 10 adds per-goal revisions and a content-free UUID ledger. Canonical restore
+validates definitions, strict local clock times, event kinds/amounts, audit and
+identity links before replacing a live journal. Deleted goal IDs remain to refuse
+delayed creation retries. A goal-only or ledger-only journal requires the same
+native safety backup as authored reading records. Event notes are authored data
+in encrypted backups; published surface reports contain no notes or reasons.
+Unit conventions, recovery evidence and remaining phase-5 acceptance are recorded
+in [independent goals](independent-goals.md).

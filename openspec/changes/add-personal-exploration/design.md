@@ -4,7 +4,7 @@
 
 See proposal.md for product motivation and scope. Milestone: 4 (product-roadmap phase 4). build-offline-journal and add-journal-reading; preserve existing reading behavior.
 
-Status: the manual-tag slice below is implemented and verified. Remaining keyword/goal details are engineering proposals until their public behavior and fixtures are checked; D-038 and D-039 record confirmed product choices.
+Status: the local tag, keyword and goal slices below are implemented and verified. Conditional conversation-import acceptance remains open; D-038 and D-039 record confirmed product choices.
 
 ## Goals / Non-Goals
 
@@ -113,3 +113,42 @@ and content-free source revisions remain distinct. This projection runs at reads
 journal writing does not depend on deserializing or mutating exploration data.
 The conditional Journal/ChatGPT/Both scenario remains explicitly unchecked until
 phase 5 supplies imported sources; current main specs claim Journal only.
+
+## Independent goals: implementation and checked boundaries
+
+D-038 uses completed 24-hour intervals by default. Each goal retains its own
+start clock time, IANA time zone and unit. Explicit local calendar days count
+local date boundaries. Ambiguous or nonexistent local times are refused, matching
+existing action-plan clock handling. Once events exist, mode/unit/zone cannot
+change; old milestone thresholds must remain, while new ones can be added.
+Start-time corrections cannot exclude any retained event.
+
+A Goals domain owns definitions, explicit events, content-free correction audits
+and permission-aware reports. It does not read entry or analysis content. Its
+renderer port has four operations; journal, annotation and provider ports cannot
+change goals. Goal mutations emit their own refresh event without invalidating
+keyword source text. Reduce totals reported occurrences; build counts distinct
+reported activity dates in a labelled rolling local-day window. Neither has an
+abstinence streak. Urges and commitments never start a new period.
+
+Schema 10 stores independently revisioned goals and content-free creation-ID
+ledger tombstones. An acknowledged creation/event retry returns the current
+record, preserving corrections and undo. Deletion removes the goal, its events
+and audit, while its identity prevents a delayed creation retry resurrecting it.
+Canonical encrypted recovery validates records and retains the ledger; goal-only
+journals, including ledger-only journals, require normal safety recovery.
+Writing never reads or mutates this metadata.
+
+Each surface is independently opt-in except the Goals page. A hidden goal can be
+managed by title without exposing its progress. Today, the selected Calendar date
+and Book View have compact permitted summaries; future dates have no forecast.
+Reports contain no reasons or event notes. The export projection requires explicit
+permission; file/screenshot export tools remain a later milestone. OS screenshots
+cannot be blocked by this permission. Reminders are optional, one-off, in-app and
+shown on the Goals page; dismissing one invents no outcome. Edited creation/event
+forms block supported quit/navigation until saved or cancelled; background flush
+never confirms a lapse.
+
+Local phase-4 acceptance does not claim that phase-5 import exists. Repeated
+conversation-import non-mutation is retained in conditional task 5.1. Semantic
+AI remains in its separate change. Original physical Mac acceptance stays open.

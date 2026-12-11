@@ -62,7 +62,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
 
 Use a dedicated macOS app data directory, resolved with Tauri's runtime path APIs, typically beneath `~/Library/Application Support/<application identifier>/`.
 
-- `journal.sqlite`: implemented entries, reading records, CBT sessions/plans, ACT guided records, practice paths and local preferences; later tags/goals/counters extend this authority.
+- `journal.sqlite`: implemented entries, reading records, CBT sessions/plans, ACT guided records, practice paths local tags/keywords, independently reported goals and local preferences.
 - `analytics.duckdb`: derived statistics and imported conversations if analytics is enabled.
 - `backups/`: local backups with a **documented encryption policy**.
 - **Never** store private content in the Git repository.
@@ -72,7 +72,7 @@ For the first personal MVP, rely on macOS session/disk protections for the live 
 
 Before real use, provide encrypted local backups with a dedicated portable passphrase and optional Keychain storage. Back up daily while the app is active, with next-launch catch-up after a missed day. An unavailable passphrase means backup is pending, never falsely successful. A consistent recoverable encrypted backup is required before migrating an existing journal; pause safely if it cannot be made. Fresh database creation needs no prior snapshot. Backups go to a folder the person chooses in the app, and the 30 latest validated backups are kept (D-009); the confirmed 30-day period applies to trash, not backups. The [backup format](backup-format.md) specifies the encryption, validation, retention and recovery contract.
 
-Current writes and normal restore use schema 7, following schema 6's emotion minimum-reader barrier. Supported live schemas 1–6 require the verified encrypted pre-upgrade backup before mutation. The actual older readers refuse schema 7; rollback uses the compatible older build and its pre-upgrade backup with the newer journal kept aside. The encrypted backup envelope remains version 1 and the 72-word vocabulary remains version 2. See [ACT recovery](act-practices.md#persistence-deletion-and-recovery).
+Current writes and normal restore use schema 10, retaining the emotion, ACT, tag and keyword reader barriers and adding independent goals. Supported live schemas 1–9 require the verified encrypted pre-upgrade backup before mutation. The actual older readers refuse the newer schema; rollback uses the compatible older build and its pre-upgrade backup with the newer journal kept aside. The encrypted backup envelope remains version 1 and the 72-word vocabulary remains version 2. See [ACT recovery](act-practices.md#persistence-deletion-and-recovery).
 
 Deleted entries stay in local trash for 30 days with explicit restore/permanent deletion. Active cleanup or next launch removes expired live-store records and related retained data. Permanent deletion, the expiry purge and milestone deletion zero the removed text and checkpoint SQLite's write-ahead log at once, so the text leaves the live journal files without waiting for the app to quit ([backup contract](backup-format.md#deleted-content-in-the-live-journal)). Restore never overwrites an occupied date/slot. Older independent backup/export copies have a separate retention/protection policy; ordinary deletion makes no forensic-erasure promise.
 
@@ -311,6 +311,9 @@ ALTER TABLE journal_entries ADD COLUMN proud_of TEXT;
 ALTER TABLE journal_entries ADD COLUMN daily_difficulty TEXT;
 ALTER TABLE journal_entries ADD COLUMN next_small_step TEXT;
 
+-- The implemented schema-10 goal authority uses goal_ids plus independently
+-- revisioned goals JSON aggregates; see docs/independent-goals.md. The following
+-- normalized tables remain an illustrative logical model, not migration SQL.
 CREATE TABLE tracked_goals (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,

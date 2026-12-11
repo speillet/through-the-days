@@ -65,3 +65,9 @@ pub use store::{Journal, TrashItem, erase_journal_files};
 pub mod fs {
     pub use crate::fsutil::{TEMPORARY_PREFIX, sync_directory, write_file_atomically};
 }
+
+pub use domains::goals::calculation::{GoalPeriod, GoalReport};
+pub use domains::goals::model::{
+    Goal, GoalAudit, GoalChange, GoalColour, GoalDefinition, GoalEvent, GoalEventInput,
+    GoalEventKind, GoalMode, GoalSurface, GoalUnit, GoalVisibility,
+};

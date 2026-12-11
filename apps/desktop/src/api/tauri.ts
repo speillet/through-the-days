@@ -1,3 +1,4 @@
+import { createGoalAdapter } from "./tauri/goals";
 import { createKeywordAdapter } from "./tauri/keywords";
 // Native implementation of JournalApi. Argument objects use Tauri's camelCase parameters.
 import { createExplorationAdapter } from "./tauri/exploration";
@@ -18,6 +19,7 @@ export function createTauriApi(): JournalApi {
     ...createReadingAdapter(),
     ...createExplorationAdapter(),
     ...createKeywordAdapter(),
+    ...createGoalAdapter(),
     ...createPreservationAdapter(),
     ...createPracticeAdapter(),
     ...createAiAdapter(),

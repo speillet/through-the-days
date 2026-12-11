@@ -1,3 +1,4 @@
+import { GoalSummary } from "../goals/GoalSummary";
 import { AnalyseSelection } from "../keywords/AnalyseSelection";
 import { EntryTags } from "../tags/EntryTags";
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
@@ -169,6 +170,7 @@ export function BookView() {
                 <JournalDocument document={entry.document} />
                 <CheckInReading entry={entry} />
               </AnalyseSelection>
+              <GoalSummary surface="book" date={entry.date} />
               <EntryTags key={`tags:${entry.id}`} entryId={entry.id} date={entry.date} />
             </article>
           </div>

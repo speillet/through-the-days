@@ -14,6 +14,8 @@
 //! without being wiped. Reading them requires access to the app's memory, which also exposes the
 //! unencrypted live journal (D-004).
 
+mod goals;
+pub use goals::*;
 mod ai;
 mod exploration;
 mod journal;

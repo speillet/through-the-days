@@ -12,6 +12,7 @@ import type { JournalApi } from "./contracts";
 export type {
   ExplorationPort,
   KeywordPort,
+  GoalPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalApi,
@@ -23,6 +24,7 @@ export type {
 import type {
   ExplorationPort,
   KeywordPort,
+  GoalPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalPort,
@@ -90,11 +92,21 @@ export function ApiProvider({
     return new Proxy(api, {
       get(target, property) {
         const original = Reflect.get(target, property);
-        if (typeof original !== "function" || !mutations.has(String(property)))
+        if (
+          typeof original !== "function" ||
+          (!mutations.has(String(property)) &&
+            !["changeGoal", "deleteGoal"].includes(String(property)))
+        )
           return original;
         return async (...args: unknown[]) => {
           const result = await original.apply(target, args);
-          window.dispatchEvent(new Event("journal-changed"));
+          window.dispatchEvent(
+            new Event(
+              ["changeGoal", "deleteGoal"].includes(String(property))
+                ? "goals-changed"
+                : "journal-changed",
+            ),
+          );
           return result;
         };
       },
@@ -109,7 +121,9 @@ export function useApi(): JournalApi {
   return api;
 }
 
-export function useApiPort<const K extends keyof JournalApi>(_: readonly K[]): Pick<JournalApi, K> {
+export function useApiPort<const K extends keyof JournalApi>(
+  _: readonly K[],
+): Pick<JournalApi, K> {
   return useApi();
 }
 
@@ -141,4 +155,10 @@ export function useExplorationPort(): ExplorationPort {
   return useApi();
 }
 
-export function useKeywordPort(): KeywordPort { return useApi(); }
+export function useKeywordPort(): KeywordPort {
+  return useApi();
+}
+
+export function useGoalPort(): GoalPort {
+  return useApi();
+}

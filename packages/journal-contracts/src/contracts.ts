@@ -1,3 +1,4 @@
+import type { GoalPort } from "./ports/goals";
 import type { KeywordPort } from "./ports/keywords";
 import type { ExplorationPort } from "./ports/exploration";
 // Composed compatibility facade. Features should depend on the narrowest port.
@@ -13,6 +14,7 @@ export interface JournalApi
     JournalPort,
     ExplorationPort,
     KeywordPort,
+    GoalPort,
     ReadingPort,
     PreservationPort,
     AiAssistancePort,
@@ -29,3 +31,5 @@ export type { PracticePort } from "./ports/practice";
 export type { ExplorationPort } from "./ports/exploration";
 
 export type { KeywordPort } from "./ports/keywords";
+
+export type { GoalPort } from "./ports/goals";

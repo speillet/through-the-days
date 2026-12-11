@@ -493,7 +493,7 @@ fn schema_four_worksheets_receive_a_protected_upgrade_without_fabricated_paths()
     std::fs::create_dir(&folder).unwrap();
     let journal =
         Journal::migrate_with_backup(&path, &folder, "synthetic practice passphrase", 200).unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(9));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(10));
     assert_eq!(journal.cbt_session(&worksheet.id).unwrap(), worksheet);
     assert!(journal.cbt_practices().unwrap().is_empty());
     assert_eq!(

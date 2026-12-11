@@ -279,7 +279,7 @@ fn keyword_only_data_and_previous_tag_schema_recover_with_versioned_methods() {
     std::fs::create_dir(&backups).unwrap();
     let phrase = "synthetic portable backup passphrase";
     let journal = Journal::migrate_with_backup(&path, &backups, phrase, 1000).unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(9));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(10));
     let keyword = Keyword::new("Synthetic purpose");
     journal.save_keyword(keyword.clone(), 0).unwrap();
     let request = KeywordRequest {

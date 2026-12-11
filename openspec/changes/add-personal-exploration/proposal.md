@@ -33,7 +33,7 @@ Out of scope: Automatic diagnostic labels, inferred lapses, a single psychologic
 
 ADR 0009 records the checked keyword normalization, counted-unit and offset rules. O-006 is resolved by D-038.
 
-Status: local tags, approved lexical suggestions, keyword counts/families and versioned rescans are implemented and verified. Independent goals and conditional imported-source acceptance remain unchecked.
+Status: local tags, approved lexical suggestions, keyword counts/families and versioned rescans are implemented and verified. Independent avoid/reduce/build goals, explicit events, audited correction and permission-aware summaries are implemented. Conditional imported-source and countdown non-mutation acceptance remain unchecked until phase 5.
 
 ## Confirmed phase-4 scope on December 10, 2026
 
