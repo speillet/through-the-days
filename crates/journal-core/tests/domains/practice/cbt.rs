@@ -330,7 +330,7 @@ fn a_frozen_reading_journal_requires_backup_then_migrates_without_changing_autho
     let journal =
         Journal::migrate_with_backup(&path, directory.path(), "synthetic backup passphrase", NOW)
             .unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(9));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(10));
     assert!(journal.cbt_sessions().unwrap().is_empty());
     assert_eq!(
         journal.get(common::V2_ENTRY_ID).unwrap(),

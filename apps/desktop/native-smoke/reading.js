@@ -50,6 +50,14 @@
       await sleep(100);
       (await waitFor(() => button('Analyse locally'), 'local analysis')).click();
       await waitFor(() => document.querySelectorAll('[aria-label="Keyword results"] mark').length === 2, 'separate native family counts');
+      await open('Goals & Counters');
+      (await waitFor(() => button('New goal'), 'goal creation')).click();
+      fill(await waitFor(() => field('Goal title'), 'goal title'), 'Synthetic native goal');
+      (await waitFor(() => { const save=button('Save goal'); return save && !save.disabled ? save : null; }, 'goal save')).click();
+      await waitFor(() => [...document.querySelectorAll('.goal-card')].some(card => text(card).includes('Synthetic native goal')), 'native goal');
+      (await waitFor(() => button('Log an urge'), 'explicit urge')).click();
+      (await waitFor(() => button('Save event'), 'urge save')).click();
+      await waitFor(() => !document.querySelector('[role="dialog"]'), 'saved urge');
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
       await open('Weekly Review');

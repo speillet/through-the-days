@@ -97,5 +97,9 @@ path = "tests/domains/exploration/tags.rs"
 name = "keywords"
 path = "tests/domains/exploration/keywords.rs"
 
+[[test]]
+name = "goals"
+path = "tests/domains/goals.rs"
+
 [lints]
 workspace = true

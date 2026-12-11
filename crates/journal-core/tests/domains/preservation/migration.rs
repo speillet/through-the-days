@@ -43,7 +43,7 @@ fn existing_journal_waits_for_recovery_then_migrates_with_nullable_progress() {
     );
     assert_eq!(age_files(directory.path()).len(), 1);
     assert_eq!(list_backups(directory.path()).unwrap().len(), 1);
-    assert_eq!(schema_version(&path), Ok(Some(9)));
+    assert_eq!(schema_version(&path), Ok(Some(10)));
     drop(journal);
 
     // The upgrade step itself records the missing answer: `progress` defaults when it is absent,
@@ -82,7 +82,7 @@ fn version_2_journal_waits_for_recovery_then_upgrades_with_its_trash_and_prefere
     assert_eq!(std::fs::read(&path).unwrap(), original);
 
     let journal = Journal::migrate_with_backup(&path, directory.path(), PASSPHRASE, NOW).unwrap();
-    assert_eq!(schema_version(&path), Ok(Some(9)));
+    assert_eq!(schema_version(&path), Ok(Some(10)));
     let backups = age_files(directory.path());
     assert_eq!(backups.len(), 1);
     let plaintext = decrypt(&backups[0], PASSPHRASE);

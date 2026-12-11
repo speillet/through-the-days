@@ -21,6 +21,10 @@
   (async () => {
     try {
       await waitFor(() => document.querySelector('nav[aria-label="Main"]'), 'navigation');
+      await open('Goals & Counters');
+      await waitFor(() => [...document.querySelectorAll('.goal-card')].some(card => text(card).includes('Synthetic native goal')), 'recovered goal');
+      (await waitFor(() => [...document.querySelectorAll('summary')].find(e => text(e)==='Overall journey & history'), 'goal history')).click();
+      await waitFor(() => text(document.querySelector('.goal-card')).includes('1 urges'), 'recovered explicit urge');
       await open('Weekly Review');
       await waitFor(() => document.querySelector('textarea')?.value === NOTES, 'restored authored notes');
       await waitFor(() => text(document.querySelector('[aria-label="Optional local summary"]')).includes('1 recorded day out of 7'), 'restored current summary');

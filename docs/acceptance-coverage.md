@@ -20,7 +20,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 14 | Timeline ranges, both slots, gaps, navigation | 2 | [progress-insights](../openspec/changes/add-journal-reading/specs/progress-insights/spec.md) — Navigable progress timeline |
 | 15 | Manual tags delivered: core tags tests, Tags.test.tsx and tags.spec.ts; local lexical suggestions verified by keywords.rs, Keywords.test.tsx and keywords.spec.ts | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
 | 16 | Auditable counts, denominators, methods, reindexing | 4 | [keyword-analysis](../openspec/changes/add-personal-exploration/specs/keyword-analysis/spec.md) — Separate denominators |
-| 17 | Independent goals, retained history, visibility, units | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
+| 17 | Local goals: goals.rs, Goals.test.tsx, goals.spec.ts and native goal-only safety recovery; imported countdown non-mutation remains conditional on phase 5 | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
 | 18 | Offline resumable manual thought record | 3, before AI | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Offline thought record |
 | 19 | Bounded requested AI without silent mutation | 3: corrections in 3a, CBT after manual worksheets | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — User control and bounded reflection |
 | 20 | Source identity, per-request consent, approved exports | 3, 5, and 6 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Per-request remote consent |
@@ -45,7 +45,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 ## Coverage requiring more than one capability
 
 - Completion integrity and score-range scenarios add validation beyond case 2; optional pride has its separate 1–10 range.
-- Case 7 includes goal-counters — Transparent time and visibility when goals are delivered.
+- Case 7 includes goal-counters — Transparent time and visibility with local goals delivered; export data projection is permission-gated, while export tools remain phase 6.
 - Case 12 also uses local-persistence — Safe migrations and local-data-protection — Encrypted local backups before real use.
 - Case 12 also uses desktop-shell — Stored display preferences: preferences that cannot be read are kept until an explicit reset, never stop a backup and travel unchanged with it (D-016), and a restored journal keeps its backup's display preferences.
 - Case 13 also uses local-persistence — Progressive autosave and errors.

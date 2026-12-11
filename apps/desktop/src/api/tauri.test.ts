@@ -32,6 +32,11 @@ describe('native journal commands', () => {
     const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['getGoals', () => api.getGoals(), 'get_goals', {}],
+      ['goalReports', () => api.goalReports('calendar', '2026-12-11'), 'goal_reports', {surface: 'calendar', date: '2026-12-11'}],
+      ['goalReports', () => api.goalReports('export'), 'goal_reports', {surface: 'export', date: null}],
+      ['changeGoal', () => api.changeGoal({action: 'dismissReminder', goalId: 'synthetic-id', revision: 1}), 'change_goal', {change: {action: 'dismissReminder', goalId: 'synthetic-id', revision: 1}}],
+      ['deleteGoal', () => api.deleteGoal('synthetic-id', 1), 'delete_goal', {id: 'synthetic-id', revision: 1}],
       ['getKeywordLibrary', () => api.getKeywordLibrary(), 'get_keyword_library', {}],
       ['saveKeyword', () => api.saveKeyword({ id: entry.id, revision: 0, term: 'walk', forms: [], caseSensitive: false, hidden: false, tagId: null }, 0), 'save_keyword', { keyword: { id: entry.id, revision: 0, term: 'walk', forms: [], caseSensitive: false, hidden: false, tagId: null }, revision: 0 }],
       ['deleteKeyword', () => api.deleteKeyword(entry.id, 1), 'delete_keyword', { id: entry.id, revision: 1 }],

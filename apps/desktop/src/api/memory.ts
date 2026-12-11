@@ -1,3 +1,4 @@
+import { createMemoryGoalAdapter } from "./memory/goals";
 import { createMemoryKeywordAdapter } from "./memory/keywords";
 import { createMemoryExplorationAdapter } from "./memory/exploration";
 // Browser-preview and test implementation of JournalApi. Synthetic Web Storage
@@ -27,6 +28,7 @@ export const OPEN_FAILED_MESSAGE =
 /** English messages, identical to journal-core's and the native shell's for their codes. */
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> =
   Object.freeze({
+    goal: "The goal could not be saved. Check its dates, settings and event confirmation.",
     cbt: "The exercise could not be saved. Check its answers and try again.",
     storage:
       "The journal could not be saved. Check available disk space and try again.",
@@ -158,6 +160,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       failure,
       activeEntries: session.activeEntries,
     }),
+    ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),
     ...createMemoryKeywordAdapter({
       load: session.load, commit: session.commit, requireReady: session.requireReady,
       nowUnix: session.nowUnix, failure, activeEntries: session.activeEntries,

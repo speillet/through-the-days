@@ -112,6 +112,8 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     weeklyReviews: (value.weeklyReviews ??
       {}) as JournalSnapshot["weeklyReviews"],
     tags: value.tags as JournalSnapshot["tags"],
+    goals: value.goals as JournalSnapshot["goals"],
+    goalIds: value.goalIds as JournalSnapshot["goalIds"],
     keywords: value.keywords as JournalSnapshot["keywords"],
     milestones: (value.milestones ?? []) as JournalSnapshot["milestones"],
     cbtSessions: (value.cbtSessions ?? []) as JournalSnapshot["cbtSessions"],

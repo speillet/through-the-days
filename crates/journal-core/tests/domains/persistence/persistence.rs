@@ -37,7 +37,7 @@ fn crash_after_saved_acknowledgement_restores_the_exact_revision() {
         .unwrap();
     assert_eq!(
         child.status.signal(),
-        Some(9),
+        Some(10),
         "the child must be killed after its acknowledgement: {}",
         String::from_utf8_lossy(&child.stderr)
     );

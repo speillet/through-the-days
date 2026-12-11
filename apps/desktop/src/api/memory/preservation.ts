@@ -1,3 +1,4 @@
+import { validGoalSnapshot } from "../goal-preview/validation";
 import { validKeywordSnapshot } from "../keyword-preview/validation";
 import { validateTagSnapshot } from "../tags-preview";
 import { ACT_TEMPLATES } from "../../domain/guided";
@@ -177,6 +178,7 @@ export function createMemoryPreservationAdapter(
       }
       try {
         if (!validateTagSnapshot(backup.snapshot)) throw new Error("Invalid tags");
+        if (!validGoalSnapshot(backup.snapshot)) throw new Error("Invalid goals");
         if (!validKeywordSnapshot(backup.snapshot)) throw new Error("Invalid keywords");
         validatePracticeSnapshot(backup.snapshot);
         validateGuidedSnapshot(backup.snapshot, ACT_TEMPLATES);

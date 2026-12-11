@@ -14,3 +14,5 @@ export * from './tag-types';
 export * from './ports/exploration';
 export * from './keyword-types';
 export * from './ports/keywords';
+export * from './goal-types';
+export * from './ports/goals';

@@ -23,6 +23,8 @@ pub enum Error {
     Document,
     #[error("The exercise could not be saved. Check its answers and try again.")]
     Cbt,
+    #[error("The goal could not be saved. Check its dates, settings and event confirmation.")]
+    Goal,
     #[error("This journal needs a protected migration before it can be opened.")]
     MigrationRequired,
     #[error(
@@ -81,6 +83,7 @@ impl Error {
             Self::Date => "date",
             Self::Document => "document",
             Self::Cbt => "cbt",
+            Self::Goal => "goal",
             Self::MigrationRequired => "migrationRequired",
             Self::Unsupported => "unsupported",
             Self::Damaged => "damaged",
