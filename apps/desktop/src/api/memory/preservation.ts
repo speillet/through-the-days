@@ -1,3 +1,4 @@
+import { validKeywordSnapshot } from "../keyword-preview/validation";
 import { validateTagSnapshot } from "../tags-preview";
 import { ACT_TEMPLATES } from "../../domain/guided";
 import { validateGuidedSnapshot } from "../guided-preview";
@@ -176,6 +177,7 @@ export function createMemoryPreservationAdapter(
       }
       try {
         if (!validateTagSnapshot(backup.snapshot)) throw new Error("Invalid tags");
+        if (!validKeywordSnapshot(backup.snapshot)) throw new Error("Invalid keywords");
         validatePracticeSnapshot(backup.snapshot);
         validateGuidedSnapshot(backup.snapshot, ACT_TEMPLATES);
       } catch {

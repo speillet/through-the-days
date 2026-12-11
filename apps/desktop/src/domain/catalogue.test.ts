@@ -44,7 +44,6 @@ describe('shared copy', () => {
 
   it('lists every later milestone view', () => {
     expect(UNAVAILABLE_VIEWS).toEqual([
-      'Keywords & Tags',
       'Goals & Counters',
       'ChatGPT',
     ]);

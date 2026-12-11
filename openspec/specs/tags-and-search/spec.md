@@ -50,3 +50,26 @@ The system SHALL rename or merge tags without losing their annotations or source
 
 - **WHEN** a journal containing tags is backed up and restored
 - **THEN** taxonomy, annotations and original merged identities return together, and replacing a journal with tag-only records requires the existing safety-backup flow.
+
+### Requirement: Approved suggestions
+
+Suggested tags SHALL remain separate from approved annotations until explicit user approval and SHALL retain their origin and explanation.
+
+#### Scenario: Local suggestion ignored
+
+- **WHEN** an enabled approved-word rule proposes a tag for a source passage
+- **THEN** no annotation is created unless the person explicitly approves it.
+
+#### Scenario: Stale or changed evidence
+
+- **WHEN** the source or approved definition changes before approval
+- **THEN** the earlier proposal is refused without applying an annotation.
+
+### Requirement: Distinct source meanings
+
+The system SHALL distinguish intentional annotations from word matches, identify Journal provenance and avoid adding annotations, occurrences or inferred events into a single count.
+
+#### Scenario: Several matches and one approved tag
+
+- **WHEN** several word-family matches lead to one approved annotation
+- **THEN** the literal count and single annotation remain independent, and the annotation's approval origin can be inspected later.

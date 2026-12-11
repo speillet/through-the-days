@@ -42,7 +42,12 @@ Every match SHALL identify its source, text version, and offsets under a documen
 
 ### Requirement: Multilingual source control
 
-The system SHALL allow Journal, ChatGPT, or Both source selection, preserve original-language excerpts, and document language-aware tokenization and time-zone rules.
+The system SHALL allow selection among installed corpus sources, preserve original-language excerpts, and document tokenization and time-zone rules. Journal is available locally; ChatGPT and Both require the separately delivered import capability.
+
+#### Scenario: Journal before import delivery
+
+- **WHEN** no imported-conversation capability is installed
+- **THEN** analysis offers the saved Journal corpus, preserves original-language excerpts and does not fabricate imported sources.
 
 #### Scenario: Combined multilingual source
 
@@ -62,3 +67,8 @@ A vocabulary change SHALL produce a separately versioned analysis run with its s
 
 - **WHEN** the person hides a sensitive keyword metric
 - **THEN** its optional interpretation stays hidden in derived comparisons as well as its original view.
+
+#### Scenario: Historical source permission or revision changes
+
+- **WHEN** a source is edited, excluded, trashed or permanently deleted after a run
+- **THEN** its old passages are unavailable and historical counts are not published as current eligible results; method metadata remains available without copied source text.

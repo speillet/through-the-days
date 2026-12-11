@@ -10,7 +10,7 @@ Through the Days keeps one local journal authority with two native programs: the
 |---|---|---|
 | Journal | `journal-core` | Entry identity, date/slot, writing, check-in, emotions, entry trash and journal preferences |
 | Reading & Reviews | `journal-core` | Search, reading projections, weekly reviews, notes and milestones |
-| Exploration | `journal-core` | Intentional tag taxonomy, entry/date annotations and merge identities through a read port for Reading |
+| Exploration | `journal-core` | Intentional tags/merge identities, local keyword definitions/calculations and projected run metadata; read ports preserve Journal and Reading authority |
 | Practice | `journal-core` | CBT worksheets, ACT exercises, action plans, evidence, journal-source selections and practice paths |
 | Preservation | `journal-core` + native orchestration | Backup plan, encrypted backup format, registry, restore, migration and erasure |
 | AI Assistance | Tauri shell | Consent-bounded requests, provider protocols, model gates, normalization and evaluation |

@@ -1,3 +1,4 @@
+import type { KeywordTagProvenance } from "./keyword-types";
 /** Intentional, manual journal annotations; independent of text matches and inferred events. */
 export type TagKind = "topic" | "activity" | "context" | "strategy" | "project";
 export interface Tag {
@@ -13,7 +14,8 @@ export type TagTarget =
 export interface TagAnnotation {
   tagId: string;
   target: TagTarget;
-  origin: "manual";
+  origin: "manual" | "lexicalRule";
+  provenance?: KeywordTagProvenance;
 }
 export interface TagLibrary {
   revision: number;

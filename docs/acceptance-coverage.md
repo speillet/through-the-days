@@ -18,7 +18,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 12 | Migration, backup, and restore integrity | 1, advanced by D-005 | [local-data-protection](../openspec/changes/build-offline-journal/specs/local-data-protection/spec.md) — Safe restore |
 | 13 | Partial skippable check-in survives restart | 1 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — Skippable reflection |
 | 14 | Timeline ranges, both slots, gaps, navigation | 2 | [progress-insights](../openspec/changes/add-journal-reading/specs/progress-insights/spec.md) — Navigable progress timeline |
-| 15 | Manual tags delivered: core tags tests, Tags.test.tsx and tags.spec.ts; approved suggestions remain pending | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
+| 15 | Manual tags delivered: core tags tests, Tags.test.tsx and tags.spec.ts; local lexical suggestions verified by keywords.rs, Keywords.test.tsx and keywords.spec.ts | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
 | 16 | Auditable counts, denominators, methods, reindexing | 4 | [keyword-analysis](../openspec/changes/add-personal-exploration/specs/keyword-analysis/spec.md) — Separate denominators |
 | 17 | Independent goals, retained history, visibility, units | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
 | 18 | Offline resumable manual thought record | 3, before AI | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Offline thought record |

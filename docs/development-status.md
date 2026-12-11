@@ -1,5 +1,15 @@
 # Development status
 
+## Local keyword exploration on December 11, 2026
+
+The next local phase-4 slice implements exact words/phrases, explicitly approved word families, separate denominators and actual 7/30/90-day/calendar/custom coverage. Book View selection becomes an explicit input; current passages open their exact sources. Optional local rules propose tags without applying them; explicit approval rechecks source/definition evidence and retains a readable origin.
+
+Schema 9 adds a separate optimistic keyword aggregate. Run histories retain versions and content-free source identity metadata, without source passages. Published historical counts are missing for hidden keywords or changed/revoked sources. Journal writing does not read or update this aggregate. ADR 0009 and [the local keyword contract](local-keyword-exploration.md) record normalization, multilingual counted units, UTF-16 offsets, backup/recovery and the future personal-pattern calculation contract.
+
+The local slices now complete five tasks in add-personal-exploration. Independent goals remain next (D-038). Imported-source selection stays explicitly unchecked until phase 5; semantic AI stays in add-semantic-topic-exploration (D-039). Neither unsupported corpus selection nor the original native/manual acceptance is claimed as delivered.
+
+Verification uses synthetic fixtures and fake host/provider transports. The locked Rust workspace passes 590 tests with four live-only evaluations ignored; six keyword core cases and six compiled Chromium/WebKit cases cover counting, origins, source privacy and recovery. The debug macOS bundle builds and verifies its ad-hoc signature; all 14 isolated native smoke launches pass, including saved-family creation and exact rescan after restart. Strict OpenSpec validates 35 items and all six archived changes. Final integrated interface evidence is recorded in the PR. No personal journal or paid model call is used.
+
 ## Manual tags: phase 4, first slice, on December 10, 2026
 
 Task 1.1 of [add-personal-exploration](../openspec/changes/add-personal-exploration/tasks.md) adds manual entry/date tags, optional types, aliases, favourites, autocomplete, rename/merge and combined reading filters. Today and Book View expose a compact Tags disclosure; Calendar/My Journal/Trends/Path filters reopen the associated journal sources. See [manual tags](manual-tags.md) for usage, verification and authority boundaries.

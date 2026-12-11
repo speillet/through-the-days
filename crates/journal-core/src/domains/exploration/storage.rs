@@ -9,7 +9,7 @@ use rusqlite::{Connection, params};
 pub(crate) fn read(connection: &Connection) -> Result<TagLibrary, Error> {
     Ok(payload(connection, "SELECT payload FROM tag_library WHERE id=1", [])?.unwrap_or_default())
 }
-fn write(connection: &Connection, library: &TagLibrary) -> Result<(), Error> {
+pub(crate) fn write(connection: &Connection, library: &TagLibrary) -> Result<(), Error> {
     connection.execute("INSERT INTO tag_library(id,payload) VALUES(1,?1) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload", [serde_json::to_string(library)?])?;
     Ok(())
 }

@@ -8,6 +8,7 @@ fn renderer_calls() -> Commands {
         include_str!("../../../src/api/tauri/journal.ts"),
         include_str!("../../../src/api/tauri/reading.ts"),
         include_str!("../../../src/api/tauri/exploration.ts"),
+        include_str!("../../../src/api/tauri/keywords.ts"),
         include_str!("../../../src/api/tauri/preservation.ts"),
         include_str!("../../../src/api/tauri/practice.ts"),
         include_str!("../../../src/api/tauri/ai.ts"),

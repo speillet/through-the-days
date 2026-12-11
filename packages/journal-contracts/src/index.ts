@@ -12,3 +12,5 @@ export * from './ports/preservation';
 export * from './ports/reading';
 export * from './tag-types';
 export * from './ports/exploration';
+export * from './keyword-types';
+export * from './ports/keywords';

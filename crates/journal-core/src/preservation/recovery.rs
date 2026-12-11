@@ -463,6 +463,9 @@ fn check_structure(connection: &Connection) -> Result<(), Error> {
     if schema::user_version(connection)? >= 8 {
         expected.push(("table", "tag_library", "tag_library"));
     }
+    if schema::user_version(connection)? >= 9 {
+        expected.push(("table", "keyword_library", "keyword_library"));
+    }
     expected.sort_unstable();
     let matches = objects
         .iter()
@@ -488,6 +491,7 @@ fn canonical_copy(staged: &Connection) -> Result<Connection, Error> {
     copy_preferences(staged, &transaction)?;
     copy_reading_records(staged, &transaction)?;
     crate::domains::exploration::storage::copy_records(staged, &transaction)?;
+    crate::domains::exploration::keyword_storage::copy_records(staged, &transaction)?;
     crate::cbt::copy_records(staged, &transaction)?;
     crate::guided::copy_records(staged, &transaction)?;
     crate::action_plans::copy_records(staged, &transaction)?;

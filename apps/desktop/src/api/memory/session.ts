@@ -278,6 +278,7 @@ export function createMemorySession(
     entriesOf(state).filter((item) => item.trashedAt === null).length;
 
   const holdsReadingRecords = (state: PersistedState): boolean =>
+    (state.journal.keywords?.keywords.length ?? 0) > 0 ||
     (state.journal.tags?.tags.length ?? 0) > 0 ||
     (state.journal.milestones ?? []).length > 0 ||
     Object.values(state.journal.weeklyReviews ?? {}).some(
