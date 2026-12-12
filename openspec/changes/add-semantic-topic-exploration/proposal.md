@@ -27,8 +27,9 @@ None. Reuses the existing provider/consent authority and local keyword source co
 
 Depends on add-personal-exploration and the shared llm-assistance policy. Bounded
 source selection, native/provider contracts, source-free retained review and the
-interface are implemented with synthetic software verification. Remote semantic
-sending remains disabled: the independent eight-case candidate-model evaluation
-has no recorded pass and no development credential is configured. This is not a
-completed model approval or native manual acceptance. ChatGPT sources require the
+interface are implemented with synthetic software verification. The independent
+eight-case real-model evaluation passes for the recorded small-model configuration;
+remote sending additionally requires the existing OpenAI connection, selected
+model and exact-preview consent. This prototype evidence does not establish
+clinical effectiveness or native manual acceptance. ChatGPT sources require the
 independently delivered import capability.

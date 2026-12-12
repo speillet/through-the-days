@@ -6,12 +6,15 @@ Select the exact journal fields to consider. Nothing is sent while choosing.
 The request limit is 12 fields, 8,000 UTF-8 bytes and seven selected dates;
 reduce an oversized selection rather than accepting hidden truncation.
 
-Remote semantic sending is currently **disabled**. The candidate configuration
-has its own eight-case synthetic live evaluation, with no passing run recorded.
-Connecting OpenAI or having a passing CBT/ACT evaluation does not bypass this
-gate. Ordinary CI uses scripted transports and never calls a paid provider.
+Remote semantic sending is enabled only for the independently evaluated
+`gpt-5.4-mini-2026-03-17` / `semantic-topics-1` / `semantic-topics-schema-1`
+configuration, with low reasoning and a 2,048-output-token limit. Its eight
+synthetic live cases passed on December 12, 2026 (4,360 input and 641 output
+tokens). This is prototype evidence, not clinical validation. Connecting OpenAI
+or having a passing CBT/ACT evaluation cannot approve another configuration.
+Ordinary CI uses scripted transports and never calls a paid provider.
 
-Once an independently approved configuration is available, Preview exact AI input
+With OpenAI connected and the tested model selected, Preview exact AI input
 shows every selected field, its date/slot and the named OpenAI model. Send to
 OpenAI is a separate action. A preview authorizes one request. Cancelling,
 changing sources or leaving the view discards unsaved replies. The shared
@@ -50,13 +53,20 @@ Software checks cover bounded multilingual sources and original UTF-16 offsets,
 strict provider output, separate approval gates, cancellation, idempotent
 retention/review/deletion, protected schema-10 migration, encrypted recovery,
 corrupt-metadata isolation, native safety protection and both browser engines.
-The eight real-model cases and manual native/assistive-technology acceptance
-remain open. No personal journal or paid API request is used by these checks.
+The eight real-model cases separately verify multilingual association, improvement,
+denial, evidence without unsupported motive endorsement, source-instruction
+injection, unrelated text, acute personal danger and respecting a request to stop.
+Only synthetic texts were sent. Manual native/assistive-technology acceptance
+remains open; automated software checks use no personal journal or paid request.
 
 
 Final software verification: 613 Rust cases across the locked workspace and the
 added focused deletion regression, five live-only cases ignored; strict workspace
 Clippy; 26 focused interface/adapter/architecture cases; four compiled browser
 journeys; 37 strict OpenSpec items and six archived changes; signed debug bundle
-and 14 isolated native smoke launches. The managed push guard additionally runs
-the entire interface verification route against the exact published commit.
+and 15 isolated native smoke launches. The semantic native journey uses actual
+IPC/SQLite and the guarded in-memory transport to verify exact consent, one send,
+explicit retention, review, source revocation and deletion without resurrection.
+The managed push guard additionally runs the entire interface verification route
+against the exact published commit: TypeScript, 21 hook cases, 791 unit cases and
+244 compiled Chromium/WebKit cases after splitting the bounded CI journeys.

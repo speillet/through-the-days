@@ -110,6 +110,7 @@ A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthed
 
 See also the [license](LICENSE).
 
-Semantic topic review is implemented behind an independent model evaluation gate.
-Remote semantic sending remains disabled pending that evaluation; local keywords,
-tags, goals and offline journal use remain available. See [semantic topics](docs/semantic-topics.md).
+Semantic topic review has an independently evaluated small-model configuration.
+Connect OpenAI, choose the tested model and preview selected journal fields before
+each request. Local keywords, tags, goals and journal use work offline.
+See [semantic topics](docs/semantic-topics.md).
