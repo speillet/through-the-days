@@ -274,6 +274,9 @@ The fifteenth isolated native smoke launch, `native-smoke/semantic.js`, exercise
 the actual IPC/SQLite flow with the guarded synthetic transport: exact consent,
 one send, explicit retention/review, source revocation and deletion without
 resurrection. It uses no real Keychain item or paid request.
+Native and component regressions additionally verify that a failed or concurrent
+send consumes its preview authorization. The old preview cannot reach the
+provider again; retrying requires a fresh exact preview and explicit consent.
 
 The eight authorised synthetic live cases pass on December 12, 2026 (4,360 input
 and 641 output tokens), approving only the versioned semantic configuration in

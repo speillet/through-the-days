@@ -131,11 +131,16 @@ it("discards a late reply after cancel without retaining a run or restoring the 
       }),
   );
   const { api, user, keyword } = await setup(respond);
+  const prepare = vi.spyOn(api, "prepareSemanticTopics");
   const dialog = await chooseAndPreview(user);
   await user.click(
     within(dialog).getByRole("button", { name: "Send to OpenAI" }),
   );
   await waitFor(() => expect(respond).toHaveBeenCalledOnce());
+  const preview = await prepare.mock.results[0].value;
+  await expect(api.sendSemanticTopics(preview.id)).rejects.toMatchObject({
+    code: "aiNotReady",
+  });
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   resolve(answer);
   await waitFor(() =>
@@ -145,6 +150,48 @@ it("discards a late reply after cancel without retaining a run or restoring the 
     screen.queryByRole("region", { name: "Unsaved semantic result" }),
   ).not.toBeInTheDocument();
   expect(await api.getSemanticRuns(keyword.id)).toHaveLength(0);
+});
+it("requires a fresh exact preview and consent after a failed send", async () => {
+  const respond = vi
+    .fn(async () => answer)
+    .mockRejectedValueOnce({
+      code: "aiTimedOut",
+      message: "The synthetic request timed out.",
+    });
+  const { api, user } = await setup(respond);
+  const prepare = vi.spyOn(api, "prepareSemanticTopics");
+  const dialog = await chooseAndPreview(user);
+  const first = await prepare.mock.results[0].value;
+  await user.click(
+    within(dialog).getByRole("button", { name: "Send to OpenAI" }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: "Preview semantic topic input" }),
+    ).not.toBeInTheDocument(),
+  );
+  expect(
+    screen.getByText("The synthetic request timed out."),
+  ).toBeInTheDocument();
+  await expect(api.sendSemanticTopics(first.id)).rejects.toMatchObject({
+    code: "aiNotReady",
+  });
+  expect(respond).toHaveBeenCalledOnce();
+  await user.click(
+    screen.getByRole("button", { name: "Preview exact AI input" }),
+  );
+  const next = await screen.findByRole("dialog", {
+    name: "Preview semantic topic input",
+  });
+  expect(next).toHaveTextContent(TEXT);
+  expect(respond).toHaveBeenCalledOnce();
+  await user.click(
+    within(next).getByRole("button", { name: "Send to OpenAI" }),
+  );
+  expect(
+    await screen.findByRole("region", { name: "Unsaved semantic result" }),
+  ).toHaveTextContent("Qualified or reduced reference");
+  expect(respond).toHaveBeenCalledTimes(2);
 });
 it("keeps production preview sending gated without its own evaluated provider", async () => {
   const api = createMemoryApi({ storage: createMemoryStorage() });

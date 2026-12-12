@@ -14,7 +14,7 @@ Schema 11 introduces semantic metadata and content-free retry/deletion identitie
 Frozen schema-10 migration, encrypted canonical recovery, corrupt-metadata writing
 isolation and native ledger-only safety protection have synthetic test coverage.
 The new component journeys and compiled Chromium/WebKit review/Gentle/source
-invalidation cases pass. Rust verification covers 613 cases (five live-only cases
+invalidation cases pass. Rust verification covers 614 cases (five live-only cases
 ignored), with strict workspace Clippy. The debug bundle builds and verifies its
 ad-hoc signature; all 15 isolated native smoke launches pass, including semantic
 consent, explicit retention/review, source revocation and deletion through actual
@@ -22,6 +22,10 @@ IPC and SQLite with the guarded synthetic transport. The managed push
 guard runs full UI verification on the exact published commit. Main semantic
 requirements describe these conditional software contracts; model approval is
 recorded separately in the versioned evaluation.
+
+A failed or concurrent semantic send consumes its preview authorization. Native
+and component regressions verify no duplicate provider request and a fresh exact
+preview/consent before retrying. All 204 native cases pass after this fix.
 
 Eight authorised synthetic real-model cases pass on December 12, 2026, using
 4,360 input and 641 output tokens. The versioned evaluation enables only

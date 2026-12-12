@@ -19,12 +19,17 @@ The system SHALL label semantic topics as model interpretations, expose their so
 
 ### Requirement: Source consent and deletion
 
-Remote topic analysis SHALL require an exact source preview and explicit consent under the existing assistance policy and SHALL honour source exclusions, deletion and sensitive-category visibility.
+Remote topic analysis SHALL require an exact source preview and explicit consent under the existing assistance policy and SHALL honour source exclusions, deletion and sensitive-category visibility. Each preview SHALL authorize at most one send attempt, including failed and concurrent sends.
 
 #### Scenario: Source permission revoked
 
 - **WHEN** the person excludes or permanently deletes a source
 - **THEN** its retained generated passages disappear from topic views and rescans cannot restore them from an earlier result.
+
+#### Scenario: Failed or concurrent send
+
+- **WHEN** a send fails or another send uses the same preview while its request is pending
+- **THEN** that preview cannot start another provider request, and retrying requires a new exact preview and explicit consent.
 
 ### Requirement: Versioned model rescans
 

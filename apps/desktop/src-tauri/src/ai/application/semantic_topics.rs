@@ -148,6 +148,7 @@ pub struct TopicResult {
 pub(crate) struct Operation {
     preview: TopicPreview,
     generation: u64,
+    attempted: bool,
     output: Option<SemanticModelReply>,
 }
 impl Ai {
@@ -183,6 +184,7 @@ impl Ai {
         *self.semantic.lock().unwrap_or_else(PoisonError::into_inner) = Some(Operation {
             preview: preview.clone(),
             generation: self.session().generation,
+            attempted: false,
             output: None,
         });
         Ok(preview)
@@ -226,6 +228,18 @@ impl Ai {
         let operation = self.semantic_operation(id)?;
         if operation.output.is_some() || !self.semantic_status().ready {
             return Err(CommandError::ai_not_ready());
+        }
+        // Consume consent before any transport work, including failed or concurrent sends.
+        {
+            let mut current = self.semantic.lock().unwrap_or_else(PoisonError::into_inner);
+            let prepared = current
+                .as_mut()
+                .filter(|o| o.preview.id == id)
+                .ok_or_else(CommandError::ai_cancelled)?;
+            if prepared.attempted {
+                return Err(CommandError::ai_not_ready());
+            }
+            prepared.attempted = true;
         }
         let (key, generation) = self.saved_key()?;
         if generation != operation.generation {

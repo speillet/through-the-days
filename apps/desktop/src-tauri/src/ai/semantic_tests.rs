@@ -223,6 +223,54 @@ fn native_topic_operations_share_cancellation_and_retain_only_checked_results_an
     assert!(ai.semantic_completed(&preview.id).is_err());
 }
 #[test]
+fn failed_semantic_send_requires_a_new_exact_preview_before_another_request() {
+    use crate::keychain::fake::FakeKeychain;
+    use http::fake::FakeTransport;
+    let folder = tempfile::tempdir().unwrap();
+    let transport = FakeTransport::default();
+    transport.answer(200, &json!({"data":[{"id":topics::MODEL}]}).to_string());
+    let ai = Ai::with_provider(
+        folder.path(),
+        Box::new(FakeKeychain::default()),
+        Arc::new(transport.clone()),
+        vec![topics::MODEL.into()],
+        "openai",
+    );
+    ai.save_key(Zeroizing::new("synthetic-openai-key".into()), Utc::now())
+        .unwrap();
+    let preview = ai
+        .prepare_semantic(topics::MODEL.into(), manifest("work", "Synthetic source."))
+        .unwrap();
+    transport.fail(http::Failure::TimedOut);
+    assert_eq!(
+        ai.request_semantic(&preview.id, Utc::now())
+            .unwrap_err()
+            .code,
+        "aiTimedOut"
+    );
+    assert_eq!(
+        ai.request_semantic(&preview.id, Utc::now())
+            .unwrap_err()
+            .code,
+        "aiNotReady"
+    );
+    assert_eq!(
+        transport.sent().len(),
+        2,
+        "one model check and one consented content request"
+    );
+    let next = ai
+        .prepare_semantic(topics::MODEL.into(), preview.manifest)
+        .unwrap();
+    transport.answer(
+        200,
+        std::str::from_utf8(&response(json!({"mode":"insufficientEvidence","matches":[]})).body)
+            .unwrap(),
+    );
+    assert!(ai.request_semantic(&next.id, Utc::now()).is_ok());
+}
+
+#[test]
 fn late_native_topic_reply_cannot_repopulate_cancelled_operation() {
     use crate::keychain::fake::FakeKeychain;
     use http::fake::FakeTransport;
@@ -251,9 +299,15 @@ fn late_native_topic_reply_cannot_repopulate_cancelled_operation() {
     std::thread::scope(|scope| {
         let send = scope.spawn(|| ai.request_semantic(&preview.id, Utc::now()));
         transport.wait_for_request();
+        let duplicate = ai.request_semantic(&preview.id, Utc::now());
+        // Release before assertions so a regression cannot leave the scoped sender blocked.
+        let sent = transport.sent().len();
         ai.cancel();
-        assert_eq!(send.join().unwrap().unwrap_err().code, "aiCancelled");
+        let cancelled = send.join().unwrap();
         transport.release();
+        assert_eq!(duplicate.unwrap_err().code, "aiNotReady");
+        assert_eq!(sent, 2, "duplicate send must not reach the provider");
+        assert_eq!(cancelled.unwrap_err().code, "aiCancelled");
     });
     assert!(ai.semantic_completed(&preview.id).is_err());
 }

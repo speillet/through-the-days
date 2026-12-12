@@ -67,8 +67,11 @@ export function createMemorySemanticAdapter(
   fixture?: SemanticFixture,
 ): SemanticTopicPort & { cancel(): void } {
   let generation = 0;
-  let operation: { preview: TopicPreview; output?: SemanticModelReply } | null =
-    null;
+  let operation: {
+    preview: TopicPreview;
+    attempted: boolean;
+    output?: SemanticModelReply;
+  } | null = null;
   const fail = (code: ErrorCode = "semantic"): never => {
     throw c.failure(code);
   };
@@ -267,12 +270,13 @@ export function createMemorySemanticAdapter(
         model,
         manifest: manifest(selection),
       };
-      operation = { preview };
+      operation = { preview, attempted: false };
       return clone(preview);
     },
     async sendSemanticTopics(id) {
       const op = current(id);
-      if (!fixture || op.output) fail("aiNotReady");
+      if (!fixture || op.attempted) fail("aiNotReady");
+      op.attempted = true;
       const version = generation;
       const reply = await fixture!.respond(clone(op.preview.manifest));
       if (version !== generation) fail("aiCancelled");

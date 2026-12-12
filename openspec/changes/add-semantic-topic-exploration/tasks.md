@@ -16,10 +16,11 @@ the authorised eight-request real-model evaluation passes, using 4,360 input and
 641 output tokens. Its versioned verdicts enable only the exact semantic
 model/prompt/schema/reasoning/output configuration. Ordinary CI keeps this live
 driver ignored; physical Mac acceptance remains open in task 3.1.
-The final Rust workspace passes 612 cases (five live-only
-cases ignored); the added permanent-deletion case passes in the nine-case focused
-semantic suite, bringing verified Rust coverage to 613 cases. After approval,
-all 203 native cases pass again (five live drivers ignored), strict workspace
-Clippy passes, the debug bundle builds/signs/verifies, and all 15 isolated native
-launches pass. The added semantic IPC journey uses the guarded synthetic provider
-to verify consent, retention, review, revocation and deletion without paid calls.
+Rust verification covers 614 cases across the locked workspace and added
+permanent-deletion/failed-send regressions (five live-only drivers ignored).
+After the final consent fix, all 204 native cases pass; native and component
+regressions verify that failed/concurrent sends require fresh exact consent.
+Strict workspace Clippy passes, the debug bundle builds/signs/verifies, and all
+15 isolated native launches pass. The semantic IPC journey uses the guarded
+synthetic provider to verify consent, retention, review, revocation and deletion
+without paid calls.

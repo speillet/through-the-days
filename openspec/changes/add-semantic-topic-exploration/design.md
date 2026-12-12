@@ -34,7 +34,10 @@ Use a deterministic passage catalogue with original field identity/revision and
 half-open UTF-16 offsets. Preserve exact original fragments; the provider selects
 catalogue IDs rather than generating quotations or offsets. Split at sentence or
 line boundaries, or 280 Unicode scalars, with at most 256 passages per request.
-The preview shows every selected field and the named provider/model. Recheck the
+The preview shows every selected field and the named provider/model. Consume its
+send authorization atomically before provider work, including failed and concurrent
+sends. A failed send closes the old interface preview; another attempt needs a
+fresh exact preview and explicit consent. Recheck the
 manifest and keyword revision before dispatch, on completion and before saving.
 
 Classification selects at most 32 unique topic-related passages, including qualified,

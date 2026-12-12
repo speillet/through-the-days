@@ -16,7 +16,9 @@ Ordinary CI uses scripted transports and never calls a paid provider.
 
 With OpenAI connected and the tested model selected, Preview exact AI input
 shows every selected field, its date/slot and the named OpenAI model. Send to
-OpenAI is a separate action. A preview authorizes one request. Cancelling,
+OpenAI is a separate action. A preview authorizes one attempt, including a failed
+or concurrent send. After failure the old preview closes; choose a fresh exact
+preview and consent again to retry. Cancelling,
 changing sources or leaving the view discards unsaved replies. The shared
 connection, cancellation, generation and metadata-only request records remain the
 one provider authority; keys never enter renderer responses or journal backups.
@@ -60,13 +62,13 @@ Only synthetic texts were sent. Manual native/assistive-technology acceptance
 remains open; automated software checks use no personal journal or paid request.
 
 
-Final software verification: 613 Rust cases across the locked workspace and the
-added focused deletion regression, five live-only cases ignored; strict workspace
-Clippy; 26 focused interface/adapter/architecture cases; four compiled browser
+Final software verification: 614 Rust cases across the locked workspace and the
+added deletion/failed-send regressions, five live-only cases ignored; strict workspace
+Clippy; 27 focused interface/adapter/architecture cases; four compiled browser
 journeys; 37 strict OpenSpec items and six archived changes; signed debug bundle
 and 15 isolated native smoke launches. The semantic native journey uses actual
 IPC/SQLite and the guarded in-memory transport to verify exact consent, one send,
 explicit retention, review, source revocation and deletion without resurrection.
 The managed push guard additionally runs the entire interface verification route
-against the exact published commit: TypeScript, 21 hook cases, 791 unit cases and
+against the exact published commit: TypeScript, 21 hook cases, 792 unit cases and
 244 compiled Chromium/WebKit cases after splitting the bounded CI journeys.
