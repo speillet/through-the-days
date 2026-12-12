@@ -1,0 +1,49 @@
+.semantic-topics {
+  margin-block: var(--space-4, 1rem);
+  padding: var(--space-4, 1rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+}
+.semantic-topics fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.semantic-topics section {
+  margin-top: 1rem;
+}
+.semantic-choices {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 18rem;
+  overflow: auto;
+}
+.semantic-choices label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem;
+}
+.semantic-choices small {
+  display: block;
+  opacity: 0.7;
+}
+.semantic-choices input {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+}
+.semantic-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.semantic-passages article {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 1rem;
+  margin-block: 1rem;
+}
+.semantic-passages blockquote {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

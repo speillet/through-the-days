@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::{fs, io, path::Path};
 
 /// Version this build writes to `PRAGMA user_version`.
-pub(crate) const SCHEMA_VERSION: u32 = 10;
+pub(crate) const SCHEMA_VERSION: u32 = 11;
 /// Oldest schema this build can upgrade, after an encrypted pre-migration backup.
 pub(crate) const OLDEST_SUPPORTED_VERSION: u32 = 1;
 
@@ -41,7 +41,9 @@ const CREATE_CURRENT_SCHEMA: &str = "
     CREATE TABLE keyword_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE goal_ids (id TEXT PRIMARY KEY);
     CREATE TABLE goals (id TEXT PRIMARY KEY REFERENCES goal_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
-    PRAGMA user_version=10;";
+    CREATE TABLE semantic_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE semantic_runs (id TEXT PRIMARY KEY REFERENCES semantic_ids(id), keyword_id TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=11;";
 
 /// Version 1 kept trashed entries out of the schema and had no perceived-progress answer.
 const UPGRADE_1_TO_2: &str = "
@@ -209,6 +211,7 @@ pub(crate) fn upgrade(connection: &Connection, from: u32) -> Result<(), Error> {
             7 => UPGRADE_7_TO_8,
             8 => UPGRADE_8_TO_9,
             9 => UPGRADE_9_TO_10,
+            10 => UPGRADE_10_TO_11,
             _ => return Err(Error::Unsupported),
         };
         connection.execute_batch(step)?;
@@ -260,9 +263,18 @@ fn classify(connection: &Connection) -> Result<Stored, Error> {
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='keyword_library'",
                 )? == 1)
+            && (version < 11
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('semantic_ids','semantic_runs')",
+                )? == 2)
             && (version < 10
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('goal_ids','goals')",
                 )? == 2),
     })
 }
+
+const UPGRADE_10_TO_11: &str = "
+    CREATE TABLE semantic_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE semantic_runs (id TEXT PRIMARY KEY REFERENCES semantic_ids(id), keyword_id TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=11;";

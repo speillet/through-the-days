@@ -103,3 +103,7 @@ path = "tests/domains/goals.rs"
 
 [lints]
 workspace = true
+
+[[test]]
+name = "semantic"
+path = "tests/domains/exploration/semantic.rs"

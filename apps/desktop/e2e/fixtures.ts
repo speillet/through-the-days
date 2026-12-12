@@ -76,6 +76,9 @@ export function entry(date: string, slot: Slot, text: string, changes: Partial<E
 }
 
 export interface Seed {
+  keywords?: KeywordLibrary;
+  semanticRuns?:import("@through-the-days/contracts").SemanticRun[];
+  semanticIds?:string[];
   active?: Entry[];
   /** Entries in the trash, deleted at the test's starting time unless given. */
   trashed?: { entry: Entry; deletedAt?: number }[];
@@ -95,6 +98,9 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
         ...(seed.trashed ?? []).map((item) => ({ entry: item.entry, trashedAt: item.deletedAt ?? TEST_NOW_SECONDS })),
       ],
       preferences: { ...DEFAULT_PREFERENCES, ...seed.preferences },
+      keywords: seed.keywords,
+      semanticRuns:seed.semanticRuns,
+      semanticIds:seed.semanticIds,
     },
     plan: {
       folderChosen: seed.folderChosen ?? false,

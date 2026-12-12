@@ -1,3 +1,4 @@
+import type { SemanticTopicPort } from "./semantic-types";
 import type { GoalPort } from "./ports/goals";
 import type { KeywordPort } from "./ports/keywords";
 import type { ExplorationPort } from "./ports/exploration";
@@ -14,6 +15,7 @@ export interface JournalApi
     JournalPort,
     ExplorationPort,
     KeywordPort,
+    SemanticTopicPort,
     GoalPort,
     ReadingPort,
     PreservationPort,

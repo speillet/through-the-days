@@ -104,7 +104,7 @@ function occurrences(
     return true;
   });
 }
-function fields(entry: Entry): [string, string, string][] {
+export function fields(entry: Entry): [string, string, string][] {
   const r = entry.reflection;
   return [
     ["title", "Title", entry.title],
@@ -242,3 +242,5 @@ export function calculateKeywords(
     run: null,
   };
 }
+
+export function countSelectedWords(text:string):number{return words(text).length;}

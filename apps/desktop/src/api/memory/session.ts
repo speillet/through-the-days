@@ -32,6 +32,7 @@ const ERASE_CONFIRMATION = "ERASE";
 export interface MemoryApiOptions {
   /** Explicit synthetic journal-analysis transport for isolated browser tests only. */
   journalAnalysis?: JournalAnalysisFixture;
+  semanticTopics?: import("./semantic").SemanticFixture;
   /** Defaults to window.localStorage (or a private in-memory store when unavailable). */
   storage?: Storage;
   /** Clock for today, trash retention and backup times. */
@@ -279,6 +280,7 @@ export function createMemorySession(
 
   const holdsReadingRecords = (state: PersistedState): boolean =>
     (state.journal.goalIds?.length ?? 0) > 0 ||
+    (state.journal.semanticIds?.length ?? 0) > 0 ||
     (state.journal.keywords?.keywords.length ?? 0) > 0 ||
     (state.journal.tags?.tags.length ?? 0) > 0 ||
     (state.journal.milestones ?? []).length > 0 ||
