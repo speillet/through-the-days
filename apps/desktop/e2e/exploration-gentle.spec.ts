@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   entry,
   expect,
@@ -8,9 +9,7 @@ import {
   test,
 } from "./fixtures";
 
-test("Gentle view hides local tracking and restores the same goal and keyword records", async ({
-  page,
-}) => {
+async function seedTracking(page: Page) {
   await seedJournal(page, {
     active: [
       entry("2026-11-22", "morning", "Walk. Synthetic source for Gentle view."),
@@ -31,7 +30,9 @@ test("Gentle view hides local tracking and restores the same goal and keyword re
   await expect(editor).toHaveCount(0);
   const goalsBefore = (await storedJournal(page)).journal.goals;
   await openView(page, "Keywords & Tags");
-  await page.getByRole("textbox",{name:"Word or phrase",exact:true}).fill("walk");
+  await page
+    .getByRole("textbox", { name: "Word or phrase", exact: true })
+    .fill("walk");
   await page.getByRole("button", { name: "Save to keyword list" }).click();
   await page
     .getByRole("dialog")
@@ -42,10 +43,24 @@ test("Gentle view hides local tracking and restores the same goal and keyword re
     .getByRole("button", { name: "Analyse locally", exact: true })
     .click();
   await expect(page.locator(".keyword-stats")).toContainText("Occurrences");
+  return {
+    goalsBefore,
+    keywordsBefore: (await storedJournal(page)).journal.keywords,
+  };
+}
+async function gentle(page: Page, enabled: boolean) {
   await openView(page, "Settings");
-  const gentle = page.getByRole("switch", { name: "Gentle view", exact: true });
-  await page.locator("label.toggle").filter({ has: gentle }).click();
-  await expect(gentle).toBeChecked();
+  const toggle = page.getByRole("switch", { name: "Gentle view", exact: true });
+  await page.locator("label.toggle").filter({ has: toggle }).click();
+  if (enabled) await expect(toggle).toBeChecked();
+  else await expect(toggle).not.toBeChecked();
+}
+
+test("Gentle view hides pinned goals and tracking prompts, then restores the same goal records", async ({
+  page,
+}) => {
+  const { goalsBefore, keywordsBefore } = await seedTracking(page);
+  await gentle(page, true);
   for (const name of ["Today", "Calendar", "Book View"] as const) {
     await openView(page, name);
     await expect(
@@ -63,6 +78,22 @@ test("Gentle view hides local tracking and restores the same goal and keyword re
     card.getByRole("button", { name: "Dismiss reminder", exact: true }),
   ).toHaveCount(0);
   await expectNoSeriousViolations(page, "Gentle goals");
+  await gentle(page, false);
+  await openView(page, "Goals & Counters");
+  await expect(
+    page.getByRole("button", { name: "Dismiss reminder", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".goal-progress")).toBeVisible();
+  const after = (await storedJournal(page)).journal;
+  expect(after.goals).toEqual(goalsBefore);
+  expect(after.keywords).toEqual(keywordsBefore);
+});
+
+test("Gentle view hides keyword metrics while preserving source navigation and both domains' records", async ({
+  page,
+}) => {
+  const { goalsBefore } = await seedTracking(page);
+  await gentle(page, true);
   await openView(page, "Keywords & Tags");
   await page
     .getByRole("combobox", { name: "Saved keyword", exact: true })
@@ -88,21 +119,8 @@ test("Gentle view hides local tracking and restores the same goal and keyword re
   await expect(
     page.getByRole("complementary", { name: "Pinned goals" }),
   ).toHaveCount(0);
-  await openView(page, "Settings");
-  await page
-    .locator("label.toggle")
-    .filter({
-      has: page.getByRole("switch", { name: "Gentle view", exact: true }),
-    })
-    .click();
-  await expect(
-    page.getByRole("switch", { name: "Gentle view", exact: true }),
-  ).not.toBeChecked();
-  await openView(page, "Goals & Counters");
-  await expect(
-    page.getByRole("button", { name: "Dismiss reminder", exact: true }),
-  ).toBeVisible();
-  await expect(page.locator(".goal-progress")).toBeVisible();
+
+  await gentle(page, false);
   await openView(page, "Keywords & Tags");
   await page
     .getByRole("combobox", { name: "Saved keyword", exact: true })
