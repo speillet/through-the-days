@@ -367,7 +367,7 @@ fn protected_schema_nine_upgrade_and_encrypted_goal_recovery_validate_history() 
         NOW,
     )
     .unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(10));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(11));
     let g = create(
         &j,
         GoalDefinition::new("Recovered", "2026-12-01T10:00", "UTC"),

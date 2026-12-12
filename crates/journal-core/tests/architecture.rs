@@ -12,6 +12,7 @@ const PURE_DOMAIN_KERNELS: &[&str] = &[
     "domains/goals/calculation.rs",
     "domains/exploration/keywords.rs",
     "domains/exploration/keyword_calculation.rs",
+    "domains/exploration/semantic/model.rs",
     "domains/journal/emotions.rs",
     "domains/practice/hypotheses.rs",
 ];

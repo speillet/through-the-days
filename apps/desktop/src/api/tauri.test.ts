@@ -32,6 +32,75 @@ describe('native journal commands', () => {
     const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      [
+        "semanticTopicStatus",
+        () => api.semanticTopicStatus(),
+        "semantic_topic_status",
+        {},
+      ],
+      [
+        "semanticTopicSources",
+        () => api.semanticTopicSources(entry.date, entry.date),
+        "semantic_topic_sources",
+        { from: entry.date, to: entry.date },
+      ],
+      [
+        "prepareSemanticTopics",
+        () =>
+          api.prepareSemanticTopics("synthetic-model", {
+            keywordId: entry.id,
+            keywordRevision: 1,
+            from: entry.date,
+            to: entry.date,
+            fields: [],
+          }),
+        "prepare_semantic_topics",
+        {
+          model: "synthetic-model",
+          selection: {
+            keywordId: entry.id,
+            keywordRevision: 1,
+            from: entry.date,
+            to: entry.date,
+            fields: [],
+          },
+        },
+      ],
+      [
+        "sendSemanticTopics",
+        () => api.sendSemanticTopics("synthetic-operation"),
+        "send_semantic_topics",
+        { id: "synthetic-operation" },
+      ],
+      [
+        "saveSemanticTopics",
+        () => api.saveSemanticTopics("synthetic-operation", entry.id),
+        "save_semantic_topics",
+        { id: "synthetic-operation", operationId: entry.id },
+      ],
+      [
+        "getSemanticRuns",
+        () => api.getSemanticRuns(entry.id),
+        "get_semantic_runs",
+        { keywordId: entry.id },
+      ],
+      [
+        "reviewSemanticMatch",
+        () => api.reviewSemanticMatch(entry.id, 1, "passage-1", "accepted"),
+        "review_semantic_match",
+        {
+          id: entry.id,
+          revision: 1,
+          passageId: "passage-1",
+          review: "accepted",
+        },
+      ],
+      [
+        "deleteSemanticRun",
+        () => api.deleteSemanticRun(entry.id, 1),
+        "delete_semantic_run",
+        { id: entry.id, revision: 1 },
+      ],
       ['getGoals', () => api.getGoals(), 'get_goals', {}],
       ['goalReports', () => api.goalReports('calendar', '2026-12-11'), 'goal_reports', {surface: 'calendar', date: '2026-12-11'}],
       ['goalReports', () => api.goalReports('export'), 'goal_reports', {surface: 'export', date: null}],

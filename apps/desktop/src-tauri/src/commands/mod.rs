@@ -164,3 +164,6 @@ mod lifecycle_tests;
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 #[path = "contract_tests.rs"]
 mod tests;
+
+mod semantic;
+pub use semantic::*;

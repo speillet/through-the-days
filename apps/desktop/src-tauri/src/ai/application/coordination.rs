@@ -19,6 +19,7 @@ impl Ai {
     /// Cancels the request in progress; its result, if any, is never applied.
     pub fn cancel(&self) {
         self.requests.cancel();
+        *self.semantic.lock().unwrap_or_else(PoisonError::into_inner) = None;
         *self.analysis.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 

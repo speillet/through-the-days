@@ -16,6 +16,7 @@ import {
 
 export interface MemoryAiContext {
   storage: Storage;
+  cancelOpenai?():void;
   options: PreviewAiOptions;
   failure(code: ErrorCode): CommandError;
   isFailure(value: unknown): value is CommandError;
@@ -74,7 +75,7 @@ export function createMemoryAiAdapter(
     async requestCbtSuggestions() {
       throw failure("aiNotReady");
     },
-    async cancelOpenaiRequest() {},
+    async cancelOpenaiRequest() {context.cancelOpenai?.();},
 
     async aiStatus() {
       return aiStatusOf(loadAi(), testedModels);

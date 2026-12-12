@@ -23,6 +23,7 @@ pub enum Surface {
     CbtSuggestions,
     CbtJournalAnalysis,
     ActJournalAnalysis,
+    SemanticTopics,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -95,6 +95,7 @@ export interface TrashItem {
 export type ErrorCode =
   | 'cbt'
   | 'goal'
+  | 'semantic'
   | 'storage'
   | 'conflict'
   | 'occupied'

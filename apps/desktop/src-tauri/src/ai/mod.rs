@@ -19,9 +19,11 @@ mod cbt;
 mod journal_act;
 #[cfg(test)]
 mod journal_act_tests;
-pub use application::journal_analysis;
+pub use application::{journal_analysis, semantic_topics};
 #[cfg(test)]
 mod journal_analysis_tests;
+#[cfg(test)]
+mod semantic_tests;
 pub use cbt::{CbtRequest, CbtResult};
 /// Distinct Tauri state for the OpenAI connection.
 pub struct OpenAi(pub Ai);
@@ -156,6 +158,8 @@ pub struct Ai {
     completed_analyses: Mutex<HashSet<String>>,
     act_analysis_tested: bool,
     analysis_tested: bool,
+    semantic: Mutex<Option<semantic_topics::Operation>>,
+    semantic_tested: bool,
 }
 
 /// What a key check found.
