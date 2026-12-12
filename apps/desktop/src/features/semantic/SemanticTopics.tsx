@@ -233,13 +233,7 @@ export function SemanticTopics({
               stays in the native app. OpenAI processes the selected text under
               its API terms; a request may cost money.
             </p>
-            <a
-              href="https://developers.openai.com/api/docs/guides/your-data"
-              target="_blank"
-              rel="noreferrer"
-            >
-              OpenAI API data use
-            </a>
+
             {preview.manifest.sources.map((s) => (
               <article key={s.id}>
                 <h3>
