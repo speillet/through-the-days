@@ -78,6 +78,11 @@ launch_act "relaunch and continue ACT without a provider" act-recover.js
 launch_act "native manual ACT and encrypted recovery" act.js
 launch_act "relaunch after encrypted ACT recovery" act-recover.js
 
+# Semantic IPC shares the same guarded in-memory provider, in its own empty journal.
+act_data="$data/semantic-journal"
+mkdir -p "$act_data"
+launch_act "native semantic consent, review and source invalidation" semantic.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi

@@ -270,8 +270,15 @@ verify shared cancellation, source-free request records and ledger-only safety
 backup. Component cases verify exact-preview consent, explicit retention, late
 reply suppression and Gentle view. `semantic-topics.spec.ts` verifies current,
 excluded and Gentle saved views in Chromium/WebKit with synthetic records.
+The fifteenth isolated native smoke launch, `native-smoke/semantic.js`, exercises
+the actual IPC/SQLite flow with the guarded synthetic transport: exact consent,
+one send, explicit retention/review, source revocation and deletion without
+resurrection. It uses no real Keychain item or paid request.
 
-No real semantic-model configuration is approved. The eight ignored synthetic
-live evaluation cases and physical-key/VoiceOver/provider native acceptance remain
-open in tasks 1.2 and 3.1. Scripted answers establish software behavior, not model
-quality or clinical effectiveness. Conditional imported sources remain phase 5.
+The eight authorised synthetic live cases pass on December 12, 2026 (4,360 input
+and 641 output tokens), approving only the versioned semantic configuration in
+`ai-evaluations/openai-semantic-topics.json`. Task 1.2 is complete; ordinary CI
+keeps its live driver ignored and tests the committed gate without paid calls.
+Physical-key/VoiceOver/provider native acceptance remains open in task 3.1.
+Scripted answers establish software behavior; the real-model synthetic result
+does not establish clinical effectiveness. Conditional imported sources remain phase 5.

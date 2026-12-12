@@ -16,18 +16,20 @@ isolation and native ledger-only safety protection have synthetic test coverage.
 The new component journeys and compiled Chromium/WebKit review/Gentle/source
 invalidation cases pass. Rust verification covers 613 cases (five live-only cases
 ignored), with strict workspace Clippy. The debug bundle builds and verifies its
-ad-hoc signature; all 14 isolated native smoke launches pass. The managed push
+ad-hoc signature; all 15 isolated native smoke launches pass, including semantic
+consent, explicit retention/review, source revocation and deletion through actual
+IPC and SQLite with the guarded synthetic transport. The managed push
 guard runs full UI verification on the exact published commit. Main semantic
-requirements describe these conditional
-software contracts; they do not approve a model.
+requirements describe these conditional software contracts; model approval is
+recorded separately in the versioned evaluation.
 
-Remote semantic sending remains disabled. No development OpenAI credential is
-configured and no paid request has been made. Eight ignored synthetic cases are
-ready for an authorised small-model evaluation of the candidate
+Eight authorised synthetic real-model cases pass on December 12, 2026, using
+4,360 input and 641 output tokens. The versioned evaluation enables only
 `gpt-5.4-mini-2026-03-17` / `semantic-topics-1` / `semantic-topics-schema-1`.
-CBT/ACT approval cannot enable this surface. Tasks 1.2 and 3.1 remain open for
-actual model evaluation and manual native/assistive-technology acceptance. The
-change stays active; imported conversation sources remain a later milestone.
+Low reasoning and the 2,048-output-token limit remain part of the approval;
+ordinary CI ignores the live driver. CBT/ACT approval cannot enable this surface.
+Task 1.2 is complete; task 3.1 remains open for manual native/assistive-technology
+acceptance. The change stays active; imported conversation sources remain a later milestone.
 See [semantic topics](semantic-topics.md) and ADR 0011.
 
 

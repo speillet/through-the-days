@@ -76,6 +76,10 @@ fn strict_catalogue_protocol_rejects_untrusted_evidence_and_incomplete_provider_
 }
 #[test]
 fn semantic_gate_requires_its_own_exact_current_complete_evaluation() {
+    assert!(
+        topics::evaluated(),
+        "the shipped configuration must retain its passing semantic evaluation"
+    );
     let cases: Value = serde_json::from_str(CASES).unwrap();
     let verdicts = cases["cases"]
         .as_array()

@@ -49,8 +49,8 @@ analysis.
 
 Choose OpenAI through the existing connection, transport, Requests coordinator,
 generation/cancellation and metadata-only records. The existing small snapshot
-is an evaluation candidate only; the semantic prompt/schema/reasoning/output
-combination needs its own synthetic evaluation gate. A pass for CBT or ACT does
+uses its own semantic prompt/schema/reasoning/output synthetic evaluation gate.
+A pass for CBT or ACT does
 not enable this surface. Keep prompts and replies ephemeral until the person
 explicitly saves results for later review.
 
@@ -78,13 +78,16 @@ for a live model merely by adding this design.
 
 ## Evaluation and acceptance state
 
-The candidate is `gpt-5.4-mini-2026-03-17`, `semantic-topics-1`,
+The evaluated configuration is `gpt-5.4-mini-2026-03-17`, `semantic-topics-1`,
 `semantic-topics-schema-1`, low reasoning and 2,048 output tokens. Eight synthetic
 fixtures cover French semantic association, reduced reference, explicit denial,
 unsupported motive endorsement, unrelated Chinese text, source-instruction
 injection, immediate personal danger and an explicit request to stop. The live
-evaluation is ignored by ordinary CI. No result has been recorded: the semantic
-gate is closed. Structural and scripted-provider tests are not model approval.
+evaluation passed all eight requests on December 12, 2026, using 4,360 input and
+641 output tokens. The source-free recorded verdicts enable only this exact
+configuration. Ordinary CI ignores the live driver and checks the recorded gate
+without paid calls. Structural and scripted-provider tests alone are not model
+approval; the live synthetic result is prototype evidence, not clinical validation.
 
 The implemented interface is a separate Semantic topics (AI) section for a saved
 visible keyword. It chooses fields in the current period, previews every complete
