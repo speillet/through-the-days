@@ -257,3 +257,21 @@ These checks do not close any earlier milestone's native acceptance. VoiceOver s
 ## Refactor archival (December 10, 2026)
 
 The completed [domain boundaries](../openspec/changes/archive/2026-12-10-establish-domain-boundaries/tasks.md) and [workflow hotspots](../openspec/changes/archive/2026-12-10-reduce-domain-context/tasks.md) retain their 19/19 and 24/24 verified tasks in the archive. PR #156 and merged main `f606b10` have passing TypeScript, OpenSpec, journal-core, desktop, terminal, unit and browser checks. This administrative closure changes no implementation, test, dependency, product requirement or main spec; the preceding integrated verification remains applicable. Original physical/native and terminal acceptance stays open.
+
+
+## Semantic-topic continuation
+
+`add-semantic-topic-exploration` has bounded source selection and conditional
+provider/result/review contracts, independently gated from CBT/ACT. Public core
+semantic cases verify permissions, original Unicode/UTF-16 evidence, distinct
+review/count semantics, stale-source invalidation, creation/deletion retries,
+protected schema-10 upgrade and encrypted canonical recovery. Native fixtures
+verify shared cancellation, source-free request records and ledger-only safety
+backup. Component cases verify exact-preview consent, explicit retention, late
+reply suppression and Gentle view. `semantic-topics.spec.ts` verifies current,
+excluded and Gentle saved views in Chromium/WebKit with synthetic records.
+
+No real semantic-model configuration is approved. The eight ignored synthetic
+live evaluation cases and physical-key/VoiceOver/provider native acceptance remain
+open in tasks 1.2 and 3.1. Scripted answers establish software behavior, not model
+quality or clinical effectiveness. Conditional imported sources remain phase 5.

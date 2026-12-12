@@ -25,7 +25,10 @@ None. Reuses the existing provider/consent authority and local keyword source co
 
 ## Impact
 
-Depends on add-personal-exploration and the shared llm-assistance policy. This is
-planning only. Model, prompt, bounds, evaluation fixtures and approved model gate
-must be specified and verified before enabling remote analysis. ChatGPT sources
-require the independently delivered import capability.
+Depends on add-personal-exploration and the shared llm-assistance policy. Bounded
+source selection, native/provider contracts, source-free retained review and the
+interface are implemented with synthetic software verification. Remote semantic
+sending remains disabled: the independent eight-case candidate-model evaluation
+has no recorded pass and no development credential is configured. This is not a
+completed model approval or native manual acceptance. ChatGPT sources require the
+independently delivered import capability.

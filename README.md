@@ -109,3 +109,7 @@ A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthed
 | Develop or contribute to the project | [OpenSpec workflow and tooling](docs/specification-workflow.md) |
 
 See also the [license](LICENSE).
+
+Semantic topic review is implemented behind an independent model evaluation gate.
+Remote semantic sending remains disabled pending that evaluation; local keywords,
+tags, goals and offline journal use remain available. See [semantic topics](docs/semantic-topics.md).

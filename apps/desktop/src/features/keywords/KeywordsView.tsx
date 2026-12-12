@@ -1,3 +1,4 @@
+import { SemanticTopics } from "../semantic/SemanticTopics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Keyword,
@@ -291,6 +292,7 @@ export function KeywordsView({
           </Button>
         </div>
       </form>
+      {active && !active.hidden ? <SemanticTopics key={`${active.id}:${active.revision}:${from}:${to}`} keyword={active} from={from} to={to} onOpen={match=>onOpenSource(match,request)}/> : null}
       <div className="reading-row">
         <Button
           disabled={
