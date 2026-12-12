@@ -19,7 +19,6 @@ test('saves a Claude key, offers tested models with the default chosen, and remo
   const section = page.locator('section[data-section="ai"]');
   await section.getByRole('heading', { level: 2, name: 'AI assistance' }).scrollIntoViewIfNeeded();
   await expect(section).toContainText('No key saved');
-  await expectNoSeriousViolations(page, 'AI assistance without a key');
 
   await section.getByLabel('Claude API key').fill(KEY);
   await section.getByRole('button', { name: 'Save key' }).click();
@@ -28,7 +27,6 @@ test('saves a Claude key, offers tested models with the default chosen, and remo
   const models = section.getByRole('group', { name: 'Model' });
   await expect(models.getByRole('radio', { name: /Claude Opus 5\.5/ })).toBeChecked();
   await expect(models.getByRole('radio', { name: /Haiku/ })).toHaveCount(0);
-  await expectNoSeriousViolations(page, 'AI assistance with a key');
 
   await models.getByRole('radio', { name: /Claude Sonnet 5\.5/ }).check();
   await expect(models.getByRole('radio', { name: /Claude Sonnet 5\.5/ })).toBeChecked();
@@ -59,4 +57,23 @@ test('keeps AI off when Claude does not accept the key', async ({ page }) => {
   await expect(section.getByRole('heading', { level: 3, name: 'Model' })).toHaveCount(0);
   await expect(section.getByRole('button', { name: 'Replace key…' })).toBeVisible();
   await expect(section.getByRole('button', { name: 'Remove key' })).toBeVisible();
+});
+
+
+// Keep each accessibility audit independent of the save/select/restart/remove journey.
+// This preserves both audited states within the existing whole-test deadline on CI.
+test('AI assistance without a key has no serious accessibility violations', async ({page})=>{
+  await seedJournal(page,{});await openView(page,'Settings');
+  const section=page.locator('section[data-section="ai"]');
+  await section.getByRole('heading',{level:2,name:'AI assistance'}).scrollIntoViewIfNeeded();
+  await expect(section).toContainText('No key saved');
+  await expectNoSeriousViolations(page,'AI assistance without a key');
+});
+test('AI assistance with a synthetic connected key has no serious accessibility violations', async ({page})=>{
+  await seedJournal(page,{});await openView(page,'Settings');
+  const section=page.locator('section[data-section="ai"]');
+  await section.getByLabel('Claude API key').fill(KEY);
+  await section.getByRole('button',{name:'Save key'}).click();
+  await expect(section.getByText('Key saved. Claude accepted it.')).toBeVisible();
+  await expectNoSeriousViolations(page,'AI assistance with a key');
 });

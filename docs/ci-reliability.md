@@ -56,3 +56,21 @@ The shared route passes TypeScript, all 21 temporary-Git/fake-verifier contracts
 The hook contracts caught two installation/dispatch defects before publication: canonicalizing a symbolic hook directory before checking it, and treating a locally missing/altered committed validator as an older branch. Both regressions now pass, together with worktree dispatch, custom-hook/configuration preservation, dirty-tree checks, changed-HEAD detection, source-archive handling and verifier failure propagation. No live Git configuration was changed. The temporary unpublished dispatcher used during development was byte-verified before replacement; existing user hooks are preserved.
 
 Shell syntax and workflow YAML parsing pass. Strict specification validation passes 31 items and both archived changes. This work preserves product behavior and its existing date/slot requirements; it requires no main-spec edit or new product-change archive and does not discharge physical native acceptance.
+
+
+## Bounded browser journeys on December 12
+
+[PR #166's first browser run](https://github.com/speillet/through-the-days/actions/runs/48963370241)
+passes 236/238 cases but expires two broad WebKit journeys at their unchanged
+30-second whole-test limit. Traces show ordinary individual waits (the longest
+completed operation in the initial AI-settings failure is about 2.8 seconds),
+not a TypeScript diagnostic or a semantic-topic assertion failure.
+
+The Claude save/select/restart/remove journey now keeps its lifecycle and secret
+non-retention assertions together; the two original accessibility audits run as
+separate bounded cases in the same no-key and connected-key states. Gentle view
+has separate goal-surface and keyword/source journeys, each starting with actual
+synthetic goal and keyword records. All original source, history, reminder,
+pinned-surface, accessibility and cross-domain record-preservation assertions
+remain. Browser deadlines, expect bounds, retries and workers are unchanged.
+This changes test organisation only; product specs require no additional delta.
