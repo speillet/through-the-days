@@ -52,3 +52,11 @@ retention/review/deletion, protected schema-10 migration, encrypted recovery,
 corrupt-metadata isolation, native safety protection and both browser engines.
 The eight real-model cases and manual native/assistive-technology acceptance
 remain open. No personal journal or paid API request is used by these checks.
+
+
+Final software verification: 613 Rust cases across the locked workspace and the
+added focused deletion regression, five live-only cases ignored; strict workspace
+Clippy; 26 focused interface/adapter/architecture cases; four compiled browser
+journeys; 37 strict OpenSpec items and six archived changes; signed debug bundle
+and 14 isolated native smoke launches. The managed push guard additionally runs
+the entire interface verification route against the exact published commit.

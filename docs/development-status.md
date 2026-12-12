@@ -14,8 +14,11 @@ Schema 11 introduces semantic metadata and content-free retry/deletion identitie
 Frozen schema-10 migration, encrypted canonical recovery, corrupt-metadata writing
 isolation and native ledger-only safety protection have synthetic test coverage.
 The new component journeys and compiled Chromium/WebKit review/Gentle/source
-invalidation cases pass; final whole-workspace/UI/native verification is recorded
-below after completion. Main semantic requirements describe these conditional
+invalidation cases pass. Rust verification covers 613 cases (five live-only cases
+ignored), with strict workspace Clippy. The debug bundle builds and verifies its
+ad-hoc signature; all 14 isolated native smoke launches pass. The managed push
+guard runs full UI verification on the exact published commit. Main semantic
+requirements describe these conditional
 software contracts; they do not approve a model.
 
 Remote semantic sending remains disabled. No development OpenAI credential is
