@@ -1,5 +1,33 @@
 # Development status
 
+## Gated semantic-topic continuation on December 12, 2026
+
+The continuation starts from merged main `f41621b` (Gentle correction PR #165).
+The branch `feat/semantic-topic-exploration` adds bounded source selection for a
+saved keyword, exact preview and per-request consent, native OpenAI protocol,
+original passage-ID validation, separate relation/confidence/review labels and
+optional source-free retained runs. A small renderer session owns invalidation
+and cancellation separately from presentation. Semantic associations never become
+literal matches or reported goal events.
+
+Schema 11 introduces semantic metadata and content-free retry/deletion identities.
+Frozen schema-10 migration, encrypted canonical recovery, corrupt-metadata writing
+isolation and native ledger-only safety protection have synthetic test coverage.
+The new component journeys and compiled Chromium/WebKit review/Gentle/source
+invalidation cases pass; final whole-workspace/UI/native verification is recorded
+below after completion. Main semantic requirements describe these conditional
+software contracts; they do not approve a model.
+
+Remote semantic sending remains disabled. No development OpenAI credential is
+configured and no paid request has been made. Eight ignored synthetic cases are
+ready for an authorised small-model evaluation of the candidate
+`gpt-5.4-mini-2026-03-17` / `semantic-topics-1` / `semantic-topics-schema-1`.
+CBT/ACT approval cannot enable this surface. Tasks 1.2 and 3.1 remain open for
+actual model evaluation and manual native/assistive-technology acceptance. The
+change stays active; imported conversation sources remain a later milestone.
+See [semantic topics](semantic-topics.md) and ADR 0011.
+
+
 ## Verification and Gentle-view correction on December 11, 2026
 
 The merged main baseline (`a106248`) passes all seven GitHub checks. A fresh

@@ -143,3 +143,16 @@ A local card the person explicitly pins to a source excerpt; it does not become 
 
 **Derived insight**:
 A count, summary, or interpretation calculated from selected source records, distinct from the person's own original words.
+
+
+## Semantic exploration
+
+**Selected topic**:
+A word or phrase the person chooses as the focus of an optional exploration of their writing.
+
+**Semantic association**:
+A proposed connection between a selected topic and a passage, which the person can accept or reject as relevant.
+_Avoid_: Confirmed episode, diagnosis, literal match.
+
+**Semantic run**:
+The results of one exploration of a chosen set of passages, kept separately from earlier explorations and their review choices.
