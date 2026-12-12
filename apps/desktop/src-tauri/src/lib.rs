@@ -39,6 +39,14 @@ pub fn run() {
         .manage(exit::ExitGate::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
+            commands::semantic_topic_status,
+            commands::semantic_topic_sources,
+            commands::prepare_semantic_topics,
+            commands::send_semantic_topics,
+            commands::save_semantic_topics,
+            commands::get_semantic_runs,
+            commands::review_semantic_match,
+            commands::delete_semantic_run,
             practice_commands::cbt_analysis_status,
             practice_commands::prepare_cbt_journal_analysis,
             practice_commands::send_cbt_journal_analysis,

@@ -472,6 +472,12 @@ fn check_structure(connection: &Connection) -> Result<(), Error> {
             ("table", "goals", "goals"),
         ]);
     }
+    if schema::user_version(connection)? >= 11 {
+        expected.extend([
+            ("table", "semantic_ids", "semantic_ids"),
+            ("table", "semantic_runs", "semantic_runs"),
+        ]);
+    }
     expected.sort_unstable();
     let matches = objects
         .iter()
@@ -499,6 +505,7 @@ fn canonical_copy(staged: &Connection) -> Result<Connection, Error> {
     crate::domains::exploration::storage::copy_records(staged, &transaction)?;
     crate::domains::exploration::keyword_storage::copy_records(staged, &transaction)?;
     crate::domains::goals::storage::copy_records(staged, &transaction)?;
+    crate::domains::exploration::semantic::retention::copy_records(staged, &transaction)?;
     crate::cbt::copy_records(staged, &transaction)?;
     crate::guided::copy_records(staged, &transaction)?;
     crate::action_plans::copy_records(staged, &transaction)?;

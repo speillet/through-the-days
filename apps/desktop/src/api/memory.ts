@@ -1,3 +1,4 @@
+import {createMemorySemanticAdapter} from "./memory/semantic";
 import { createMemoryGoalAdapter } from "./memory/goals";
 import { createMemoryKeywordAdapter } from "./memory/keywords";
 import { createMemoryExplorationAdapter } from "./memory/exploration";
@@ -28,6 +29,7 @@ export const OPEN_FAILED_MESSAGE =
 /** English messages, identical to journal-core's and the native shell's for their codes. */
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> =
   Object.freeze({
+    semantic: "The topic analysis could not be checked. Review its sources and try again.",
     goal: "The goal could not be saved. Check its dates, settings and event confirmation.",
     cbt: "The exercise could not be saved. Check its answers and try again.",
     storage:
@@ -122,6 +124,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     openFailedMessage: OPEN_FAILED_MESSAGE,
   });
   const validation = createMemoryValidation(failure);
+  const {cancel:cancelSemantic,...semantic}=createMemorySemanticAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure},options.semanticTopics);
   return {
     ...createCbtPreview(
       (work, write = false) => {
@@ -160,6 +163,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       failure,
       activeEntries: session.activeEntries,
     }),
+    ...semantic,
     ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),
     ...createMemoryKeywordAdapter({
       load: session.load, commit: session.commit, requireReady: session.requireReady,
@@ -175,6 +179,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     ...createMemoryAiAdapter({
       storage: session.storage,
       options: session.aiOptions,
+      cancelOpenai:cancelSemantic,
       failure,
       isFailure,
     }),

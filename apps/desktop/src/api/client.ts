@@ -162,3 +162,5 @@ export function useKeywordPort(): KeywordPort {
 export function useGoalPort(): GoalPort {
   return useApi();
 }
+
+export function useSemanticTopicPort(): import("@through-the-days/contracts").SemanticTopicPort {return useApi();}

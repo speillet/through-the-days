@@ -127,7 +127,7 @@ fn occurrences(
 }
 
 /// Field IDs are stable source identities, while labels are first-party English copy.
-fn fields(entry: &Entry) -> Vec<(String, String, String)> {
+pub(crate) fn fields(entry: &Entry) -> Vec<(String, String, String)> {
     let r = &entry.reflection;
     let mut fields: Vec<_> = [
         ("title", "Title", entry.title.clone()),
@@ -284,4 +284,8 @@ pub(crate) fn calculate(
         suggestions: Vec::new(),
         run: None,
     })
+}
+
+pub(crate) fn count_words(text: &str) -> usize {
+    words(text).len()
 }

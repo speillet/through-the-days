@@ -81,7 +81,7 @@ fn frozen_schema_six_requires_protected_upgrade_and_keeps_all_existing_rows() {
     assert_eq!(fs::read(&path).unwrap(), before);
     fs::remove_file(folder.join(REGISTRY_FILE)).unwrap();
     let journal = Journal::migrate_with_backup(&path, &folder, PASSPHRASE, NOW).unwrap();
-    assert_eq!(schema_version(&path).unwrap(), Some(10));
+    assert_eq!(schema_version(&path).unwrap(), Some(11));
     let upgraded = rows(&path);
     for (table, values) in &original {
         assert_eq!(upgraded.get(table), Some(values), "legacy table {table}");
@@ -112,7 +112,7 @@ fn frozen_schema_six_requires_protected_upgrade_and_keeps_all_existing_rows() {
     restored.restore_from(&backup, PASSPHRASE).unwrap();
     assert_eq!(
         schema_version(&directory.path().join("restored.sqlite")).unwrap(),
-        Some(10)
+        Some(11)
     );
     let after_restore = rows(&directory.path().join("restored.sqlite"));
     for (table, values) in &original {

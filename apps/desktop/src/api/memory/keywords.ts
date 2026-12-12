@@ -111,6 +111,7 @@ export function createMemoryKeywordAdapter(c: Context): KeywordPort {
         throw c.failure("notFound");
       library.keywords = library.keywords.filter((k) => k.id !== id);
       library.runs = library.runs.filter((r) => r.keywordId !== id);
+      loaded.state.journal.semanticRuns=loaded.state.journal.semanticRuns?.filter(run=>run.selection.keywordId!==id);
       library.revision += 1;
       return commit(loaded, library);
     },

@@ -71,3 +71,21 @@ pub use domains::goals::model::{
     Goal, GoalAudit, GoalChange, GoalColour, GoalDefinition, GoalEvent, GoalEventInput,
     GoalEventKind, GoalMode, GoalSurface, GoalUnit, GoalVisibility,
 };
+
+pub use domains::exploration::semantic::model::{
+    SemanticFieldSelection, SemanticManifest, SemanticPassage, SemanticSelection, SemanticSource,
+    SemanticSourceChoice,
+};
+
+pub use domains::exploration::semantic::model::{
+    SemanticConfidence, SemanticMode, SemanticModelMatch, SemanticModelReply, SemanticRelation,
+    SemanticReview,
+};
+
+pub use domains::exploration::semantic::retention::{
+    SemanticCounts, SemanticMethod, SemanticReviewedMatch, SemanticRun, SemanticRunView,
+};
+
+pub use domains::exploration::semantic::model::{
+    SEMANTIC_BYTES, SEMANTIC_CATALOGUE, SEMANTIC_DATES, SEMANTIC_FIELDS, SEMANTIC_PASSAGES,
+};

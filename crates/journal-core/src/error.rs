@@ -25,6 +25,8 @@ pub enum Error {
     Cbt,
     #[error("The goal could not be saved. Check its dates, settings and event confirmation.")]
     Goal,
+    #[error("The topic analysis could not be checked. Review its sources and try again.")]
+    Semantic,
     #[error("This journal needs a protected migration before it can be opened.")]
     MigrationRequired,
     #[error(
@@ -84,6 +86,7 @@ impl Error {
             Self::Document => "document",
             Self::Cbt => "cbt",
             Self::Goal => "goal",
+            Self::Semantic => "semantic",
             Self::MigrationRequired => "migrationRequired",
             Self::Unsupported => "unsupported",
             Self::Damaged => "damaged",

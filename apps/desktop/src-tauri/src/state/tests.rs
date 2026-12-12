@@ -442,7 +442,7 @@ fn retry_after_the_owner_exits_protects_and_upgrades_a_schema_six_journal() {
     assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(10)
+        Some(11)
     );
     assert_eq!(blocked.lock().list_entries().unwrap().len(), 2);
     let backups = blocked.list_backups().unwrap();
@@ -3417,7 +3417,7 @@ fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(10)
+        Some(11)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
@@ -3482,7 +3482,7 @@ fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
     assert_eq!(app.lock().list_trash().unwrap(), trash);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(10)
+        Some(11)
     );
     drop(app);
     let reopened = fixture.launch();
@@ -3514,7 +3514,7 @@ fn schema_six_waits_for_a_verified_backup_before_guided_act_writes() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(10)
+        Some(11)
     );
     let mut draft =
         journal_core::GuidedExercise::new("2026-12-03", "act.defusion.v1", None).unwrap();
@@ -3842,5 +3842,69 @@ fn goal_only_journal_requires_safety_backup_and_recovers_independent_history() {
     assert_eq!(
         fixture.launch().lock().journal().unwrap().goals().unwrap(),
         original
+    );
+}
+
+#[test]
+fn semantic_identity_only_journal_still_gets_a_safety_backup_before_replacement() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    // Content-free deletion/retry identities must receive the same safety protection.
+    rusqlite::Connection::open(&fixture.paths().journal)
+        .unwrap()
+        .execute(
+            "INSERT INTO semantic_ids(id) VALUES('550e8400-e29b-41d4-a716-446655440000')",
+            [],
+        )
+        .unwrap();
+    assert!(
+        app.lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
+    );
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(
+        !app.lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
+    );
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|b| b.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert!(
+        fixture
+            .launch()
+            .lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
     );
 }

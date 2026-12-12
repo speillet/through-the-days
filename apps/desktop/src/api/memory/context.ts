@@ -11,6 +11,8 @@ export interface StoredEntry {
 }
 
 export interface JournalSnapshot extends CbtSnapshot {
+  semanticRuns?: import("@through-the-days/contracts").SemanticRun[];
+  semanticIds?: string[];
   goals?: import("@through-the-days/contracts").Goal[];
   goalIds?: string[];
   keywords?: import("@through-the-days/contracts").KeywordLibrary;

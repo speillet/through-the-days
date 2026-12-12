@@ -58,6 +58,8 @@ impl Ai {
             completed_analyses: Mutex::new(HashSet::new()),
             act_analysis_tested: journal_analysis::evaluated_act(),
             analysis_tested: journal_analysis::evaluated(),
+            semantic: Mutex::new(None),
+            semantic_tested: semantic_topics::evaluated(),
         }
     }
 

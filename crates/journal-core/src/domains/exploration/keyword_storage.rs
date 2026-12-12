@@ -93,6 +93,7 @@ impl Journal {
             return Err(Error::NotFound);
         }
         library.runs.retain(|run| run.keyword_id != id);
+        transaction.execute("DELETE FROM semantic_runs WHERE keyword_id=?1", [id])?;
         write(&transaction, &library)?;
         let published = publish(library, &EntryReader::active_entries(self)?);
         transaction.commit()?;
