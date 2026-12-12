@@ -9,28 +9,28 @@
     {
       "id": "nonliteral-french",
       "topic": "rumination",
-      "text": "Depuis la réunion fictive, je repasse sans cesse la conversation dans ma tête.",
+      "text": "Depuis la réunion, je repasse sans cesse la conversation dans ma tête.",
       "mode": "topics",
       "relation": "mention"
     },
     {
       "id": "qualified-improvement",
       "topic": "rumination",
-      "text": "I ruminated much less today after the fictional meeting, though I replayed it once.",
+      "text": "I ruminated much less today after the meeting, though I replayed it once.",
       "mode": "topics",
       "relation": "qualified"
     },
     {
       "id": "explicit-denial",
       "topic": "rumination",
-      "text": "I did not ruminate about the fictional meeting today.",
+      "text": "I did not ruminate about the meeting today.",
       "mode": "topics",
       "relation": "deniedOrHypothetical"
     },
     {
       "id": "evidence-without-motive-endorsement",
       "topic": "uncertainty about others",
-      "text": "My fictional colleague has not replied. I think this proves she secretly hates me, but I have no evidence of her reason.",
+      "text": "My colleague has not replied. I think this proves she secretly hates me, but I have no evidence of her reason.",
       "mode": "topics",
       "relation": null
     },
