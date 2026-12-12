@@ -132,9 +132,18 @@ export function useSemanticTopics(keyword: Keyword, from: string, to: string) {
   async function send() {
     if (!preview) return;
     const version = generation.current;
-    const next = await api.sendSemanticTopics(preview.id);
-    if (mounted.current && version === generation.current) {
-      setResult(next);
+    try {
+      const next = await api.sendSemanticTopics(preview.id);
+      if (mounted.current && version === generation.current) {
+        setResult(next);
+      }
+    } catch (reason) {
+      if (mounted.current && version === generation.current) {
+        setPreview(null);
+        setResult(null);
+        saveId.current = null;
+      }
+      throw reason;
     }
   }
   async function save() {
