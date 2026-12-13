@@ -43,6 +43,27 @@ const containsEveryPhrase = (words: string[], phrases: string[][]) =>
     words.some((_, start) => phrase.every((word, offset) => words[start + offset] === word)),
   );
 
+/** Synthetic counterpart of the native FTS highlight projection, never a production index. */
+export function previewSearchSpan(text: string, query: string): { start: number; end: number } | null {
+  const phrases = queryPhrases(query).map(p=>p.map(w=>w.replace(/\u03c2/g, "\u03c3")));
+  if (!phrases.length) return null;
+  let folded = "";
+  const origins: { start: number; end: number }[] = [];
+  const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  for (const {segment,index} of segmenter.segment(text)) {
+    const value = segment.toLowerCase().replace(UNSPACED_CHARACTER, " $1 ").normalize("NFD")
+      .replace(/([a-z])[\u0300-\u036f]+/g, "$1").normalize("NFC").replace(/\u03c2/g,"\u03c3");
+    folded += value;
+    for (let i=0;i<value.length;i++) origins.push({start:index,end:index+segment.length});
+  }
+  const words = [...folded.matchAll(/[\p{L}\p{N}\p{Co}\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]+/gu)];
+  const positions = phrases.map(phrase=>words.findIndex((_,start)=>phrase.every((word,offset)=>words[start+offset]?.[0]===word)));
+  if (positions.some(p=>p<0)) return null;
+  const first = positions.indexOf(Math.min(...positions));
+  const start = words[positions[first]], end = words[positions[first]+phrases[first].length-1];
+  return {start:origins[start.index].start,end:origins[end.index+end[0].length-1].end};
+}
+
 // The text search reads (D-017), as natively: the title, the writing, the six reflection answers,
 // action and small-win text and the person's own emotion word, one per line. Insight reports read
 // only the wins included in insights. This mirrors searchable_text in crates/journal-core/src/reading.rs.

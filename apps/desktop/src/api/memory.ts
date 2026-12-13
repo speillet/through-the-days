@@ -1,4 +1,5 @@
 import {createMemorySemanticAdapter} from "./memory/semantic";
+import { createMemoryMemoriesAdapter } from "./memory/memories";
 import { createMemoryGoalAdapter } from "./memory/goals";
 import { createMemoryKeywordAdapter } from "./memory/keywords";
 import { createMemoryExplorationAdapter } from "./memory/exploration";
@@ -29,6 +30,7 @@ export const OPEN_FAILED_MESSAGE =
 /** English messages, identical to journal-core's and the native shell's for their codes. */
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> =
   Object.freeze({
+    memory: "Looking Back could not check this request. Choose a smaller query or period and current permitted sources.",
     semantic: "The topic analysis could not be checked. Review its sources and try again.",
     goal: "The goal could not be saved. Check its dates, settings and event confirmation.",
     cbt: "The exercise could not be saved. Check its answers and try again.",
@@ -164,6 +166,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       activeEntries: session.activeEntries,
     }),
     ...semantic,
+    ...createMemoryMemoriesAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure}),
     ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),
     ...createMemoryKeywordAdapter({
       load: session.load, commit: session.commit, requireReady: session.requireReady,

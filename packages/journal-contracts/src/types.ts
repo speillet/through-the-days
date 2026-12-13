@@ -96,6 +96,7 @@ export type ErrorCode =
   | 'cbt'
   | 'goal'
   | 'semantic'
+  | 'memory'
   | 'storage'
   | 'conflict'
   | 'occupied'

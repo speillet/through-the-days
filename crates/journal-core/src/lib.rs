@@ -8,6 +8,11 @@ mod domains;
 mod error;
 mod persistence;
 mod preservation;
+pub use domains::reading::memory::{
+    MEMORY_BYTES, MEMORY_EXCERPT, MEMORY_FIELDS, MEMORY_METHOD, MEMORY_OFFSETS, MemoryCoverage,
+    MemoryExcerpt, MemoryQuery, MemoryResult, MemorySourceRef,
+};
+pub use domains::reading::memory_cards::{MEMORY_CARD_METHOD, MemoryCard, MemoryCardView};
 
 pub(crate) use domains::journal::{emotions, model, preferences};
 pub(crate) use domains::practice::{

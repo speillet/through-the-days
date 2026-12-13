@@ -39,6 +39,11 @@ pub fn run() {
         .manage(exit::ExitGate::default())
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
+            commands::looking_back,
+            commands::pin_memory,
+            commands::get_memory_cards,
+            commands::update_memory_card,
+            commands::delete_memory_card,
             commands::semantic_topic_status,
             commands::semantic_topic_sources,
             commands::prepare_semantic_topics,

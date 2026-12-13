@@ -17,3 +17,4 @@ export * from './ports/keywords';
 export * from './goal-types';
 export * from './ports/goals';
 export * from './semantic-types';
+export * from "./memory-types";

@@ -27,6 +27,10 @@ pub enum Error {
     Goal,
     #[error("The topic analysis could not be checked. Review its sources and try again.")]
     Semantic,
+    #[error(
+        "Looking Back could not check this request. Choose a smaller query or period and current permitted sources."
+    )]
+    Memory,
     #[error("This journal needs a protected migration before it can be opened.")]
     MigrationRequired,
     #[error(
@@ -87,6 +91,7 @@ impl Error {
             Self::Cbt => "cbt",
             Self::Goal => "goal",
             Self::Semantic => "semantic",
+            Self::Memory => "memory",
             Self::MigrationRequired => "migrationRequired",
             Self::Unsupported => "unsupported",
             Self::Damaged => "damaged",

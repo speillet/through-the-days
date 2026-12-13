@@ -5,6 +5,7 @@ const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   'cbt',
   'goal',
   'semantic',
+  'memory',
   'storage',
   'conflict',
   'occupied',
