@@ -4,7 +4,7 @@
 
 Retrieve dated, authorised passages and chosen memory cards so the person can revisit what they actually recorded without invented history.
 
-Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4); shared product-guardrails and llm-assistance apply.
+Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), README §§8, 15–16, 18.5 and D-017/D-040; shared product-guardrails and llm-assistance apply.
 
 ## ADDED Requirements
 
@@ -54,3 +54,41 @@ Looking Back SHALL let the person reject or hide an individual generated interpr
 
 - **WHEN** the person rejects one interpretation and opens other results
 - **THEN** source-linked exploration remains usable and the rejected wording is not presented as a user-endorsed belief or saved win.
+
+### Requirement: Bounded local field retrieval
+
+Local Looking Back SHALL search only permitted active journal fields in an explicit date range, using the documented literal-token method, original-language excerpts and half-open UTF-16 offsets. It SHALL show at most five matching field excerpts with actual coverage, refuse oversized requests and keep other source types unavailable until separately delivered.
+
+#### Scenario: Multilingual original source
+
+- **WHEN** a literal query matches an accented Latin word or supported unspaced script
+- **THEN** the excerpt preserves the exact original characters and resolves to its saved field and revision.
+
+#### Scenario: Invalid request
+
+- **WHEN** a query exceeds 256 UTF-8 bytes or the inclusive date range exceeds 36,600 days
+- **THEN** retrieval is refused without silently truncating the request.
+
+#### Scenario: Oversized source scope
+
+- **WHEN** a selected period contains more than 4,096 permitted nonblank fields or 8 MiB of their UTF-8 text
+- **THEN** retrieval asks for a smaller scope instead of searching a silent partial sample.
+
+#### Scenario: Long field
+
+- **WHEN** a matching field contains more text than one excerpt can display
+- **THEN** the original-language excerpt contains at most 384 Unicode scalars and the original source remains available to read.
+
+### Requirement: Recoverable source-linked pins
+
+Pinned memories SHALL retain source pointers without copied excerpts, use protected journal upgrades and canonical encrypted recovery, and preserve content-free creation/deletion identities. Corrupt derived metadata SHALL NOT block journal writing. Gentle view SHALL preserve authored pins and source reading while hiding optional coverage counts.
+
+#### Scenario: Deleted card creation retried
+
+- **WHEN** a delayed creation retry reuses a deleted card identity, including after encrypted recovery
+- **THEN** the card remains deleted and the original source is unchanged.
+
+#### Scenario: Source unavailable after recovery
+
+- **WHEN** a recovered card points to an edited or excluded source
+- **THEN** its title and method metadata remain local but no old excerpt is displayed.

@@ -33,7 +33,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 27 | ISO-week counts, staleness, and preserved notes | 2 | [weekly-reviews](../openspec/changes/add-journal-reading/specs/weekly-reviews/spec.md) — Local weekly reflection; Authorship and source freshness |
 | 28 | Long-range layers, gaps, and reading context | 2; later layers as delivered | [personal-timeline](../openspec/changes/add-journal-reading/specs/personal-timeline/spec.md) — Long-range source navigation; Optional available layers |
 | 29 | Manual experiment prediction, review, and learning | 3 | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Prediction-to-learning experiments |
-| 30 | Verified personal evidence and read-only questions | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
+| 30 | Verified personal evidence (local Looking Back delivered); read-only questions remain later | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
 | 31 | Qualified descriptive patterns with coverage | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
 | 32 | Gentle view preserves data and integrity warnings; exploration regression covers pinned goals, reminders, keyword statistics and restored choices (Goals.test.tsx, Keywords.test.tsx, exploration-gentle.spec.ts and native reading smoke) | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
 | 33 | Independent clearing and source-deletion propagation | 1, then each derivative feature | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Independent derived-data control |
@@ -285,3 +285,25 @@ keeps its live driver ignored and tests the committed gate without paid calls.
 Physical-key/VoiceOver/provider native acceptance remains open in task 3.1.
 Scripted answers establish software behavior; the real-model synthetic result
 does not establish clinical effectiveness. Conditional imported sources remain phase 5.
+
+
+## Local Looking Back (D-040)
+
+The first source-backed slice delivers journal-only literal retrieval and chosen
+memory cards. Core memory tests verify original multilingual spans, revisions,
+coverage/order, bounded requests, permissions and trash, creation retry identity,
+title/visibility, source invalidation, encrypted recovery and frozen-schema-11
+protected upgrade. Corrupt card metadata cannot block saving original writing.
+Native state tests cover card-only and identity-only safety recovery.
+
+App tests cover source navigation and search controls on return, explicit pins,
+Gentle view, title/visibility, failed read/write retry and stale refresh refusal.
+Five compiled journeys per engine cover these source-linked workflows and
+light/dark accessibility at a smaller window size. Native memory smoke checks
+actual commands and SQLite across separate launches. See [Looking Back](looking-back.md)
+for the exact method, bounds, recovery contract and remaining manual acceptance.
+
+Only personal-memory retrieval and local pin requirements are reconciled into
+main specs. Individual interpretation feedback, journal-questions and
+personal-patterns remain active proposed scope. No assistant/model request,
+clinical content, diagnosis or metric engine is added by this slice.

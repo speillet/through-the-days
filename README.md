@@ -14,6 +14,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores, goal counters, keyword statistics and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
+- **Keep chosen memories.** Looking Back finds dated passages locally, with original-language quotations and links to your writing. Explicitly pin a moment with your own title, then rename, hide or remove its card. Changed or excluded sources stop displaying their old quotations.
 - **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
 - **Explore your words locally.** In Keywords & Tags, analyse a word or phrase over chosen dates, inspect exact source passages, or approve your own related forms. Counts, coverage and versions stay separate; optional tag suggestions need your approval.
 - **Follow your own goals.** Track elapsed time, reported occurrences or activity days in Goals & Counters. Record lapses explicitly, undo mistakes without losing history, and choose where each goal appears.
@@ -29,20 +30,21 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 5. Use **Calendar** or **My Journal** to find an entry, then open it in **Book View**. Long entries scroll within their page. **Weekly Review** keeps your notes separate from optional local summaries.
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
 7. Open **CBT & ACT Exercises** for manual offline reflection. **Explore with CBT or ACT** on a saved journal entry opens source selection and an approach choice; nothing is sent until you approve the exact preview. A practice path keeps separate dated attempts and optional review without prescribing a daily programme.
+8. Use **Looking Back** to search words in a chosen period. **Pin this moment** keeps a local source-linked card only after you confirm its title. **Read original source** opens the entry in Book View. See [Looking Back](docs/looking-back.md) for source permissions and limits.
 
 The interface is in **English**. Your journal can be written in **any language**, without automatic translation.
 
 ## Coming later
 
-- **Explore:** tags, keyword trends, independent goals, and optional private ChatGPT analytics.
+- **Explore:** Ask My Journal, descriptive Personal Patterns and optional private ChatGPT analytics.
 
-These views appear in the sidebar as *Not available yet* until they are delivered.
+The ChatGPT import appears in the sidebar as *Not available yet*. Questions and comparisons remain future milestones.
 
 A [terminal journal](openspec/changes/add-terminal-journal/proposal.md), `diary`, lets you write, check in, reread and back up the same journal from a full-screen terminal window, with no AI, while the desktop app is closed. It is a development preview: every part of its first version is implemented and tested automatically, and its manual acceptance in Terminal.app and iTerm2 is still to be recorded.
 
 ## Privacy and AI
 
-The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 7 requires a protected upgrade from earlier journals, retaining the expanded-emotion compatibility barrier and adding ACT records. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
+The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 12 requires a protected upgrade from earlier journals, retaining prior reader barriers and adding source-linked memory cards. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
 
 Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Journal analysis has a separately evaluated ACT/Both configuration. Suggestions remain separate from your answers and are temporary unless you explicitly save one; values remain your own words. Weekly Review separates exercises and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT and ACT layer. ChatGPT imports remain pending. These are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md), [journal-led practice and its limits](docs/cbt-journal-practice.md) and [ACT reflections and follow-up](docs/act-practices.md).
 

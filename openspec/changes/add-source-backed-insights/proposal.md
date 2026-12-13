@@ -33,6 +33,6 @@ Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4); existing README_THROUGH_TH
 
 Out of scope: automated diagnosis, predictions of relapse or wellbeing, background insight generation, unrestricted model tools, persistent remote permission, and writes to journals, scores, goal events, or approved records from model output.
 
-Decision gates: specify minimum-evidence/association display rules, retrieval normalization/offset conventions, and optional local-model support before dependent implementation. Embeddings are a later optional search adapter; their installation is not a journal dependency.
+Decision gates: D-040 selects local Looking Back first. Its bounded literal retrieval and offset contract is recorded in design.md. Minimum-evidence/association display rules remain open before Personal Patterns; optional embeddings are a later adapter, never a journal dependency.
 
-Status: proposed requirements and engineering approach; no application feature is implemented.
+Status: the first local Looking Back slice is implemented and verified as recorded in docs/looking-back.md. Ask My Journal, generated-interpretation feedback and Personal Patterns remain proposed; this change stays active. No provider request or generated interpretation is part of the local slice.
