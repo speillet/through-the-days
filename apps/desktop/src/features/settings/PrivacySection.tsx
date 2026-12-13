@@ -96,6 +96,12 @@ export function PrivacySection() {
       <div className="privacy__block">
         <h3 className="backup-group__title">Deleting journal records</h3>
         <p className="settings-text">
+          Looking Back searches saved, permitted journal fields on this Mac. Pinned memory cards keep your chosen
+          title and a link to the source, without copying its excerpt. A changed, excluded or deleted source stops
+          displaying its old quote. Hiding a card keeps its title and link; removing it deletes the card and title.
+          Encrypted backups include these local cards. Search requests and temporary search indexes are not saved.
+        </p>
+        <p className="settings-text">
           Deleted entries, CBT thought records, ACT reflections, action plans and practice paths stay in their respective
           trash for 30 days. You can restore them during that time or explicitly delete them permanently. After that,
           their retained content and correction history are removed from the journal on this Mac.

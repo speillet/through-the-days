@@ -101,7 +101,7 @@ describe('restore dialog', () => {
     const { onRestored } = renderDialog(api, { source: { kind: 'registered', name: backup.name }, label: 'Backup' }, status);
     const dialog = await screen.findByRole('alertdialog', { name: 'Restore this backup?' });
     expect(dialog).toHaveAccessibleDescription(/A safety backup is made in your backup folder first whenever/);
-    expect(dialog).toHaveAccessibleDescription(/CBT thought records, ACT reflections, action plans or practice paths, including records in trash/);
+    expect(dialog).toHaveAccessibleDescription(/CBT thought records, ACT reflections, action plans, practice paths or pinned memory records, including records in trash/);
     await user.type(within(dialog).getByLabelText('Passphrase for this backup'), PASSPHRASE);
     await user.click(within(dialog).getByRole('button', { name: 'Replace journal and restore' }));
     await vi.waitFor(() => expect(onRestored).toHaveBeenCalledWith({ entries: 1, safetyBackup: true, setAside: null }));

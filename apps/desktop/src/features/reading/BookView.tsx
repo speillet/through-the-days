@@ -21,6 +21,7 @@ const RETURN_LABELS = {
   weekly: 'Weekly Review',
   path: 'The Path So Far',
   keywords: 'Keywords & Tags',
+  lookingBack: 'Looking Back',
 };
 
 export function BookView() {
