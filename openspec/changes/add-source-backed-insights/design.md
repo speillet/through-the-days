@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. No product implementation exists yet.
+This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. The first local Looking Back slice is implemented; questions, generated interpretations and comparisons remain future work.
 
 ## Goals / Non-Goals
 
@@ -42,3 +42,52 @@ Add versioned derived indexes and source-linked pin/result metadata after the re
 ## Decision gates
 
 Before implementation, document retrieval offsets/normalisation, bounded query/context sizes, minimum evidence for associations, and any optional model choice. These choices refine this P2 draft and must not widen default source scope or weaken per-request consent.
+
+## First local delivery slice
+
+Start with Looking Back and source-linked pins. This slice performs no model
+request and produces no generated interpretation. Ask My Journal, interpretation
+feedback and Personal Patterns remain separately tracked work. D-018 excludes a
+local model adapter; no new model or embedding installation is introduced.
+
+The retrieval contract uses the existing disposable SQLite FTS5 search engine:
+literal quoted query parts, Unicode case folding, Latin accent folding and the
+existing Han/kana/Hangul/Thai character separation. It never accepts FTS operators
+from input. A request requires an explicit inclusive journal-date range (at most
+36,600 days), a nonblank query of at most 256 UTF-8 bytes and optional slot. Its
+scope is active journal entries included in insights, using D-017 fields and only
+permitted wins. Dates use the journal's four-digit year range 0001–9999.
+Candidate input is bounded to 4,096 nonblank fields and 8 MiB of UTF-8 field text;
+oversized scopes are refused rather than partially searched. Other source types
+are refused rather than silently searched.
+
+Each matching field must contain every indexed query part. Show at most five
+field excerpts, newest journal date first, then Morning/Evening, entry ID and
+field ID. Coverage states eligible entries/recorded dates and matching fields;
+it is not evidence that an unmentioned experience never occurred. A token-free
+or unsupported query returns no evidence, not generated reassurance. No episode,
+pattern, cause, improvement or statistical association is inferred by retrieval.
+Pattern minimum-evidence choices remain open before task 3.1.
+
+An excerpt preserves exact original text, bounded to the first indexed match and
+up to 64 Unicode scalars of context on each side, capped at 384 scalars overall.
+Its original half-open UTF-16
+field offsets, entry revision and SHA-256 field fingerprint are authoritative.
+FTS highlight markup is decoded only against the exact indexed text; inserted
+script-separation spaces cannot become invented source text. Results are rebuilt
+from current records; no result/snippet cache or second persistent index exists.
+
+Pins retain person-authored title, visibility, optimistic revision, creation
+identity and the immutable source pointer, without copying excerpts. Resolve
+quotes only from the same currently permitted source revision. Changed or revoked
+sources yield metadata with no excerpt. Deleting a pin never changes its source;
+content-free creation/deletion identities prevent delayed creation retries from
+resurrecting it. Schema 12 requires protected upgrades, a frozen schema-11 fixture,
+canonical encrypted recovery and native protection for card-only/identity-only
+journals. Corrupt pin metadata must not block independent journal writing.
+
+Verification uses the existing Journal facade, typed native/memory ports and App
+journeys, with temporary SQLite databases and synthetic records. Gentle view
+keeps authored pins and source reading available while hiding optional coverage
+counts. The first local slice does not implement interpretation feedback merely
+by omitting generated wording; task 2.4 stays open until delivered.

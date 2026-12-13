@@ -111,7 +111,7 @@ Semantic AI topics follow local phase 4 in [add-semantic-topic-exploration](../o
 
 ### Phase 4.1 — Source-backed exploration (P2)
 
-- [ ] Looking Back with verified dated excerpts, coverage and optional local pinned memories.
+- [x] Local Looking Back with verified dated excerpts, coverage and optional local pinned memories (D-040; [software evidence](looking-back.md)). Generated interpretation feedback follows optional wording in a later milestone.
 - [ ] Ask My Journal with explicit scope, citations, limitations, insufficient-evidence answers and read-only behavior.
 - [ ] Personal Patterns reusing shared metrics, denominators, versioned methods and qualified associations.
 - [ ] Add the expanded offline CBT library after the original manual exercises work.

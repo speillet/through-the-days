@@ -1,5 +1,40 @@
 # Development status
 
+## Local Looking Back on December 13, 2026
+
+The continuation starts from merged main 1ff8421 (PR #166). D-040 selects local
+Looking Back before questions and comparisons. The feature adds journal-only
+literal retrieval with exact original-language quotations, coverage, dated source
+navigation and explicit source-linked pins with person-chosen titles. Cards can
+be renamed, hidden, shown or removed without changing the source. Changed,
+excluded or deleted sources publish no old quotations. Gentle view hides optional
+coverage counts while keeping chosen memories and source reading.
+
+The shared reading search remains the only local retrieval implementation.
+MemoryPort, native commands and the browser preview remain thin boundaries;
+source validation and persistence belong to journal-core. Schema 12 introduces
+independent cards and retry/deletion identities. Frozen schema-11 migration,
+canonical encrypted recovery, corrupted metadata isolation and card/identity-only
+native safety protection pass synthetic verification.
+
+The locked Rust workspace passes 625 cases, with five live-only evaluations
+ignored. Two additional field/byte-budget cases pass in the final 12-case memory
+suite, for 627 distinct verified Rust cases. Strict workspace Clippy and formatting
+pass. Ten new compiled Chromium/WebKit cases cover explicit retention/reload,
+title/visibility/removal, excluded-source fallback and light/dark accessibility.
+The debug bundle builds; its local ad-hoc signature verifies. All seventeen
+isolated native smoke launches pass, including actual memory IPC, restart,
+source navigation and revocation without a provider. The managed push guard
+performs the final full interface verification on the published commit.
+
+Four verified personal-memory requirements are reconciled into main specs;
+add-source-backed-insights completes 3/10 tasks and stays active. Questions,
+generated-interpretation feedback and Personal Patterns remain unchecked.
+Strict OpenSpec passes 38 items and all six archived changes. Original manual
+VoiceOver, physical keys, native dialogs/Keychain, OS-disabled networking, exFAT
+and sleep-across-midnight acceptance stays open. No personal journal or paid API
+request is used. See [Looking Back](looking-back.md) and ADR 0012.
+
 ## Gated semantic-topic continuation on December 12, 2026
 
 The continuation starts from merged main `f41621b` (Gentle correction PR #165).
