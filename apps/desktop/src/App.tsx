@@ -1,4 +1,6 @@
 import { GoalsView } from "./features/goals/GoalsView";
+import { LookingBack } from "./features/memory/LookingBack";
+import type { MemoryQuery } from "@through-the-days/contracts";
 import { KeywordsView } from "./features/keywords/KeywordsView";
 import type { KeywordRequest } from "@through-the-days/contracts";
 // Application shell: the startup gate until the journal is open, then the
@@ -84,6 +86,7 @@ function Shell() {
   const { notice, noticeTone, showNotice, dismissNotice } = useStartup();
   const { setDate: setReadingDate, setBookRequest, setBookId, setReturnView } = useReading();
   const [keywordLocation, setKeywordLocation] = useState<KeywordRequest | undefined>(undefined);
+  const [memoryLocation, setMemoryLocation] = useState<MemoryQuery | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
   useTextSizeShortcuts();
 
@@ -155,6 +158,11 @@ function Shell() {
                 setKeywordLocation(request); setReadingDate(match.date); setBookId(match.entryId);
                 setBookRequest({ from: match.date, to: match.date }); setReturnView('keywords'); navigate('book');
               }} />
+          ) : view === 'lookingBack' ? (
+            <LookingBack key={requestId} initialQuery={memoryLocation} onOpen={(excerpt, query) => {
+              setMemoryLocation(query); setReadingDate(excerpt.date); setBookId(excerpt.source.entryId);
+              setBookRequest({from:excerpt.date,to:excerpt.date}); setReturnView('lookingBack'); navigate('book');
+            }} />
           ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />
           ) : view === 'trash' ? (

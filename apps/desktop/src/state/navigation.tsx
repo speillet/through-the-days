@@ -16,7 +16,7 @@ import {
 } from 'react';
 
 export type View =
-  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path' | 'cbt' | 'keywords' | 'goals';
+  'today' | 'trash' | 'settings' | 'calendar' | 'journal' | 'book' | 'trends' | 'weekly' | 'path' | 'cbt' | 'keywords' | 'goals' | 'lookingBack';
 
 export type SettingsSection =
   'appearance' | 'writing' | 'timeZone' | 'gentle' | 'backups' | 'ai' | 'privacy' | 'erase';

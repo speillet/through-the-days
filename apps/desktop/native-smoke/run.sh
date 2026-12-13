@@ -83,6 +83,13 @@ act_data="$data/semantic-journal"
 mkdir -p "$act_data"
 launch_act "native semantic consent, review and source invalidation" semantic.js
 
+# Local memories use another disposable journal, with the guarded in-memory secret
+# stores; these scenarios never connect a provider or make an AI request.
+act_data="$data/memory-journal"
+mkdir -p "$act_data"
+launch_act "native local memory search, explicit pins and deletion" memories.js
+launch_act "relaunch memory recovery and source revocation" memories-recover.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi

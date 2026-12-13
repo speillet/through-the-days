@@ -36,7 +36,7 @@ interface RestoreDialogProps {
 const JOURNAL_UNCHANGED = 'Your current journal is unchanged.';
 
 const JOURNAL_CONTENTS =
-  'entries and check-in answers, CBT thought records, ACT reflections, action plans, practice paths and dated attempts, correction histories and trash, weekly notes, private milestones, local summaries and display preferences';
+  'entries and check-in answers, CBT thought records, ACT reflections, action plans, practice paths and dated attempts, correction histories and trash, weekly notes, private milestones, pinned memory cards, local summaries and display preferences';
 
 /** Shown with the unsaved writing, which the refused restore opens. */
 export const UNSAVED_WRITING_SHOWN_NOT_RESTORED =
@@ -157,7 +157,7 @@ function OpenRestoreDialog({
               </p>
               <p>
                 {safetyBackupPossible
-                  ? 'A safety backup is made in your backup folder first whenever the current journal has entries, weekly notes, milestones, CBT thought records, ACT reflections, action plans or practice paths, including records in trash.'
+                  ? 'A safety backup is made in your backup folder first whenever the current journal has entries, weekly notes, milestones, CBT thought records, ACT reflections, action plans, practice paths or pinned memory records, including records in trash and retained creation identities.'
                   : 'A safety backup of your current journal can’t be made first, because no backup folder is chosen or the backup passphrase isn’t available in this session.'}
               </p>
             </>
