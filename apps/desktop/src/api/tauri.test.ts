@@ -31,7 +31,14 @@ describe('native journal commands', () => {
     const guided = newGuidedExercise(ACT_TEMPLATES[0], '2026-11-22');
     const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
+    const memoryQuery = { text: 'synthetic', from: entry.date, to: entry.date, slot: null };
+    const memorySource = { entryId: entry.id, entryRevision: 1, field: 'writing', startOffset: 0, endOffset: 9, fingerprint: 'a'.repeat(64) };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['lookingBack', () => api.lookingBack(memoryQuery), 'looking_back', { query: memoryQuery }],
+      ['pinMemory', () => api.pinMemory(entry.id, 'A synthetic moment', memorySource), 'pin_memory', { id: entry.id, title: 'A synthetic moment', source: memorySource }],
+      ['getMemoryCards', () => api.getMemoryCards(false), 'get_memory_cards', { includeHidden: false }],
+      ['updateMemoryCard', () => api.updateMemoryCard(entry.id, 1, 'Chosen title', true), 'update_memory_card', { id: entry.id, revision: 1, title: 'Chosen title', hidden: true }],
+      ['deleteMemoryCard', () => api.deleteMemoryCard(entry.id, 2), 'delete_memory_card', { id: entry.id, revision: 2 }],
       [
         "semanticTopicStatus",
         () => api.semanticTopicStatus(),

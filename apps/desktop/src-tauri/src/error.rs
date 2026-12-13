@@ -256,7 +256,8 @@ mod tests {
             Error::Passphrase => Some(Error::Cbt),
             Error::Cbt => Some(Error::Goal),
             Error::Goal => Some(Error::Semantic),
-            Error::Semantic => None,
+            Error::Semantic => Some(Error::Memory),
+            Error::Memory => None,
         };
         std::iter::successors(Some(Error::Storage), next)
             .map(CommandError::from)

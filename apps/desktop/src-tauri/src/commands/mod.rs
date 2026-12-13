@@ -167,3 +167,5 @@ mod tests;
 
 mod semantic;
 pub use semantic::*;
+mod memories;
+pub use memories::*;

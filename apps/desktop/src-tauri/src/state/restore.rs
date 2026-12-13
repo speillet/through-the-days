@@ -262,6 +262,7 @@ impl Core {
             || journal.holds_keyword_records()?
             || journal.holds_goal_records()?
             || journal.holds_semantic_records()?
+            || journal.holds_memory_records()?
             || journal.holds_cbt_records()?)
     }
 

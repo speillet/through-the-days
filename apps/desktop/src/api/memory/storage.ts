@@ -104,6 +104,8 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     return undefined;
   }
   const journal: JournalSnapshot = {
+    memoryCards: value.memoryCards as JournalSnapshot["memoryCards"],
+    memoryIds: value.memoryIds as JournalSnapshot["memoryIds"],
     entries: value.entries.map(withEntryDefaults),
     preferences: {
       ...DEFAULT_PREFERENCES,

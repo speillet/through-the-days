@@ -6,7 +6,7 @@ use common::{NOW, document};
 use journal_core::{Entry, Error, Journal, Slot};
 use std::collections::HashSet;
 
-const ALL: [Error; 22] = [
+const ALL: [Error; 23] = [
     Error::Storage,
     Error::Conflict,
     Error::Occupied,
@@ -16,6 +16,7 @@ const ALL: [Error; 22] = [
     Error::Cbt,
     Error::Goal,
     Error::Semantic,
+    Error::Memory,
     Error::MigrationRequired,
     Error::Unsupported,
     Error::Damaged,
@@ -44,6 +45,7 @@ fn documented_code(error: Error) -> &'static str {
         Error::Cbt => "cbt",
         Error::Goal => "goal",
         Error::Semantic => "semantic",
+        Error::Memory => "memory",
         Error::MigrationRequired => "migrationRequired",
         Error::Unsupported => "unsupported",
         Error::Damaged => "damaged",
