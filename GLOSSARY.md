@@ -141,6 +141,12 @@ A dated passage linked to an authorised saved source and its particular revision
 **Pinned memory**:
 A local card the person explicitly pins to a source excerpt; it does not become memory held by an external model.
 
+**Journal question**:
+A question the person asks about explicitly chosen passages from their journal.
+
+**Saved journal answer**:
+Selected interpretations the person explicitly keeps with a chosen title and links to the original writing. It is separate from the original entries and from a pinned memory.
+
 **Derived insight**:
 A count, summary, or interpretation calculated from selected source records, distinct from the person's own original words.
 
