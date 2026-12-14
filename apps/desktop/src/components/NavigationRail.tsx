@@ -43,6 +43,7 @@ const PRIMARY_ITEMS: readonly RailItem[] = [
   { view: 'goals', label: 'Goals & Counters', Icon: Target },
   { view: 'keywords', label: 'Keywords & Tags', Icon: Tags },
   { view: 'lookingBack', label: 'Looking Back', Icon: BookOpenText },
+  { view: 'questions', label: 'Ask My Journal', Icon: MessagesSquare },
 ];
 
 const UTILITY_ITEMS: readonly RailItem[] = [

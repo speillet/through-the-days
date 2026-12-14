@@ -1,4 +1,4 @@
-import type { Goal, KeywordLibrary, TagLibrary, MemoryCard } from "@through-the-days/contracts";
+import type { Goal, KeywordLibrary, TagLibrary, MemoryCard, QuestionAnswer } from "@through-the-days/contracts";
 // Shared end-to-end fixtures: a fixed starting time, a guard that blocks and fails
 // any request leaving this machine, and helpers that seed the browser preview's
 // synthetic journal. Every record here is fictional.
@@ -76,6 +76,8 @@ export function entry(date: string, slot: Slot, text: string, changes: Partial<E
 }
 
 export interface Seed {
+  questionAnswers?: QuestionAnswer[];
+  questionIds?: Record<string, string>;
   memoryCards?: MemoryCard[];
   memoryIds?: Record<string, string>;
   keywords?: KeywordLibrary;
@@ -102,6 +104,8 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
       preferences: { ...DEFAULT_PREFERENCES, ...seed.preferences },
       memoryCards: seed.memoryCards,
       memoryIds: seed.memoryIds,
+      questionAnswers: seed.questionAnswers,
+      questionIds: seed.questionIds,
       keywords: seed.keywords,
       semanticRuns:seed.semanticRuns,
       semanticIds:seed.semanticIds,
@@ -124,7 +128,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
 }
 
 interface StoredJournal {
-  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[]; memoryCards?: MemoryCard[] };
+  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[]; memoryCards?: MemoryCard[]; questionAnswers?: QuestionAnswer[] };
   folder: { name: string }[];
 }
 
@@ -136,7 +140,7 @@ export async function storedJournal(page: Page): Promise<StoredJournal> {
 }
 
 /** Opens a view from the navigation rail. */
-export async function openView(page: Page, name: 'Looking Back' | 'Keywords & Tags' | 'Goals & Counters' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
+export async function openView(page: Page, name: 'Ask My Journal' | 'Looking Back' | 'Keywords & Tags' | 'Goals & Counters' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 }
 

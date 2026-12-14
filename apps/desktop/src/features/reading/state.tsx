@@ -6,7 +6,7 @@ import { registerFlusher } from '../../state/flush';
 import { usePreferences } from '../../state/preferences';
 import { WeeklyNotesStore } from './notes';
 
-export type ReadingOrigin = 'calendar' | 'journal' | 'weekly' | 'path' | 'keywords' | 'lookingBack';
+export type ReadingOrigin = 'calendar' | 'journal' | 'weekly' | 'path' | 'keywords' | 'lookingBack' | 'questions';
 
 function useReadingState() {
   const api = useReadingPort();

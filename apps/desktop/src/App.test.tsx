@@ -181,7 +181,7 @@ describe('application shell', () => {
       screen.getByRole('link', { name: 'Skip to content' }),
       screen.getByRole('button', { name: 'Collapse sidebar' }),
       screen.getByRole('button', { name: 'Today' }),
-      ...['Calendar','My Journal','Book View','Trends','Weekly Review','The Path So Far','CBT & ACT Exercises','Goals & Counters','Keywords & Tags','Looking Back'].map((name)=>screen.getByRole('button',{name})),
+      ...['Calendar','My Journal','Book View','Trends','Weekly Review','The Path So Far','CBT & ACT Exercises','Goals & Counters','Keywords & Tags','Looking Back','Ask My Journal'].map((name)=>screen.getByRole('button',{name})),
       screen.getByRole('button', { name: 'Trash' }),
       screen.getByRole('button', { name: 'Settings' }),
       screen.getByRole('button', { name: 'Set up backups' }),
