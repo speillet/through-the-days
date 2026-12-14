@@ -171,3 +171,6 @@ mod memories;
 mod questions;
 pub use memories::*;
 pub use questions::*;
+
+mod patterns;
+pub use patterns::*;

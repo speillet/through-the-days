@@ -33,7 +33,10 @@ describe('native journal commands', () => {
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
     const memoryQuery = { text: 'synthetic', from: entry.date, to: entry.date, slot: null };
     const memorySource = { entryId: entry.id, entryRevision: 1, field: 'writing', startOffset: 0, endOffset: 9, fingerprint: 'a'.repeat(64) };
+    const patternRequest = {grouping:{kind:"periods" as const,first:{from:"2026-10-01",to:"2026-10-14"},second:{from:"2026-11-01",to:"2026-11-14"}},keyword:null,goal:null};
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['patternOptions',()=>api.patternOptions(),'personal_pattern_options',{}],
+      ['personalPatterns',()=>api.personalPatterns(patternRequest),'personal_patterns',{request:patternRequest}],
       ['journalQuestionStatus', () => api.journalQuestionStatus(), 'journal_question_status', {}],
       ['prepareJournalQuestion', () => api.prepareJournalQuestion('synthetic-model','A synthetic question?',memoryQuery,[memorySource]), 'prepare_journal_question', {model:'synthetic-model',question:'A synthetic question?',query:memoryQuery,chosen:[memorySource]}],
       ['sendJournalQuestion', () => api.sendJournalQuestion('synthetic-preview'), 'send_journal_question', {id:'synthetic-preview'}],

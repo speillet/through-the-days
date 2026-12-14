@@ -1,3 +1,4 @@
+import { createMemoryPatternsAdapter } from "./memory/patterns";
 import {createMemorySemanticAdapter} from "./memory/semantic";
 import { createMemoryMemoriesAdapter } from "./memory/memories";
 import { createMemoryQuestionAdapter } from "./memory/questions";
@@ -173,6 +174,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     ...semantic,
     ...memories,
     ...questions,
+    ...createMemoryPatternsAdapter(memoryContext),
     prepareSemanticTopics: async (...args) => {await questions.cancelJournalQuestion();return semantic.prepareSemanticTopics(...args);},
     prepareJournalQuestion: async (...args) => {cancelSemantic();return questions.prepareJournalQuestion(...args);},
     ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),

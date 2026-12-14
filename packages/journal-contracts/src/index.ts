@@ -19,3 +19,5 @@ export * from './ports/goals';
 export * from './semantic-types';
 export * from "./memory-types";
 export * from "./question-types";
+
+export * from "./pattern-types";

@@ -115,3 +115,7 @@ path = "tests/domains/reading/memory.rs"
 [[test]]
 name = "questions"
 path = "tests/domains/reading/questions.rs"
+
+[[test]]
+name = "patterns"
+path = "tests/domains/reading/patterns.rs"
