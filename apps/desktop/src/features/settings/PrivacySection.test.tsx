@@ -43,7 +43,8 @@ describe('Privacy information', () => {
     expect(block.getByText(/Each send has a fresh preview naming the provider and model/)).toHaveTextContent('Nothing is sent until you agree.');
     expect(block.getByText(/each need their own passing model checks/)).toHaveTextContent('do not establish clinical effectiveness');
     expect(block.getByText(/Accepted corrections are saved as your own writing/)).toHaveTextContent('without an AI mark');
-    expect(block.getByText(/AI replies stay temporary unless you explicitly save/)).toHaveTextContent('included in encrypted backups');
+    expect(block.getByText(/Worksheet and practice replies stay temporary unless you explicitly save/)).toHaveTextContent('included in encrypted backups');
+    expect(screen.getByText(/Ask My Journal sends only the question and selected dated passages/)).toHaveTextContent('without the question, search words, raw reply or copied quotations');
     expect(block.getByText(/Saved worksheet prompts remain in correction history/)).toHaveTextContent('until the worksheet is permanently deleted');
     expect(block.getByText(/Clear saved AI material removes generated path content/)).toHaveTextContent('keeping your authored targets, notes and exercise answers');
     expect(block.getByText(/Earlier backups can still contain that material/)).toBeVisible();
