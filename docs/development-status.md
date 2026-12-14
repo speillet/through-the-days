@@ -21,6 +21,14 @@ comparison coverage includes inert instructions, unchanged originals/no saved
 keyword run and source revocation without a provider. The managed push guard
 checks the complete interface/browser suites on the clean published commit.
 
+The first hosted run exposed an existing CBT reminder test that spent its
+one-second query budget on whole-App startup. Its initial and reopened renders
+now await immediate startup reads/React commits with async `act`, matching the
+existing reminder reliability test. Assertions still verify one offer, Skip
+without an outcome and no second offer after reopening; no timeout, retry or
+production behavior changes. The focused reminder suites pass, and the managed
+guard verifies the corrected clean commit before publishing.
+
 The `add-source-backed-insights` change now completes 8/10 tasks. Main specs
 reconcile only deterministic patterns and current-method/display privacy;
 semantic retrieval and versioned semantic rescanning remain task 3.2. The
