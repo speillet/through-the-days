@@ -67,7 +67,7 @@ field ID. Coverage states eligible entries/recorded dates and matching fields;
 it is not evidence that an unmentioned experience never occurred. A token-free
 or unsupported query returns no evidence, not generated reassurance. No episode,
 pattern, cause, improvement or statistical association is inferred by retrieval.
-Pattern minimum-evidence choices remain open before task 3.1.
+D-041 resolves the local pattern minimum before task 3.1: fourteen distinct comparable recorded dates per group and measurement, separately for Morning and Evening.
 
 An excerpt preserves exact original text, bounded to the first indexed match and
 up to 64 Unicode scalars of context on each side, capped at 384 scalars overall.
@@ -146,3 +146,61 @@ requirement without discarding it or claiming local retrieval generates an answe
 Exactly repeated completed questions with the same scope/evidence are refused
 within the model session; failed or cancelled attempts may use fresh consent.
 The repetition memory contains hashes only and resets with connection/model state.
+
+
+## Local Personal Patterns delivery
+
+D-041 selects fourteen distinct comparable recorded dates per group, separately
+for Morning and Evening and for every compared measurement. Missing scores never
+count; lexical rates require word-bearing dates and nonzero eligible words.
+Below the threshold, show available records and Not enough data, without a
+computed comparative conclusion. This is a display rule, not statistical power.
+
+The local slice covers tasks 3.1 and the delivered-view integration of 3.3.
+Task 3.2 remains later optional semantic retrieval; no embedding/model adapter or
+paid request is part of this slice. Ask My Journal's pending real-model task 2.2
+stays independent. Existing saved lexical runs keep their original versioned
+metadata; comparisons are fresh temporary calculations and do not create or
+rewrite runs. Future semantic rescans retain their own method-versioned runs.
+
+Offer two explicitly chosen, non-overlapping periods, or one date range divided
+by a reported preset activity (including Any reported activity). Activity groups
+classify entries once, not once per matching action; No activity reported means
+only no such report in that entry. Never infer inactivity from missing writing.
+All ranges use the existing 36,600-day bound and four-digit journal dates.
+
+Reuse the canonical reading aggregation for each eligible slot/group, and the
+canonical keyword calculator for exact/approved-family counts and per-1,000-word
+rates. A narrow read-only keyword projection resolves a current visible saved
+definition without using the command that appends a saved keyword run. Method,
+definition revision, approved terms, denominator/coverage and source fingerprint
+travel with each result. A new calculation cannot relabel older saved runs.
+
+Goal values are explicit opt-in as-of snapshots at each period's end, with their
+actual stored rolling window, unit and time zone. They are never presented as
+arbitrary period totals or summed across overlapping windows. No goal appears
+without selection for this comparison; goals hidden from the Goals library are
+not offered or accepted. Selection grants only this temporary local display and
+does not change saved surface permissions. Activity groups do not join independent
+goal snapshots or plan outcomes to unrelated entries. Period comparisons include
+current permission-aware plan outcomes on each plan's chosen date, preserving
+Done, Partly, Not yet, No longer relevant and unknown independently. Linked-source
+exclusions propagate, and reviews/path references do not duplicate a plan.
+
+The Journal facade remains the authority, with narrow internal reading, keyword,
+goal and practice-evidence interfaces. PatternsPort exposes options and read-only
+analysis; native and synthetic adapters implement the same contract. No database
+migration, retained comparison or second metrics engine is introduced. UI state
+invalidates on input/source changes and discards obsolete responses. Gentle view,
+showScores, selected metrics, hidden keywords and goal permissions constrain the
+presentation; source reading remains available. Journal text is never an action
+instruction, and this view has no provider or mutation capability.
+
+Use the existing public Journal, typed-adapter and App/browser seams to verify
+known arithmetic, threshold boundaries, unequal writing volumes, missing values,
+slot separation, duplicate action reports, goal clock/window semantics, unknown
+outcomes, source revocation and unchanged authoritative records. Native smoke uses
+a disposable development journal. These are engineering choices awaiting tests,
+not delivered claims until reconciliation.
+
+Local delivery verification: nine public core SQLite cases, adapter/App tests, fourteen compiled browser cases and twenty isolated native launches pass. Full Rust workspace: 648 passed, six live-only ignored; strict Clippy and debug app signing pass. See docs/personal-patterns.md.

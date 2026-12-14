@@ -34,7 +34,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 28 | Long-range layers, gaps, and reading context | 2; later layers as delivered | [personal-timeline](../openspec/changes/add-journal-reading/specs/personal-timeline/spec.md) — Long-range source navigation; Optional available layers |
 | 29 | Manual experiment prediction, review, and learning | 3 | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Prediction-to-learning experiments |
 | 30 | Verified personal evidence and independently gated read-only questions | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
-| 31 | Qualified descriptive patterns with coverage | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
+| 31 | Local period/activity comparisons: patterns.rs, patterns.test.ts, PatternsView.test.tsx, patterns.spec.ts and native patterns smoke verify per-slot/measurement thresholds, lexical denominators, current goal snapshots, unknown outcomes and read-only permissions. Semantic retrieval remains deferred | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
 | 32 | Gentle view preserves data and integrity warnings; exploration regression covers pinned goals, reminders, keyword statistics and restored choices (Goals.test.tsx, Keywords.test.tsx, exploration-gentle.spec.ts and native reading smoke) | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
 | 33 | Independent clearing and source-deletion propagation | 1, then each derivative feature | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Independent derived-data control |
 | 34 | Selected private formats and idempotent round trip | 6 | [private-data-portability](../openspec/changes/ship-macos-and-approved-exports/specs/private-data-portability/spec.md) — Versioned identity-preserving round trip |
@@ -327,3 +327,5 @@ availability; task 2.2 and model activation remain unchecked. Passing determinis
 fixtures does not establish model stance or clinical effectiveness. Personal
 Patterns and original manual native acceptance remain open. No journal metric,
 authored note, goal, exercise or win is changed by a question or its feedback.
+
+Local Personal Patterns also covers case 32 through hidden-metric and Gentle-view App/browser journeys, and cases 10/19 through the read-only port and inert-instruction native journey. It makes no model request. Original manual macOS acceptance remains open. See [methods and evidence](personal-patterns.md).
