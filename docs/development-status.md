@@ -44,7 +44,7 @@ was used. See [Personal Patterns](personal-patterns.md) and ADR 0014.
 | Reading and reviews | Calendar, Book, Trends, Weekly Review, timeline implemented | Original manual native acceptance |
 | CBT and ACT | Manual exercises, journal-led consent/analysis, dated flexible attempts and plan outcomes implemented | Manual acceptance; expanded CBT library remains a separate proposal |
 | Local exploration | Tags, exact/approved-family keywords, goals, Looking Back and Personal Patterns implemented | Private semantic retrieval/rescanning for patterns remains proposed |
-| AI exploration | Evaluated CBT/ACT configurations available; semantic-topic and question software boundaries implemented | Independent live semantic-topic and question evaluations remain pending; their sending gates stay closed |
+| AI exploration | Evaluated CBT/ACT configurations and the independently evaluated semantic-topic configuration available; bounded question software implemented | Ask My Journal's independent live evaluation remains pending and its sending gate stays closed. Semantic topics passed eight synthetic live cases on December 12; native/manual acceptance remains open. |
 | Terminal | `diary` development preview implemented and automatically tested | Terminal.app/iTerm2 manual evidence, including separate open PR #159 |
 | Imports and distribution | Specifications prepared | ChatGPT import/analytics, approved exports and public distribution not delivered |
 

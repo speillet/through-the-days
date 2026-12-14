@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. The local Looking Back slice is implemented. Its next continuation adds independently gated questions and generated-interpretation feedback; comparisons remain future work.
+This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. Local Looking Back, independently gated question software and deterministic Personal Patterns are implemented. The question-model evaluation and optional local semantic retrieval remain open.
 
 ## Goals / Non-Goals
 
@@ -200,7 +200,7 @@ Use the existing public Journal, typed-adapter and App/browser seams to verify
 known arithmetic, threshold boundaries, unequal writing volumes, missing values,
 slot separation, duplicate action reports, goal clock/window semantics, unknown
 outcomes, source revocation and unchanged authoritative records. Native smoke uses
-a disposable development journal. These are engineering choices awaiting tests,
-not delivered claims until reconciliation.
+a disposable development journal. The verified deterministic delivery is
+recorded below; optional semantic retrieval remains separate.
 
 Local delivery verification: nine public core SQLite cases, adapter/App tests, fourteen compiled browser cases and twenty isolated native launches pass. Full Rust workspace: 648 passed, six live-only ignored; strict Clippy and debug app signing pass. See docs/personal-patterns.md.
