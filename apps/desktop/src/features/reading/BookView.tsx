@@ -22,6 +22,7 @@ const RETURN_LABELS = {
   path: 'The Path So Far',
   keywords: 'Keywords & Tags',
   lookingBack: 'Looking Back',
+  questions: 'Ask My Journal',
 };
 
 export function BookView() {

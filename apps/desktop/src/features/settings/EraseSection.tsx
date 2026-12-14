@@ -51,6 +51,7 @@ function EraseScope() {
       <li>correction histories and all journal and exercise trash</li>
       <li>your weekly notes and private milestones</li>
       <li>local weekly summaries</li>
+      <li>pinned memory cards, saved journal answers and their retry identities</li>
       <li>your display preferences</li>
       <li>the backup settings on this Mac: the chosen folder and the backup history</li>
       <li>the backup passphrase, including the copy remembered in macOS Keychain</li>

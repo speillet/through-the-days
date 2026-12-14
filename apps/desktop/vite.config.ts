@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => ({
       ? {
           main: fileURLToPath(new URL('./index.html', import.meta.url)),
           practice: fileURLToPath(new URL('./e2e/practice-harness.html', import.meta.url)),
+          questions: fileURLToPath(new URL('./e2e/question-harness.html', import.meta.url)),
         }
       : undefined,
   plugins: [react()],
