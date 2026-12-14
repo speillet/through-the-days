@@ -1,3 +1,5 @@
+import { PatternsView } from "./features/patterns/PatternsView";
+import type { PatternRequest } from "@through-the-days/contracts";
 import { GoalsView } from "./features/goals/GoalsView";
 import { LookingBack } from "./features/memory/LookingBack";
 import { QuestionsView, type QuestionLocation } from "./features/questions/QuestionsView";
@@ -88,6 +90,7 @@ function Shell() {
   const { setDate: setReadingDate, setBookRequest, setBookId, setReturnView } = useReading();
   const [keywordLocation, setKeywordLocation] = useState<KeywordRequest | undefined>(undefined);
   const [memoryLocation, setMemoryLocation] = useState<MemoryQuery | undefined>(undefined);
+  const [patternLocation,setPatternLocation]=useState<PatternRequest|undefined>(undefined);
   const [questionLocation, setQuestionLocation] = useState<QuestionLocation | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
   useTextSizeShortcuts();
@@ -169,6 +172,11 @@ function Shell() {
             <QuestionsView key={requestId} initialLocation={questionLocation} onOpen={(excerpt,location)=>{
               setQuestionLocation(location);setReadingDate(excerpt.date);setBookId(excerpt.source.entryId);
               setBookRequest({from:excerpt.date,to:excerpt.date});setReturnView('questions');navigate('book');
+            }}/>
+          ) : view === 'patterns' ? (
+            <PatternsView key={requestId} initialRequest={patternLocation} onOpen={(range,slot,source,request)=>{
+              setPatternLocation(request);setReadingDate(source?.date??range.from);setBookId(source?.id??null);
+              setBookRequest({...range,slot});setReturnView('patterns');navigate('book');
             }}/>
           ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />
