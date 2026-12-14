@@ -150,6 +150,9 @@ Selected interpretations the person explicitly keeps with a chosen title and lin
 **Derived insight**:
 A count, summary, or interpretation calculated from selected source records, distinct from the person's own original words.
 
+**Recorded comparison**:
+A descriptive comparison of what the person recorded in two chosen groups, with its dates, available observations and missing information. It does not explain what caused a difference.
+
 
 ## Semantic exploration
 

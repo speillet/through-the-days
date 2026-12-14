@@ -1,5 +1,47 @@
 # Development status
 
+## Local Personal Patterns on December 14, 2026
+
+This continuation starts from merged main `9ec7938` (PR #168). Personal Patterns
+now compares two non-overlapping date periods or reported activity groups,
+keeping Morning and Evening separate. D-041 requires fourteen distinct recorded
+dates for each measurement in both groups before showing a descriptive
+difference. Missing values remain missing. Optional keywords, explicitly chosen
+goal snapshots and current plan outcomes reuse their owners' calculations and
+permissions. Comparisons are temporary and read-only; schema 13 is unchanged.
+
+Nine public SQLite cases and adapter/App journeys cover sparse observations,
+unequal word volume, missing outcomes, actual goal windows, exclusions, hidden
+metrics, Gentle view and obsolete responses. The complete Rust workspace passes
+648 cases with six live-only evaluations ignored; strict workspace Clippy and
+formatting pass. Fourteen new compiled Chromium/WebKit cases pass, including
+light/dark smaller-window accessibility. The debug app builds, its ad-hoc
+signature verifies and all twenty isolated native launches pass. Native
+comparison coverage includes inert instructions, unchanged originals/no saved
+keyword run and source revocation without a provider. The managed push guard
+checks the complete interface/browser suites on the clean published commit.
+
+The `add-source-backed-insights` change now completes 8/10 tasks. Main specs
+reconcile only deterministic patterns and current-method/display privacy;
+semantic retrieval and versioned semantic rescanning remain task 3.2. The
+independent eight-case real-model question evaluation remains task 2.2, so remote
+Ask My Journal sending is still disabled. No paid request or personal journal
+was used. See [Personal Patterns](personal-patterns.md) and ADR 0014.
+
+### Current application inventory
+
+| Area | Actual state | Remaining acceptance or scope |
+|---|---|---|
+| Offline journal and protection | Writing, check-ins, 72 emotions, Trash, encrypted backup/recovery implemented | Original manual Mac, VoiceOver, external-drive and sleep/midnight acceptance |
+| Reading and reviews | Calendar, Book, Trends, Weekly Review, timeline implemented | Original manual native acceptance |
+| CBT and ACT | Manual exercises, journal-led consent/analysis, dated flexible attempts and plan outcomes implemented | Manual acceptance; expanded CBT library remains a separate proposal |
+| Local exploration | Tags, exact/approved-family keywords, goals, Looking Back and Personal Patterns implemented | Private semantic retrieval/rescanning for patterns remains proposed |
+| AI exploration | Evaluated CBT/ACT configurations available; semantic-topic and question software boundaries implemented | Independent live semantic-topic and question evaluations remain pending; their sending gates stay closed |
+| Terminal | `diary` development preview implemented and automatically tested | Terminal.app/iTerm2 manual evidence, including separate open PR #159 |
+| Imports and distribution | Specifications prepared | ChatGPT import/analytics, approved exports and public distribution not delivered |
+
+The sections below are dated historical snapshots, not the current inventory.
+
 ## Gated Ask My Journal on December 14, 2026
 
 The continuation starts from merged main 9e3f95c (PR #167). It adds explicit

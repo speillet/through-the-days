@@ -3,7 +3,8 @@
 Status: D-040 selected local Looking Back first (tasks 1.1–1.3).
 The question continuation verifies tasks 2.1, 2.3 and 2.4. Task 2.2 remains
 unchecked: its independent eight-case real-model evaluation needs a development
-credential. Personal Patterns stays future work.
+credential. D-041 authorises local Personal Patterns (tasks 3.1 and 3.3);
+semantic retrieval and versioned semantic rescanning remain task 3.2.
 
 ## 1. Source-scoped retrieval
 
@@ -20,9 +21,9 @@ credential. Personal Patterns stays future work.
 
 ## 3. Descriptive personal patterns
 
-- [ ] 3.1 Reuse canonical score/action/keyword/goal calculations with explicit ranges, sample sizes, confounding, and method versions; verify unequal writing volumes, missing outcomes, sparse data, and no causal/diagnostic claims.
+- [x] 3.1 Reuse canonical score/action/keyword/goal calculations with explicit ranges, sample sizes, confounding, and method versions; verify unequal writing volumes, missing outcomes, sparse data, and no causal/diagnostic claims.
 - [ ] 3.2 Add optional local semantic retrieval only after deterministic retrieval works; verify derivative-only storage, per-source visibility, versioned rescanning, and independent removal of private embeddings.
-- [ ] 3.3 Verify the combined views honor Gentle view and hidden counters/metrics and cannot produce a write or external action from a journal instruction. Record integration evidence after each slice's own tests and documentation.
+- [x] 3.3 Verify the combined views honor Gentle view and hidden counters/metrics and cannot produce a write or external action from a journal instruction. Record integration evidence after each slice's own tests and documentation.
 
 ## Workflow follow-up
 
@@ -35,8 +36,15 @@ credential. Personal Patterns stays future work.
   without a real passing batch; deterministic fixtures cannot approve the model.
 - PR reconciliation: personal-memory remains delivered; journal-questions syncs
   conditional gated behavior and owns individual interpretation feedback, moved
-  from the still-proposed memory requirement. Personal Patterns remains proposed.
+  from the still-proposed memory requirement. Local Personal Patterns syncs only
+  verified deterministic comparisons, current methods and display privacy;
+  versioned semantic rescanning remains proposed under task 3.2.
   Final publishing runs the managed UI guard and all required GitHub checks.
+
+- Local comparison evidence: docs/personal-patterns.md, nine public core SQLite
+  cases, adapter/App cases, fourteen compiled browser cases and twenty isolated
+  native launches. Full Rust workspace: 648 passed, six live-only ignored;
+  strict Clippy and debug app signing pass. No schema change or provider request.
 
 - Archive after the implemented scope and verified scenarios match this proposal.
 - Revisit any additional imported-source or model support as explicit later work.
