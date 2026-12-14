@@ -102,3 +102,10 @@ pub use domains::reading::questions::{
     QUESTION_CONTEXT_VERSION, QuestionInterpretation, QuestionKind, QuestionManifest, QuestionMode,
     QuestionModelReply, QuestionPassage,
 };
+
+pub use domains::reading::patterns::{
+    PATTERN_METHOD, PATTERN_MINIMUM_DATES, PatternDifference, PatternGoalChoice, PatternGroup,
+    PatternGrouping, PatternKeywordChoice, PatternKeywordCounts, PatternKeywordMeta,
+    PatternKeywordSelection, PatternMetric, PatternOptions, PatternOutcomes, PatternRange,
+    PatternReport, PatternRequest, PatternSelection, PatternSlot, PatternSource,
+};

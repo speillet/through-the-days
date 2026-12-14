@@ -174,73 +174,7 @@ impl Journal {
                 })
             })
             .collect();
-        let measure = |metric: ScoreMetric| {
-            let scores: Vec<_> = entries
-                .iter()
-                .filter_map(|entry| metric.value(entry))
-                .collect();
-            Measure {
-                observations: scores.len(),
-                recorded_days: entries
-                    .iter()
-                    .filter(|entry| metric.value(entry).is_some())
-                    .map(|entry| &entry.date)
-                    .collect::<HashSet<_>>()
-                    .len(),
-                mean: if scores.is_empty() {
-                    None
-                } else {
-                    Some(scores.iter().map(|v| f64::from(*v)).sum::<f64>() / scores.len() as f64)
-                },
-            }
-        };
-        // Grouped once, so a long range costs one pass over its days and one over its entries.
-        let mut by_date: HashMap<&str, Vec<&Entry>> = HashMap::new();
-        for entry in &entries {
-            by_date.entry(entry.date.as_str()).or_default().push(entry);
-        }
-        let mut days = Vec::with_capacity(count as usize);
-        for offset in 0..count {
-            let date = start
-                .checked_add_days(Days::new(offset as u64))
-                .ok_or(Error::Date)?
-                .to_string();
-            // `list` orders Morning before Evening on a date, and the filters keep that order.
-            let observations: Vec<_> = by_date
-                .get(date.as_str())
-                .into_iter()
-                .flatten()
-                .map(|e| Observation {
-                    id: e.id.clone(),
-                    slot: e.slot,
-                    mood: e.mood,
-                    energy: e.energy,
-                    pride: e.pride,
-                    progress: e.progress,
-                })
-                .collect();
-            days.push(DayObservations { date, observations });
-        }
-        let wins: HashSet<_> = entries
-            .iter()
-            .flat_map(|e| &e.wins)
-            .filter(|w| w.include_in_insights)
-            .map(|w| &w.id)
-            .collect();
-        let report = ReadingReport {
-            from: start.to_string(),
-            to: end.to_string(),
-            calendar_days: count as usize,
-            recorded_days: days.iter().filter(|d| !d.observations.is_empty()).count(),
-            entries: entries.len(),
-            wins: wins.len(),
-            actions: entries.iter().map(|e| e.actions.len()).sum(),
-            mood: measure(ScoreMetric::Mood),
-            energy: measure(ScoreMetric::Energy),
-            pride: measure(ScoreMetric::Pride),
-            progress: measure(ScoreMetric::Progress),
-            days,
-        };
+        let report = report_entries(&entries, start, end)?;
         Ok((report, entries))
     }
 
@@ -322,4 +256,84 @@ fn searchable_text(entry: &Entry, insights: bool) -> String {
         text.push_str(field);
     }
     text
+}
+
+/// The established reading calculation, shared with read-only comparisons.
+pub(super) fn report_entries(
+    entries: &[Entry],
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<ReadingReport, Error> {
+    let count = end.signed_duration_since(start).num_days() + 1;
+    if !(1..=36600).contains(&count) {
+        return Err(Error::Date);
+    }
+    let measure = |metric: ScoreMetric| {
+        let scores: Vec<_> = entries
+            .iter()
+            .filter_map(|entry| metric.value(entry))
+            .collect();
+        Measure {
+            observations: scores.len(),
+            recorded_days: entries
+                .iter()
+                .filter(|entry| metric.value(entry).is_some())
+                .map(|entry| &entry.date)
+                .collect::<HashSet<_>>()
+                .len(),
+            mean: if scores.is_empty() {
+                None
+            } else {
+                Some(scores.iter().map(|v| f64::from(*v)).sum::<f64>() / scores.len() as f64)
+            },
+        }
+    };
+    // Grouped once, so a long range costs one pass over its days and one over its entries.
+    let mut by_date: HashMap<&str, Vec<&Entry>> = HashMap::new();
+    for entry in entries {
+        by_date.entry(entry.date.as_str()).or_default().push(entry);
+    }
+    let mut days = Vec::with_capacity(count as usize);
+    for offset in 0..count {
+        let date = start
+            .checked_add_days(Days::new(offset as u64))
+            .ok_or(Error::Date)?
+            .to_string();
+        // `list` orders Morning before Evening on a date, and the filters keep that order.
+        let observations: Vec<_> = by_date
+            .get(date.as_str())
+            .into_iter()
+            .flatten()
+            .map(|e| Observation {
+                id: e.id.clone(),
+                slot: e.slot,
+                mood: e.mood,
+                energy: e.energy,
+                pride: e.pride,
+                progress: e.progress,
+            })
+            .collect();
+        days.push(DayObservations { date, observations });
+    }
+    let wins: HashSet<_> = entries
+        .iter()
+        .flat_map(|e| &e.wins)
+        .filter(|w| w.include_in_insights)
+        .map(|w| &w.id)
+        .collect();
+    let report = ReadingReport {
+        from: start.to_string(),
+        to: end.to_string(),
+        calendar_days: count as usize,
+        recorded_days: days.iter().filter(|d| !d.observations.is_empty()).count(),
+        entries: entries.len(),
+        wins: wins.len(),
+        actions: entries.iter().map(|e| e.actions.len()).sum(),
+        mood: measure(ScoreMetric::Mood),
+        energy: measure(ScoreMetric::Energy),
+        pride: measure(ScoreMetric::Pride),
+        progress: measure(ScoreMetric::Progress),
+        days,
+    };
+    Ok(report)
 }

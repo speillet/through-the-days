@@ -50,3 +50,53 @@ impl TagReader for Journal {
         self.tags()
     }
 }
+
+/// Read-only lexical evidence; comparing a saved definition must not append a run.
+pub(crate) trait KeywordEvidenceReader {
+    fn visible_keywords(&self) -> Result<Vec<crate::Keyword>, Error>;
+    fn keyword_evidence(
+        &self,
+        entries: Vec<Entry>,
+        request: &crate::KeywordRequest,
+        revision: u32,
+    ) -> Result<crate::KeywordReport, Error>;
+}
+impl KeywordEvidenceReader for Journal {
+    fn visible_keywords(&self) -> Result<Vec<crate::Keyword>, Error> {
+        self.reading_keywords()
+    }
+    fn keyword_evidence(
+        &self,
+        entries: Vec<Entry>,
+        request: &crate::KeywordRequest,
+        revision: u32,
+    ) -> Result<crate::KeywordReport, Error> {
+        self.reading_keyword_evidence(entries, request, revision)
+    }
+}
+
+/// Explicitly selected goal snapshots retain the goal authority's units and visibility.
+pub(crate) trait GoalEvidenceReader {
+    fn visible_goals(&self) -> Result<Vec<crate::Goal>, Error>;
+    fn goal_evidence(
+        &self,
+        id: &str,
+        revision: u32,
+        date: &str,
+        now: i64,
+    ) -> Result<Option<crate::GoalReport>, Error>;
+}
+impl GoalEvidenceReader for Journal {
+    fn visible_goals(&self) -> Result<Vec<crate::Goal>, Error> {
+        self.reading_goals()
+    }
+    fn goal_evidence(
+        &self,
+        id: &str,
+        revision: u32,
+        date: &str,
+        now: i64,
+    ) -> Result<Option<crate::GoalReport>, Error> {
+        self.reading_goal_evidence(id, revision, date, now)
+    }
+}

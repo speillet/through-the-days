@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { JournalApi } from "./contracts";
-import type { MemoryPort, QuestionPort } from "@through-the-days/contracts";
+import type { MemoryPort, QuestionPort, PatternsPort } from "@through-the-days/contracts";
 
 // Compatibility exports for existing renderer callers. Adapters import the leaf modules directly.
 export type {
@@ -171,3 +171,5 @@ export function useGoalPort(): GoalPort {
 }
 
 export function useSemanticTopicPort(): import("@through-the-days/contracts").SemanticTopicPort {return useApi();}
+
+export function usePatternsPort(): PatternsPort { return useApi(); }

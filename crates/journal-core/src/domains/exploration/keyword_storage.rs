@@ -48,6 +48,33 @@ fn publish(mut library: KeywordLibrary, entries: &[crate::Entry]) -> KeywordLibr
 }
 
 impl Journal {
+    pub(crate) fn reading_keywords(&self) -> Result<Vec<Keyword>, Error> {
+        Ok(read(&self.connection)?
+            .keywords
+            .into_iter()
+            .filter(|k| !k.hidden)
+            .collect())
+    }
+    pub(crate) fn reading_keyword_evidence(
+        &self,
+        entries: Vec<crate::Entry>,
+        request: &KeywordRequest,
+        revision: u32,
+    ) -> Result<KeywordReport, Error> {
+        let KeywordSelection::Saved { id, method } = &request.selection else {
+            return Err(Error::Document);
+        };
+        let library = read(&self.connection)?;
+        let keyword = library
+            .keywords
+            .iter()
+            .find(|k| &k.id == id && !k.hidden)
+            .ok_or(Error::NotFound)?;
+        if keyword.revision != revision {
+            return Err(Error::Conflict);
+        }
+        calculate(entries, request, keyword, *method)
+    }
     pub fn keyword_library(&self) -> Result<KeywordLibrary, Error> {
         Ok(publish(
             read(&self.connection)?,

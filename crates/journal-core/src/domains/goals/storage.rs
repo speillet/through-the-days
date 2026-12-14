@@ -20,6 +20,28 @@ fn all(connection: &Connection) -> Result<Vec<Goal>, Error> {
     Ok(goals)
 }
 impl Journal {
+    pub(crate) fn reading_goals(&self) -> Result<Vec<Goal>, Error> {
+        Ok(self
+            .goals()?
+            .into_iter()
+            .filter(|g| g.definition.visibility.allows(GoalSurface::Goals))
+            .collect())
+    }
+    pub(crate) fn reading_goal_evidence(
+        &self,
+        id: &str,
+        revision: u32,
+        date: &str,
+        now: i64,
+    ) -> Result<Option<GoalReport>, Error> {
+        let goal = read(&self.connection, id)?
+            .filter(|g| g.definition.visibility.allows(GoalSurface::Goals))
+            .ok_or(Error::NotFound)?;
+        if goal.revision != revision {
+            return Err(Error::Conflict);
+        }
+        report(&goal, Some(date), now)
+    }
     pub fn goals(&self) -> Result<Vec<Goal>, Error> {
         all(&self.connection)
     }

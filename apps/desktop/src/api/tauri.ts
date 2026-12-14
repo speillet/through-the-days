@@ -1,3 +1,4 @@
+import { createPatternsAdapter } from "./tauri/patterns";
 import {createSemanticTopicAdapter} from "./tauri/semantic";
 import { createMemoryCardAdapter } from "./tauri/memories";
 import { createQuestionAdapter } from "./tauri/questions";
@@ -25,6 +26,7 @@ export function createTauriApi(): JournalApi {
     ...createSemanticTopicAdapter(),
     ...createMemoryCardAdapter(),
     ...createQuestionAdapter(),
+    ...createPatternsAdapter(),
     ...createGoalAdapter(),
     ...createPreservationAdapter(),
     ...createPracticeAdapter(),
