@@ -76,6 +76,7 @@ export function entry(date: string, slot: Slot, text: string, changes: Partial<E
 }
 
 export interface Seed {
+  goals?: Goal[];
   questionAnswers?: QuestionAnswer[];
   questionIds?: Record<string, string>;
   memoryCards?: MemoryCard[];
@@ -107,6 +108,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
       questionAnswers: seed.questionAnswers,
       questionIds: seed.questionIds,
       keywords: seed.keywords,
+      goals: seed.goals,
       semanticRuns:seed.semanticRuns,
       semanticIds:seed.semanticIds,
     },
@@ -140,7 +142,7 @@ export async function storedJournal(page: Page): Promise<StoredJournal> {
 }
 
 /** Opens a view from the navigation rail. */
-export async function openView(page: Page, name: 'Ask My Journal' | 'Looking Back' | 'Keywords & Tags' | 'Goals & Counters' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
+export async function openView(page: Page, name: 'Personal Patterns' | 'Ask My Journal' | 'Looking Back' | 'Keywords & Tags' | 'Goals & Counters' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 }
 

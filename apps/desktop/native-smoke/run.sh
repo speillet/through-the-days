@@ -96,6 +96,11 @@ mkdir -p "$act_data"
 launch_act "native question consent, explicit retention and feedback" questions.js
 launch_act "relaunch saved question and revoke source" questions-recover.js
 
+# Personal Patterns is a read-only local surface, with no connected provider.
+act_data="$data/pattern-journal"
+mkdir -p "$act_data"
+launch_act "native local comparisons and permission recheck" patterns.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi

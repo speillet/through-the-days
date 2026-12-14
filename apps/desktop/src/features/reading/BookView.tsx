@@ -23,6 +23,7 @@ const RETURN_LABELS = {
   keywords: 'Keywords & Tags',
   lookingBack: 'Looking Back',
   questions: 'Ask My Journal',
+  patterns: 'Personal Patterns',
 };
 
 export function BookView() {
