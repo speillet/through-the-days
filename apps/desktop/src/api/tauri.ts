@@ -1,5 +1,6 @@
 import {createSemanticTopicAdapter} from "./tauri/semantic";
 import { createMemoryCardAdapter } from "./tauri/memories";
+import { createQuestionAdapter } from "./tauri/questions";
 import { createGoalAdapter } from "./tauri/goals";
 import { createKeywordAdapter } from "./tauri/keywords";
 // Native implementation of JournalApi. Argument objects use Tauri's camelCase parameters.
@@ -23,6 +24,7 @@ export function createTauriApi(): JournalApi {
     ...createKeywordAdapter(),
     ...createSemanticTopicAdapter(),
     ...createMemoryCardAdapter(),
+    ...createQuestionAdapter(),
     ...createGoalAdapter(),
     ...createPreservationAdapter(),
     ...createPracticeAdapter(),

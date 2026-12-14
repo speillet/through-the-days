@@ -60,6 +60,9 @@ impl Ai {
             analysis_tested: journal_analysis::evaluated(),
             semantic: Mutex::new(None),
             semantic_tested: semantic_topics::evaluated(),
+            question: Mutex::new(None),
+            question_tested: journal_questions::evaluated(),
+            completed_questions: Mutex::new(HashSet::new()),
         }
     }
 
@@ -94,13 +97,15 @@ impl Ai {
         keychain: Box<dyn SecretStore>,
         transport: Arc<dyn Transport>,
     ) -> OpenAi {
-        OpenAi(Self::with_provider(
+        let mut ai = Self::with_provider(
             data_dir,
             keychain,
             transport,
             cbt::tested_models(),
             "openai",
-        ))
+        );
+        ai.question_tested = true;
+        OpenAi(ai)
     }
 
     pub fn status(&self) -> AiStatus {

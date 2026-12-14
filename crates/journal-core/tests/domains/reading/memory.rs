@@ -324,7 +324,7 @@ fn frozen_schema_eleven_requires_a_verified_backup_before_memory_tables_are_adde
     assert_eq!(std::fs::read(&path).unwrap(), before);
     let journal =
         Journal::migrate_with_backup(&path, data.path(), common::PASSPHRASE, common::NOW).unwrap();
-    assert_eq!(schema_version(&path).unwrap(), Some(12));
+    assert_eq!(schema_version(&path).unwrap(), Some(13));
     assert!(journal.memory_cards(true).unwrap().is_empty());
     let backups = common::age_files(data.path());
     assert_eq!(backups.len(), 1);

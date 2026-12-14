@@ -321,7 +321,7 @@ fn frozen_schema_ten_requires_protected_upgrade_and_keeps_its_original_recovery_
     let _journal =
         Journal::migrate_with_backup(&path, &backups, "synthetic recovery passphrase", 100)
             .unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(12));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(13));
     assert_eq!(
         std::fs::read_dir(backups)
             .unwrap()

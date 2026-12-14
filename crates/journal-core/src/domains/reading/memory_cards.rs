@@ -92,7 +92,10 @@ fn utf16_byte(text: &str, position: usize) -> Option<usize> {
     }
     (units == position).then_some(text.len())
 }
-fn resolve(entry: Option<Entry>, source: &MemorySourceRef) -> Result<Option<MemoryExcerpt>, Error> {
+pub(super) fn resolve(
+    entry: Option<Entry>,
+    source: &MemorySourceRef,
+) -> Result<Option<MemoryExcerpt>, Error> {
     source.validate()?;
     let Some(entry) =
         entry.filter(|e| e.include_in_insights && e.revision == source.entry_revision)
@@ -136,7 +139,10 @@ fn write(connection: &Connection, card: &MemoryCard) -> Result<(), Error> {
     Ok(())
 }
 impl Journal {
-    fn memory_excerpt(&self, source: &MemorySourceRef) -> Result<Option<MemoryExcerpt>, Error> {
+    pub(crate) fn memory_excerpt(
+        &self,
+        source: &MemorySourceRef,
+    ) -> Result<Option<MemoryExcerpt>, Error> {
         let entry = match self.get(&source.entry_id) {
             Ok(entry) => Some(entry),
             Err(Error::NotFound) => None,

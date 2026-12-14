@@ -19,9 +19,11 @@ mod cbt;
 mod journal_act;
 #[cfg(test)]
 mod journal_act_tests;
-pub use application::{journal_analysis, semantic_topics};
+pub use application::{journal_analysis, journal_questions, semantic_topics};
 #[cfg(test)]
 mod journal_analysis_tests;
+#[cfg(test)]
+mod question_tests;
 #[cfg(test)]
 mod semantic_tests;
 pub use cbt::{CbtRequest, CbtResult};
@@ -160,6 +162,9 @@ pub struct Ai {
     analysis_tested: bool,
     semantic: Mutex<Option<semantic_topics::Operation>>,
     semantic_tested: bool,
+    question: Mutex<Option<journal_questions::Operation>>,
+    question_tested: bool,
+    completed_questions: Mutex<HashSet<String>>,
 }
 
 /// What a key check found.

@@ -40,8 +40,8 @@ pub struct MemoryExcerpt {
     pub label: String,
     pub quote: String,
 }
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemoryCoverage {
     pub calendar_days: usize,
     pub eligible_entries: usize,

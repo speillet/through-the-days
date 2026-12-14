@@ -94,3 +94,11 @@ pub use domains::exploration::semantic::retention::{
 pub use domains::exploration::semantic::model::{
     SEMANTIC_BYTES, SEMANTIC_CATALOGUE, SEMANTIC_DATES, SEMANTIC_FIELDS, SEMANTIC_PASSAGES,
 };
+pub use domains::reading::question_answers::{
+    QuestionAnswer, QuestionAnswerView, QuestionMethod, QuestionRetention, QuestionReview,
+    QuestionReviewedInterpretation, QuestionSourcePointer,
+};
+pub use domains::reading::questions::{
+    QUESTION_CONTEXT_VERSION, QuestionInterpretation, QuestionKind, QuestionManifest, QuestionMode,
+    QuestionModelReply, QuestionPassage,
+};

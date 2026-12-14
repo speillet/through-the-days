@@ -1,0 +1,6 @@
+{
+  "provider": "openai",
+  "surface": "journalQuestions",
+  "description": "Sending remains disabled until its own exact small-model evaluation passes.",
+  "runs": []
+}

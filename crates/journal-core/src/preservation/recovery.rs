@@ -478,6 +478,12 @@ fn check_structure(connection: &Connection) -> Result<(), Error> {
             ("table", "semantic_runs", "semantic_runs"),
         ]);
     }
+    if schema::user_version(connection)? >= 13 {
+        expected.extend([
+            ("table", "question_ids", "question_ids"),
+            ("table", "question_answers", "question_answers"),
+        ]);
+    }
     if schema::user_version(connection)? >= 12 {
         expected.extend([
             ("table", "memory_ids", "memory_ids"),
@@ -513,6 +519,7 @@ fn canonical_copy(staged: &Connection) -> Result<Connection, Error> {
     crate::domains::goals::storage::copy_records(staged, &transaction)?;
     crate::domains::exploration::semantic::retention::copy_records(staged, &transaction)?;
     crate::domains::reading::memory_cards::copy_records(staged, &transaction)?;
+    crate::domains::reading::question_answers::copy_records(staged, &transaction)?;
     crate::cbt::copy_records(staged, &transaction)?;
     crate::guided::copy_records(staged, &transaction)?;
     crate::action_plans::copy_records(staged, &transaction)?;
