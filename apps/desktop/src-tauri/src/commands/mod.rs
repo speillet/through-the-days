@@ -168,4 +168,6 @@ mod tests;
 mod semantic;
 pub use semantic::*;
 mod memories;
+mod questions;
 pub use memories::*;
+pub use questions::*;

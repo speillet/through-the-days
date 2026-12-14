@@ -30,6 +30,7 @@ const PREVIEW_DATA_LOCATION = "Browser preview storage (synthetic data only)";
 const ERASE_CONFIRMATION = "ERASE";
 
 export interface MemoryApiOptions {
+  journalQuestions?: import("./questions").QuestionFixture;
   /** Explicit synthetic journal-analysis transport for isolated browser tests only. */
   journalAnalysis?: JournalAnalysisFixture;
   semanticTopics?: import("./semantic").SemanticFixture;
@@ -280,6 +281,7 @@ export function createMemorySession(
 
   const holdsReadingRecords = (state: PersistedState): boolean =>
     Object.keys(state.journal.memoryIds ?? {}).length > 0 ||
+    Object.keys(state.journal.questionIds ?? {}).length > 0 ||
     (state.journal.goalIds?.length ?? 0) > 0 ||
     (state.journal.semanticIds?.length ?? 0) > 0 ||
     (state.journal.keywords?.keywords.length ?? 0) > 0 ||

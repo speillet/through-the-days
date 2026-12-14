@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::{fs, io, path::Path};
 
 /// Version this build writes to `PRAGMA user_version`.
-pub(crate) const SCHEMA_VERSION: u32 = 12;
+pub(crate) const SCHEMA_VERSION: u32 = 13;
 /// Oldest schema this build can upgrade, after an encrypted pre-migration backup.
 pub(crate) const OLDEST_SUPPORTED_VERSION: u32 = 1;
 
@@ -45,7 +45,9 @@ const CREATE_CURRENT_SCHEMA: &str = "
     CREATE TABLE semantic_runs (id TEXT PRIMARY KEY REFERENCES semantic_ids(id), keyword_id TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
     CREATE TABLE memory_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
     CREATE TABLE memory_cards (id TEXT PRIMARY KEY REFERENCES memory_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
-    PRAGMA user_version=12;";
+    CREATE TABLE question_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE question_answers (id TEXT PRIMARY KEY REFERENCES question_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=13;";
 
 /// Version 1 kept trashed entries out of the schema and had no perceived-progress answer.
 const UPGRADE_1_TO_2: &str = "
@@ -215,6 +217,7 @@ pub(crate) fn upgrade(connection: &Connection, from: u32) -> Result<(), Error> {
             9 => UPGRADE_9_TO_10,
             10 => UPGRADE_10_TO_11,
             11 => UPGRADE_11_TO_12,
+            12 => UPGRADE_12_TO_13,
             _ => return Err(Error::Unsupported),
         };
         connection.execute_batch(step)?;
@@ -270,6 +273,10 @@ fn classify(connection: &Connection) -> Result<Stored, Error> {
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('semantic_ids','semantic_runs')",
                 )? == 2)
+            && (version < 13
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('question_ids','question_answers')",
+                )? == 2)
             && (version < 12
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('memory_ids','memory_cards')",
@@ -290,3 +297,8 @@ const UPGRADE_11_TO_12: &str = "
     CREATE TABLE memory_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
     CREATE TABLE memory_cards (id TEXT PRIMARY KEY REFERENCES memory_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
     PRAGMA user_version=12;";
+
+const UPGRADE_12_TO_13: &str = "
+    CREATE TABLE question_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE question_answers (id TEXT PRIMARY KEY REFERENCES question_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=13;";

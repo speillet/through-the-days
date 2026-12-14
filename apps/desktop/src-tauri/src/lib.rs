@@ -40,6 +40,13 @@ pub fn run() {
         .setup(setup)
         .invoke_handler(tauri::generate_handler![
             commands::looking_back,
+            commands::journal_question_status,
+            commands::prepare_journal_question,
+            commands::send_journal_question,
+            commands::save_question_answer,
+            commands::get_question_answers,
+            commands::review_question_interpretation,
+            commands::delete_question_answer,
             commands::pin_memory,
             commands::get_memory_cards,
             commands::update_memory_card,

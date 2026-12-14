@@ -97,6 +97,7 @@ export type ErrorCode =
   | 'goal'
   | 'semantic'
   | 'memory'
+  | 'question'
   | 'storage'
   | 'conflict'
   | 'occupied'

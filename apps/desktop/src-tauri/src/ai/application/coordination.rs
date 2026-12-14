@@ -20,6 +20,7 @@ impl Ai {
     pub fn cancel(&self) {
         self.requests.cancel();
         *self.semantic.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *self.question.lock().unwrap_or_else(PoisonError::into_inner) = None;
         *self.analysis.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
@@ -57,6 +58,10 @@ impl Ai {
     }
 
     pub(crate) fn reset_repetition(&self) {
+        self.completed_questions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
         self.completed_cbt
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

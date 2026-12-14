@@ -34,6 +34,14 @@ describe('native journal commands', () => {
     const memoryQuery = { text: 'synthetic', from: entry.date, to: entry.date, slot: null };
     const memorySource = { entryId: entry.id, entryRevision: 1, field: 'writing', startOffset: 0, endOffset: 9, fingerprint: 'a'.repeat(64) };
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['journalQuestionStatus', () => api.journalQuestionStatus(), 'journal_question_status', {}],
+      ['prepareJournalQuestion', () => api.prepareJournalQuestion('synthetic-model','A synthetic question?',memoryQuery,[memorySource]), 'prepare_journal_question', {model:'synthetic-model',question:'A synthetic question?',query:memoryQuery,chosen:[memorySource]}],
+      ['sendJournalQuestion', () => api.sendJournalQuestion('synthetic-preview'), 'send_journal_question', {id:'synthetic-preview'}],
+      ['saveQuestionAnswer', () => api.saveQuestionAnswer('synthetic-preview',entry.id,'A chosen title',[{index:0,review:'unreviewed'}]), 'save_question_answer', {id:'synthetic-preview',operationId:entry.id,title:'A chosen title',keep:[{index:0,review:'unreviewed'}]}],
+      ['getQuestionAnswers', () => api.getQuestionAnswers(), 'get_question_answers', {}],
+      ['reviewQuestionInterpretation', () => api.reviewQuestionInterpretation(entry.id,1,0,'hidden'), 'review_question_interpretation', {id:entry.id,revision:1,index:0,review:'hidden'}],
+      ['deleteQuestionAnswer', () => api.deleteQuestionAnswer(entry.id,1), 'delete_question_answer', {id:entry.id,revision:1}],
+      ['cancelJournalQuestion', () => api.cancelJournalQuestion(), 'cancel_openai_request', {}],
       ['lookingBack', () => api.lookingBack(memoryQuery), 'looking_back', { query: memoryQuery }],
       ['pinMemory', () => api.pinMemory(entry.id, 'A synthetic moment', memorySource), 'pin_memory', { id: entry.id, title: 'A synthetic moment', source: memorySource }],
       ['getMemoryCards', () => api.getMemoryCards(false), 'get_memory_cards', { includeHidden: false }],
