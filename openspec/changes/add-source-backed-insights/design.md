@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. The first local Looking Back slice is implemented; questions, generated interpretations and comparisons remain future work.
+This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. The local Looking Back slice is implemented. Its next continuation adds independently gated questions and generated-interpretation feedback; comparisons remain future work.
 
 ## Goals / Non-Goals
 
@@ -91,3 +91,58 @@ journeys, with temporary SQLite databases and synthetic records. Gentle view
 keeps authored pins and source reading available while hiding optional coverage
 counts. The first local slice does not implement interpretation feedback merely
 by omitting generated wording; task 2.4 stays open until delivered.
+
+## Ask My Journal delivery
+
+The next slice implements tasks 2.1–2.4. The person first finds up to five
+Looking Back passages with explicit words/dates/slot, removes any unwanted
+passage, then asks a question of that selected set. Natural-language questions
+are not silently used as literal search terms. The question is bounded to
+1,024 UTF-8 bytes; the chosen source context retains Looking Back's limits.
+
+Journal builds a current manifest from the selected exact source references,
+not renderer-supplied quotes. It rechecks source revisions, scope, coverage and
+original offsets before preview, sending, displaying and explicitly retaining
+an answer. Only journal entries are supported. Weekly summaries, CBT/ACT and
+imports remain unavailable and cannot inflate original observation counts.
+
+The first model protocol returns passage IDs and finite interpretation kinds,
+not free-form quotations, dates, counts or narrative. The app supplies English
+framings for recalled writing, qualifying a claim, uncertainty, a supported view,
+a personal preference and correction of an earlier interpretation. Details stay
+in the dated original passages. This deliberately bounds answer expressiveness
+in exchange for verifiable evidence and English output, following the existing
+bounded assistant protocols. Nothing is diagnosed, inferred as an event or
+changed in the journal. Empty evidence, stopping and urgent human support have
+separate modes. Individual interpretations can be rejected or hidden; neither
+choice endorses another interpretation or creates a win.
+
+Reuse Ai's OpenAI connection, single request coordinator, cancellation,
+generation checks and metadata-only request records. Each preview is single-use,
+including failed attempts, and shows the question, selected passages and every
+other sent field. A separately versioned eight-case evaluation of the small
+model gates this surface independently of CBT, ACT and semantic topics. No
+passing real-model evaluation means no remote sending; local evidence remains.
+
+Only an explicit Save answer retains selected interpretation kinds, review
+choices, source pointers, methods and a separately chosen title. Neither the
+question, search words, raw reply nor a copied quotation is retained. A scope
+fingerprint over permitted entry identities/revisions makes saved answers stale
+after additions, edits, exclusions or deletion in that date/slot scope. Stale
+answers expose title/method metadata only. Source text resolves only for current
+permitted references, so deletion never leaves a private quote archive.
+
+Schema 13 adds answer records and content-free creation/deletion identities,
+with a frozen schema-12 fixture, protected upgrade, canonical encrypted recovery
+and native safety protection even for identity-only journals. Journal writes
+never decode question records. Existing agreed verification seams remain the
+Journal facade, Ai's injected provider interface, typed adapter parity and App
+journeys. Synthetic verification is recorded in docs/ask-my-journal.md. Model activation additionally requires the real eight-case evaluation; a passing injected provider does not approve the model.
+
+
+Individual interpretation feedback is owned by journal-questions, where the
+wording appears. This moves the original still-proposed personal-memory feedback
+requirement without discarding it or claiming local retrieval generates an answer.
+Exactly repeated completed questions with the same scope/evidence are refused
+within the model session; failed or cancelled attempts may use fresh consent.
+The repetition memory contains hashes only and resets with connection/model state.

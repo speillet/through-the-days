@@ -2,8 +2,8 @@
 
 The first local slice of add-source-backed-insights implements D-040. It searches
 saved journal passages and keeps explicitly pinned memories. It uses no model,
-provider connection or network request. Ask My Journal, generated interpretations
-and Personal Patterns remain later milestones; their tasks are unchecked.
+provider connection or network request. The [Ask My Journal continuation](ask-my-journal.md) adds separately gated
+questions and interpretation feedback; Personal Patterns remains a later milestone.
 
 ## Find and keep a moment
 
@@ -66,7 +66,7 @@ The creation identity rejects changed-payload retries and prevents deleted cards
 from returning, including after encrypted recovery. Title and visibility updates
 use optimistic revisions.
 
-Live schemas 1–11 require the existing verified encrypted pre-upgrade backup.
+This slice originally required live schemas 1–11 to use the existing verified encrypted pre-upgrade backup.
 A frozen schema-11 SQL fixture comes from merged main 1ff8421. Canonical restore
 validates card methods, ranges, identity links and any current source before
 replacing a journal. Corrupt card metadata cannot block independent writing.

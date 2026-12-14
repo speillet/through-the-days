@@ -15,6 +15,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep things simple.** Gentle view hides scores, goal counters, keyword statistics and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
 - **Keep chosen memories.** Looking Back finds dated passages locally, with original-language quotations and links to your writing. Explicitly pin a moment with your own title, then rename, hide or remove its card. Changed or excluded sources stop displaying their old quotations.
+- **Ask from selected writing.** Ask My Journal reuses local passage search, with explicit sources and optional source-linked answers. AI sending remains disabled until its independent small-model evaluation passes; saved source reading works offline. See [current limits](docs/ask-my-journal.md).
 - **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
 - **Explore your words locally.** In Keywords & Tags, analyse a word or phrase over chosen dates, inspect exact source passages, or approve your own related forms. Counts, coverage and versions stay separate; optional tag suggestions need your approval.
 - **Follow your own goals.** Track elapsed time, reported occurrences or activity days in Goals & Counters. Record lapses explicitly, undo mistakes without losing history, and choose where each goal appears.
@@ -31,14 +32,15 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
 7. Open **CBT & ACT Exercises** for manual offline reflection. **Explore with CBT or ACT** on a saved journal entry opens source selection and an approach choice; nothing is sent until you approve the exact preview. A practice path keeps separate dated attempts and optional review without prescribing a daily programme.
 8. Use **Looking Back** to search words in a chosen period. **Pin this moment** keeps a local source-linked card only after you confirm its title. **Read original source** opens the entry in Book View. See [Looking Back](docs/looking-back.md) for source permissions and limits.
+9. **Ask My Journal** finds passages first, then accepts a separate question. When enabled, preview the exact input before **Send once**. Receiving an answer does not save it; **Save selected answer** keeps only the choices you explicitly retain.
 
 The interface is in **English**. Your journal can be written in **any language**, without automatic translation.
 
 ## Coming later
 
-- **Explore:** Ask My Journal, descriptive Personal Patterns and optional private ChatGPT analytics.
+- **Explore:** descriptive Personal Patterns and optional private ChatGPT analytics.
 
-The ChatGPT import appears in the sidebar as *Not available yet*. Questions and comparisons remain future milestones.
+The ChatGPT import appears in the sidebar as *Not available yet*. Comparisons remain a future milestone; Ask My Journal model activation awaits its own evaluation.
 
 A [terminal journal](openspec/changes/add-terminal-journal/proposal.md), `diary`, lets you write, check in, reread and back up the same journal from a full-screen terminal window, with no AI, while the desktop app is closed. It is a development preview: every part of its first version is implemented and tested automatically, and its manual acceptance in Terminal.app and iTerm2 is still to be recorded.
 

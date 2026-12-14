@@ -1,5 +1,46 @@
 # Development status
 
+## Gated Ask My Journal on December 14, 2026
+
+The continuation starts from merged main 9e3f95c (PR #167). It adds explicit
+journal-only passage selection, a separate question, exact per-request consent,
+bounded source-backed interpretations, individual rejection/hiding and optional
+source-free saved answers. Original journal, exercise, goal and review records
+remain independent. Changed permitted scopes invalidate old interpretations and
+quotes. Gentle view keeps chosen titles and source reading while hiding counts.
+
+Schema 13 adds independent answer and content-free retry/deletion identities.
+Seven public core question cases verify multilingual evidence, unsupported
+output, review-summary exclusion, retention/feedback/restart, scope invalidation,
+encrypted recovery, malformed replacement refusal and frozen-schema-12 protected
+upgrade. Native state verifies ledger-only safety recovery. The full locked Rust
+workspace passes 639 cases, with six live-only evaluations ignored. Strict
+workspace Clippy, formatting and TypeScript pass. Four focused native question
+cases pass after final lint edits. The debug app builds and its ad-hoc signature
+verifies. All nineteen isolated native launches pass, including actual question
+consent, single-use sending, explicit save, feedback, retry/deletion, SQLite
+restart, source navigation and permission revocation.
+
+App and synthetic adapter tests verify consent, selection, temporary versus
+retained answers, individual feedback, stale late replies and focused human
+support. Fourteen new compiled Chromium/WebKit cases cover offline fallback,
+retention/reload, source return, exclusions, Gentle view and smaller-window
+light/dark accessibility. The managed push guard performs the complete final
+interface/browser verification on the published clean commit.
+
+The independent eight-case real-model evaluation remains pending: neither the
+process environment nor the development Keychain exposes a credential. The
+committed result file approves no run, so remote questions remain disabled even
+with a connected provider. No paid request or personal journal is used. Local
+search and saved-source reading remain available. Task 2.2 stays unchecked;
+source-backed-insights completes 6/10 tasks and stays active. Main specs reconcile
+four journal-questions requirements describing conditional gated behavior;
+individual feedback moves to that owner rather than local memory retrieval.
+Personal Patterns and original manual native acceptance remain open. Strict
+OpenSpec passes 39 items and all six archived changes. See
+[Ask My Journal](ask-my-journal.md) and ADR 0013.
+
+
 ## Local Looking Back on December 13, 2026
 
 The continuation starts from merged main 1ff8421 (PR #166). D-040 selects local

@@ -33,7 +33,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 27 | ISO-week counts, staleness, and preserved notes | 2 | [weekly-reviews](../openspec/changes/add-journal-reading/specs/weekly-reviews/spec.md) — Local weekly reflection; Authorship and source freshness |
 | 28 | Long-range layers, gaps, and reading context | 2; later layers as delivered | [personal-timeline](../openspec/changes/add-journal-reading/specs/personal-timeline/spec.md) — Long-range source navigation; Optional available layers |
 | 29 | Manual experiment prediction, review, and learning | 3 | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Prediction-to-learning experiments |
-| 30 | Verified personal evidence (local Looking Back delivered); read-only questions remain later | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
+| 30 | Verified personal evidence and independently gated read-only questions | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
 | 31 | Qualified descriptive patterns with coverage | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
 | 32 | Gentle view preserves data and integrity warnings; exploration regression covers pinned goals, reminders, keyword statistics and restored choices (Goals.test.tsx, Keywords.test.tsx, exploration-gentle.spec.ts and native reading smoke) | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
 | 33 | Independent clearing and source-deletion propagation | 1, then each derivative feature | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Independent derived-data control |
@@ -303,7 +303,27 @@ light/dark accessibility at a smaller window size. Native memory smoke checks
 actual commands and SQLite across separate launches. See [Looking Back](looking-back.md)
 for the exact method, bounds, recovery contract and remaining manual acceptance.
 
-Only personal-memory retrieval and local pin requirements are reconciled into
-main specs. Individual interpretation feedback, journal-questions and
-personal-patterns remain active proposed scope. No assistant/model request,
-clinical content, diagnosis or metric engine is added by this slice.
+The local slice reconciles personal-memory retrieval and pin requirements.
+The later gated question continuation below owns individual interpretation
+feedback. No model request, clinical content, diagnosis or metric engine is added
+by local Looking Back itself.
+
+
+## Ask My Journal continuation
+
+Tasks 2.1, 2.3 and 2.4 add bounded journal-only questions, exact evidence,
+source-free explicit retention and individual interpretation feedback. Seven
+public core cases verify multilingual evidence, weekly-review non-counting,
+output refusal, fresh source scopes, retention/review/restart, encrypted recovery,
+protected schema-12 upgrade and malformed-backup refusal. Native provider tests
+verify independent gating, single-use consent, failed/duplicate/cancelled sends,
+repetition and metadata-only request records; native state covers ledger-only
+safety protection. Adapter, App, compiled Chromium/WebKit and isolated native
+journeys exercise the public boundaries described in [Ask My Journal](ask-my-journal.md).
+
+The journal-questions main spec describes this conditional, evaluation-gated
+behavior. The independent eight-case real-model batch is pending credential
+availability; task 2.2 and model activation remain unchecked. Passing deterministic
+fixtures does not establish model stance or clinical effectiveness. Personal
+Patterns and original manual native acceptance remain open. No journal metric,
+authored note, goal, exercise or win is changed by a question or its feedback.

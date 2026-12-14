@@ -107,6 +107,6 @@ The user requested incorporation of useful appendix ideas on 22 November 2026. T
 - Perceived progress is optional and independent; depth changes preserve the same entry.
 - Experiments extend existing action plans; small-win promotion is explicit and counted once.
 - Weekly reviews and long-range views reuse source queries and metric definitions.
-- Looking Back, Ask My Journal, Personal Patterns, extended templates and private portability remain in their specified later milestones.
+- Looking Back is delivered locally; Ask My Journal has a gated continuation documented in [its delivery record](ask-my-journal.md). Personal Patterns, extended templates and private portability remain later milestones.
 - Design the retrieval offset/normalisation and minimum-evidence rules before P2 insights; review extended template wording before delivery.
 - Specify private JSON version/conflict handling before portability. Source fingerprints do not authorise retaining deleted text.
