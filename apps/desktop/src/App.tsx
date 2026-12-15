@@ -1,5 +1,6 @@
 import { PatternsView } from "./features/patterns/PatternsView";
 import type { PatternRequest } from "@through-the-days/contracts";
+import type { TopicRecallQuery } from "@through-the-days/contracts";
 import { GoalsView } from "./features/goals/GoalsView";
 import { LookingBack } from "./features/memory/LookingBack";
 import { QuestionsView, type QuestionLocation } from "./features/questions/QuestionsView";
@@ -90,6 +91,7 @@ function Shell() {
   const { setDate: setReadingDate, setBookRequest, setBookId, setReturnView } = useReading();
   const [keywordLocation, setKeywordLocation] = useState<KeywordRequest | undefined>(undefined);
   const [memoryLocation, setMemoryLocation] = useState<MemoryQuery | undefined>(undefined);
+  const [memoryTopicLocation,setMemoryTopicLocation]=useState<TopicRecallQuery|undefined>(undefined);
   const [patternLocation,setPatternLocation]=useState<PatternRequest|undefined>(undefined);
   const [questionLocation, setQuestionLocation] = useState<QuestionLocation | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
@@ -164,8 +166,11 @@ function Shell() {
                 setBookRequest({ from: match.date, to: match.date }); setReturnView('keywords'); navigate('book');
               }} />
           ) : view === 'lookingBack' ? (
-            <LookingBack key={requestId} initialQuery={memoryLocation} onOpen={(excerpt, query) => {
-              setMemoryLocation(query); setReadingDate(excerpt.date); setBookId(excerpt.source.entryId);
+            <LookingBack key={requestId} initialQuery={memoryLocation} initialTopicQuery={memoryTopicLocation} onOpenTopic={(excerpt,query)=>{
+              setMemoryTopicLocation(query);setReadingDate(excerpt.date);setBookId(excerpt.source.entryId);
+              setBookRequest({from:excerpt.date,to:excerpt.date});setReturnView('lookingBack');navigate('book');
+            }} onOpen={(excerpt, query) => {
+              setMemoryTopicLocation(undefined);setMemoryLocation(query); setReadingDate(excerpt.date); setBookId(excerpt.source.entryId);
               setBookRequest({from:excerpt.date,to:excerpt.date}); setReturnView('lookingBack'); navigate('book');
             }} />
           ) : view === 'questions' ? (

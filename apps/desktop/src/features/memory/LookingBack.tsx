@@ -1,4 +1,6 @@
 import { MemorySearchForm } from "./MemorySearchForm";
+import { TopicRecall } from "./TopicRecall";
+import type { TopicRecallQuery, TopicRecallExcerpt } from "@through-the-days/contracts";
 import { useState } from "react";
 import type {
   MemoryCardView,
@@ -22,9 +24,13 @@ import "./memory.css";
 export function LookingBack({
   initialQuery,
   onOpen,
+  initialTopicQuery,
+  onOpenTopic,
 }: {
   initialQuery?: MemoryQuery;
   onOpen(excerpt: MemoryExcerpt, query: MemoryQuery): void;
+  initialTopicQuery?: TopicRecallQuery;
+  onOpenTopic(excerpt: TopicRecallExcerpt, query: TopicRecallQuery): void;
 }) {
   const { today } = useToday();
   const { preferences } = usePreferences();
@@ -82,6 +88,7 @@ export function LookingBack({
           Return to your own words. Keep the moments you choose.
         </p>
       </header>
+      <TopicRecall initialQuery={initialTopicQuery} onOpen={onOpenTopic}/>
       <MemorySearchForm query={query} busy={session.busy} onChange={setQuery} onSearch={session.search} />
       {session.error ? <Notice tone="error">{session.error}</Notice> : null}
       {session.changed ? (
