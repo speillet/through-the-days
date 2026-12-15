@@ -70,10 +70,11 @@ impl Journal {
         if selection.fields.is_empty() || selection.fields.len() > SEMANTIC_FIELDS {
             return Err(Error::Semantic);
         }
-        let library = self.keyword_library()?;
-        let keyword = library
-            .keywords
-            .iter()
+        // A manifest needs definitions, not published keyword-run statistics.
+        // The latter read every active entry to check unrelated run freshness.
+        let keyword = self
+            .reading_keywords()?
+            .into_iter()
             .find(|k| {
                 k.id == selection.keyword_id
                     && !k.hidden
