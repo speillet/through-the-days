@@ -165,3 +165,6 @@ _Avoid_: Confirmed episode, diagnosis, literal match.
 
 **Semantic run**:
 The results of one exploration of a chosen set of passages, kept separately from earlier explorations and their review choices.
+
+**Reviewed-topic retrieval**:
+Finding original passages through topic associations the person explicitly accepted in saved analyses. It describes selected evidence rather than all of the person's writing or experience.

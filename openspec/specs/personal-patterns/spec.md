@@ -4,9 +4,9 @@
 
 Explore descriptive associations using the journal's shared metric definitions, source visibility, method versions, and honest observation coverage.
 
-Delivered deterministic comparisons only. Semantic retrieval and versioned semantic rescanning remain proposed in add-source-backed-insights task 3.2. Evidence: docs/personal-patterns.md.
+Deterministic comparisons are delivered. Local retrieval of previously accepted topic associations is owned by personal-memory; it consumes semantic-topics versioned runs rather than installing an embedding adapter. Semantic score comparisons remain a separate extension. Evidence: docs/personal-patterns.md and docs/reviewed-topic-retrieval.md.
 
-Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), D-010/D-017/D-038/D-039/D-041; shared product-guardrails and llm-assistance apply.
+Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), D-010/D-017/D-038/D-039/D-041/D-042; shared product-guardrails and llm-assistance apply.
 
 ## Requirements
 
@@ -99,3 +99,12 @@ Period comparisons SHALL require an explicit temporary goal selection, honour hi
 
 - **WHEN** a plan dated in a period has a later reported outcome or no follow-up
 - **THEN** its current outcome is counted on that plan's chosen date rather than on the follow-up date, and missing follow-up stays explicitly unknown; derived reviews add no extra plan.
+
+### Requirement: Versioned semantic rescanning
+
+Optional semantic pattern retrieval SHALL distinguish uncertain topics from lexical mentions and confirmed events, identify method/model/dictionary versions, and retain distinct derivative run metadata when methods change without silently reinterpreting earlier results.
+
+#### Scenario: Semantic dictionary changes
+
+- **WHEN** a new dictionary or model triggers semantic rescanning
+- **THEN** the new result has a distinct versioned run and does not silently relabel an older result as if calculated by the new method.

@@ -4,9 +4,38 @@
 
 Retrieve dated, authorised passages and chosen memory cards so the person can revisit what they actually recorded without invented history.
 
-Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), README §§8, 15–16, 18.5 and D-017/D-040; shared product-guardrails and llm-assistance apply.
+Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), README §§8, 15–16, 18.5 and D-017/D-040/D-042; shared product-guardrails and llm-assistance apply.
 
 ## ADDED Requirements
+
+### Requirement: Local reviewed-topic retrieval
+
+Looking Back SHALL optionally retrieve currently permitted passages from explicitly accepted associations in saved topic analyses, with chosen topic, dates and slot. It SHALL preserve each analysis's method/review provenance, distinguish this selected evidence from a complete journal scan, and make no provider request, write or embedding installation.
+
+#### Scenario: Accepted nonliteral association
+
+- **WHEN** a current saved analysis associates an original-language passage with a topic and the person accepted that association
+- **THEN** a local topic query can retrieve it without a literal term match or an API key, while rejected and unreviewed associations contribute no result.
+
+#### Scenario: Several analyses of one passage
+
+- **WHEN** different saved analyses contain the same accepted source span
+- **THEN** that original span is displayed once with separate analysis identities, method versions and review provenance, without merging review choices or presenting it as several observations.
+
+#### Scenario: Changed or removed evidence
+
+- **WHEN** a selected source or topic changes, is excluded, hidden or removed, or its saved analysis is deleted
+- **THEN** its old quotation cannot reappear through local retrieval and original journal records remain unchanged.
+
+#### Scenario: Honest bounded coverage
+
+- **WHEN** a topic query finds matches in saved analyses
+- **THEN** at most five dated original spans are shown with coverage limited to the analyses' selected fields; an oversized analysis scope is refused rather than silently sampled, and Gentle view hides optional counts.
+
+#### Scenario: No reviewed evidence
+
+- **WHEN** no current accepted association falls within the chosen dates and slot
+- **THEN** the app says no reviewed passage is available in these saved analyses rather than claiming the topic was absent from the person's life or journal.
 
 ### Requirement: Verified dated evidence
 
