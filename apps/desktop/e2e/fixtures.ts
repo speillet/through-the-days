@@ -130,7 +130,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
 }
 
 interface StoredJournal {
-  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[]; memoryCards?: MemoryCard[]; questionAnswers?: QuestionAnswer[] };
+  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[]; memoryCards?: MemoryCard[]; questionAnswers?: QuestionAnswer[]; semanticRuns?:import("@through-the-days/contracts").SemanticRun[] };
   folder: { name: string }[];
 }
 

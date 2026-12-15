@@ -1,6 +1,11 @@
 .memory-view {
   max-width: 62rem;
 }
+.topic-recall { margin-block:var(--space-5); padding-block:var(--space-3); border-block:1px solid var(--color-divider); }
+.topic-recall > summary { cursor:pointer; font-weight:600; }
+.topic-recall > p { max-width:68ch; margin-block:var(--space-3); }
+.topic-recall input,.topic-recall select { min-width:0; max-width:100%; color:var(--color-text); background:var(--color-page); border:1px solid var(--color-control-border); border-radius:var(--radius-sm); padding:var(--space-2); font:inherit; }
+.topic-recall .reading-meta { overflow-wrap:anywhere; }
 .memory-view .view-header {
   display: block;
 }

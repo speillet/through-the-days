@@ -9,12 +9,7 @@ import type {
 import { Button } from "../../components/Button";
 import { TAB_STOP } from "../../components/keyboard";
 import { CbtSupport } from "../cbt/Support";
-const RELATIONS = {
-  mention: "Topic-related statement",
-  qualified: "Qualified or reduced reference",
-  deniedOrHypothetical: "Denied, hypothetical or indirect reference",
-  uncertain: "Possible association · uncertain",
-};
+import { SEMANTIC_RELATIONS,semanticConfidenceLabel } from "../../domain/semantic";
 export function SemanticResults({
   mode,
   matches,
@@ -65,10 +60,8 @@ export function SemanticResults({
           return (
             <article key={m.passageId} aria-label="Proposed topic association">
               <p>
-                <strong>{RELATIONS[m.relation]}</strong> ·{" "}
-                {m.confidence === "supported"
-                  ? "Textual support for this relation"
-                  : "Tentative interpretation"}
+                <strong>{SEMANTIC_RELATIONS[m.relation]}</strong> ·{" "}
+                {semanticConfidenceLabel(m.confidence)}
               </p>
               <blockquote>{p.quote}</blockquote>
               <p className="reading-meta">
