@@ -4,7 +4,7 @@
 
 Explore descriptive associations using the journal's shared metric definitions, source visibility, method versions, and honest observation coverage.
 
-Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), D-010/D-017/D-038/D-039/D-041; shared product-guardrails and llm-assistance apply.
+Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), D-010/D-017/D-038/D-039/D-041/D-042; shared product-guardrails and llm-assistance apply.
 
 ## ADDED Requirements
 

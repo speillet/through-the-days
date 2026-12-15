@@ -4,7 +4,7 @@ Status: D-040 selected local Looking Back first (tasks 1.1–1.3).
 The question continuation verifies tasks 2.1, 2.3 and 2.4. Task 2.2 remains
 unchecked: its independent eight-case real-model evaluation needs a development
 credential. D-041 authorises local Personal Patterns (tasks 3.1 and 3.3);
-semantic retrieval and versioned semantic rescanning remain task 3.2.
+D-042 completes local retrieval of saved accepted associations in task 3.2; embeddings remain a separate optional extension.
 
 ## 1. Source-scoped retrieval
 
@@ -22,7 +22,7 @@ semantic retrieval and versioned semantic rescanning remain task 3.2.
 ## 3. Descriptive personal patterns
 
 - [x] 3.1 Reuse canonical score/action/keyword/goal calculations with explicit ranges, sample sizes, confounding, and method versions; verify unequal writing volumes, missing outcomes, sparse data, and no causal/diagnostic claims.
-- [ ] 3.2 Add optional local semantic retrieval only after deterministic retrieval works; verify derivative-only storage, per-source visibility, versioned rescanning, and independent removal of private embeddings.
+- [x] 3.2 Add optional local semantic retrieval only after deterministic retrieval works; reuse saved accepted topic associations and verify derivative-only storage, per-source visibility, distinct versioned rescans and independent removal of semantic derivatives. No embeddings are introduced; any future embedding adapter must be independently removable under its own change.
 - [x] 3.3 Verify the combined views honor Gentle view and hidden counters/metrics and cannot produce a write or external action from a journal instruction. Record integration evidence after each slice's own tests and documentation.
 
 ## Workflow follow-up
@@ -38,7 +38,7 @@ semantic retrieval and versioned semantic rescanning remain task 3.2.
   conditional gated behavior and owns individual interpretation feedback, moved
   from the still-proposed memory requirement. Local Personal Patterns syncs only
   verified deterministic comparisons, current methods and display privacy;
-  versioned semantic rescanning remains proposed under task 3.2.
+  versioned semantic runs are reused by the D-042 reviewed-topic retrieval.
   Final publishing runs the managed UI guard and all required GitHub checks.
 
 - Local comparison evidence: docs/personal-patterns.md, nine public core SQLite
@@ -48,3 +48,5 @@ semantic retrieval and versioned semantic rescanning remain task 3.2.
 
 - Archive after the implemented scope and verified scenarios match this proposal.
 - Revisit any additional imported-source or model support as explicit later work.
+
+- Reviewed-topic evidence: docs/reviewed-topic-retrieval.md, six public SQLite cases, adapter/App/privacy tests, fourteen new compiled browser cases and the additional isolated native recall scenario. Full Rust workspace: 654 passed, six live-only ignored. No migration, paid request or new embedding store. Main personal-memory adds the local retrieval requirement; personal-patterns reconciles consumption of existing versioned semantic runs. Task 2.2 remains unchecked.

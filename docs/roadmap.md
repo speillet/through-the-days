@@ -114,7 +114,7 @@ Semantic AI topics follow local phase 4 in [add-semantic-topic-exploration](../o
 - [x] Local Looking Back with verified dated excerpts, coverage and optional local pinned memories (D-040; [software evidence](looking-back.md)). Generated interpretation feedback follows the independently gated Ask My Journal continuation.
 - [ ] Ask My Journal: local scope/source reading, bounded answers, retention and feedback are implemented; independent live model evaluation and activation remain pending. See [software evidence and limits](ask-my-journal.md).
 - [x] Local Personal Patterns reusing shared metrics, denominators, current methods and qualified associations (D-041; [software evidence](personal-patterns.md)).
-- [ ] Optional semantic retrieval and versioned semantic rescanning for patterns (source-backed-insights task 3.2).
+- [x] Local retrieval of previously accepted topic associations, preserving distinct versioned analysis metadata and source permissions (D-042; [software evidence](reviewed-topic-retrieval.md)). Embeddings and semantic score comparisons remain separate extensions.
 - [ ] Add the expanded offline CBT library after the original manual exercises work.
 - [ ] Keep embeddings/model wording optional; verify source invalidation, untrusted-content handling, and per-request remote consent.
 

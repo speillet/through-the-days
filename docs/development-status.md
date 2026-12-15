@@ -1,5 +1,42 @@
 # Development status
 
+## Reviewed-topic retrieval on December 15, 2026
+
+The continuation starts from merged main `8fc1a48` (PR #169). D-042 adds
+**Looking Back → Find by reviewed topic**: select saved topic/date/slot and
+retrieve only associations explicitly accepted in current saved analyses.
+Unreviewed/rejected interpretations contribute no result. One original span
+appears once while supporting run/method/review versions remain separate. This
+works offline with no provider connection, new model request or embedding store.
+
+Six public temporary-SQLite cases and adapter/App/privacy journeys verify
+nonliteral multilingual evidence, selected-analysis coverage, current permissions,
+independent run deletion, late responses and Book return. The full Rust workspace
+passes 654 cases with six live-only evaluations ignored; strict workspace Clippy,
+formatting and TypeScript pass. Fourteen new compiled Chromium/WebKit cases and
+the existing four semantic cases pass, including Gentle view and smaller-window
+light/dark accessibility. The debug app builds and its signature verifies. The
+existing twenty native scenarios pass; the additional native recall scenario
+passes actual IPC/SQLite and interface checks with the provider disconnected
+before recall. Its initial synthetic-marker mismatch was corrected in the smoke
+script without changing the guarded simulator or production rules. The managed
+push guard verifies the full UI/browser suites on the clean published commit.
+
+Schema 13 is unchanged. No query/result, source copy, keyword run, journal edit,
+goal event or review choice is created by recall. Source/review changes invalidate
+temporary results. Main personal-memory specs add local reviewed-topic retrieval;
+personal-patterns reconciles consumption of existing versioned semantic runs.
+Source-backed-insights now completes 9/10 tasks and stays active: Ask My Journal's
+independent live evaluation remains task 2.2. Embeddings and semantic score
+comparisons remain separate extensions; original manual Mac acceptance stays open.
+See [methods and evidence](reviewed-topic-retrieval.md) and ADR 0015.
+
+The earlier summary incorrectly described the semantic-topic evaluation as
+pending. Its eight synthetic live cases already passed on December 12, 2026,
+for the exact recorded configuration. That evaluation enables semantic topics
+with a connected provider; it does not approve Ask My Journal. No paid request
+or personal journal was used in this continuation.
+
 ## Local Personal Patterns on December 14, 2026
 
 This continuation starts from merged main `9ec7938` (PR #168). Personal Patterns
@@ -43,7 +80,7 @@ was used. See [Personal Patterns](personal-patterns.md) and ADR 0014.
 | Offline journal and protection | Writing, check-ins, 72 emotions, Trash, encrypted backup/recovery implemented | Original manual Mac, VoiceOver, external-drive and sleep/midnight acceptance |
 | Reading and reviews | Calendar, Book, Trends, Weekly Review, timeline implemented | Original manual native acceptance |
 | CBT and ACT | Manual exercises, journal-led consent/analysis, dated flexible attempts and plan outcomes implemented | Manual acceptance; expanded CBT library remains a separate proposal |
-| Local exploration | Tags, exact/approved-family keywords, goals, Looking Back and Personal Patterns implemented | Private semantic retrieval/rescanning for patterns remains proposed |
+| Local exploration | Tags, exact/approved-family keywords, goals, Looking Back, Personal Patterns and accepted-topic recall implemented | Embeddings and semantic score comparisons remain separate extensions |
 | AI exploration | Evaluated CBT/ACT configurations and the independently evaluated semantic-topic configuration available; bounded question software implemented | Ask My Journal's independent live evaluation remains pending and its sending gate stays closed. Semantic topics passed eight synthetic live cases on December 12; native/manual acceptance remains open. |
 | Terminal | `diary` development preview implemented and automatically tested | Terminal.app/iTerm2 manual evidence, including separate open PR #159 |
 | Imports and distribution | Specifications prepared | ChatGPT import/analytics, approved exports and public distribution not delivered |

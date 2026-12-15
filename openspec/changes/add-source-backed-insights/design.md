@@ -2,7 +2,7 @@
 
 ## Context
 
-This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. Local Looking Back, independently gated question software and deterministic Personal Patterns are implemented. The question-model evaluation and optional local semantic retrieval remain open.
+This is a P2 extension of existing local search, weekly reviews, and versioned metrics, not a prerequisite for the offline journal. See proposal.md for scope. Local Looking Back, independently gated question software and deterministic Personal Patterns are implemented. The question-model evaluation remains open; D-042 local reviewed-topic retrieval is delivered below.
 
 ## Goals / Non-Goals
 
@@ -157,7 +157,7 @@ Below the threshold, show available records and Not enough data, without a
 computed comparative conclusion. This is a display rule, not statistical power.
 
 The local slice covers tasks 3.1 and the delivered-view integration of 3.3.
-Task 3.2 remains later optional semantic retrieval; no embedding/model adapter or
+The D-042 continuation below implements task 3.2; no embedding/model adapter or
 paid request is part of this slice. Ask My Journal's pending real-model task 2.2
 stays independent. Existing saved lexical runs keep their original versioned
 metadata; comparisons are fresh temporary calculations and do not create or
@@ -204,3 +204,44 @@ a disposable development journal. The verified deterministic delivery is
 recorded below; optional semantic retrieval remains separate.
 
 Local delivery verification: nine public core SQLite cases, adapter/App tests, fourteen compiled browser cases and twenty isolated native launches pass. Full Rust workspace: 648 passed, six live-only ignored; strict Clippy and debug app signing pass. See docs/personal-patterns.md.
+
+## Local reviewed-topic retrieval continuation
+
+Task 3.2 first reuses saved semantic-topic projections for optional local recall.
+D-018 excludes a local model adapter. No embedding data exists or is introduced;
+an optional future embedding adapter would need its own consent, deletion and
+evaluation contract. This slice does not introduce semantic score comparisons.
+
+D-042 confirms accepted associations only for this local retrieval continuation.
+Choose a visible saved topic and explicit dates/slot. Results are original spans
+from existing analyses, not a rescan of the entire journal. Show at most five
+distinct spans; preserve all supporting run identities and method/review versions
+for each. Never silently pick the newest review or combine historical methods.
+Rejected/unreviewed interpretations are not accepted evidence. Existing explicit
+remote rescans retain their own runs through the semantic-topics authority.
+
+Journal owns the read projection. Reading consumes narrow keyword and semantic
+evidence ports; the semantic owner reuses its whole-manifest freshness projection.
+Bound matching saved analysis metadata to 256 runs before reconstructing source
+catalogues. Refuse larger scopes. Current selected fields, entries/dates and
+words are deduplicated separately from matched spans; absent/unanalysed writing
+is not negative evidence. Stable span identity is entry/revision/field/UTF-16
+offsets, never catalogue-local passage IDs. Quotes resolve only from current
+permitted revisions. Semantic manifest hashes cannot stand in for memory-pin
+field hashes, so recall offers original-source navigation without creating a pin.
+
+No schema migration, retained query/result, provider call or new metrics engine.
+Deleting saved semantic runs independently removes this derived access while
+leaving the journal unchanged. Gentle view preserves source reading and methods
+while hiding optional counts. Input/source/focus changes invalidate results;
+obsolete asynchronous responses cannot repopulate them. Book return preserves
+the local topic/date/slot choice. Existing literal search, pins and questions
+keep their own contracts.
+
+Verification uses the already agreed public Journal, typed-adapter and App/browser
+interfaces: nonliteral multilingual evidence, accepted-only filtering, duplicate
+spans with distinct provenance, bounded coverage, revisions/exclusions/deletion,
+read-only authorities and source navigation. Native smoke uses a disposable
+journal and never connects a provider. Original manual acceptance stays open.
+
+Reviewed-topic delivery verification: six public SQLite cases plus the existing semantic suite, four App journeys, two synthetic API cases and the semantic-change notification case. Fourteen new compiled browser cases and the added native IPC/interface recall scenario pass. Full Rust workspace: 654 passed, six live-only ignored; strict workspace Clippy, debug build and signature verification pass. See docs/reviewed-topic-retrieval.md.

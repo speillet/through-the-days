@@ -14,7 +14,7 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
 - **Keep things simple.** Gentle view hides scores, goal counters, keyword statistics and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
-- **Keep chosen memories.** Looking Back finds dated passages locally, with original-language quotations and links to your writing. Explicitly pin a moment with your own title, then rename, hide or remove its card. Changed or excluded sources stop displaying their old quotations.
+- **Keep chosen memories.** Looking Back finds dated passages locally, with original-language quotations and links to your writing. **Find by reviewed topic** also retrieves associations you previously accepted in saved analyses, without another AI request. Explicitly pin a literal passage with your own title, then rename, hide or remove its card. Changed or excluded sources stop displaying their old quotations. See [reviewed-topic retrieval](docs/reviewed-topic-retrieval.md).
 - **Ask from selected writing.** Ask My Journal reuses local passage search, with explicit sources and optional source-linked answers. AI sending remains disabled until its independent small-model evaluation passes; saved source reading works offline. See [current limits](docs/ask-my-journal.md).
 - **Compare recorded patterns.** Personal Patterns compares periods or reported activities locally, keeping Morning and Evening separate and missing data visible. Optional keywords, chosen goal snapshots and plan follow-up reuse their existing definitions. See [methods and limits](docs/personal-patterns.md).
 - **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
@@ -39,7 +39,7 @@ The interface is in **English**. Your journal can be written in **any language**
 
 ## Coming later
 
-- **Explore:** optional semantic retrieval for patterns and private ChatGPT analytics.
+- **Explore:** broader semantic comparisons and private ChatGPT analytics.
 
 The ChatGPT import appears in the sidebar as *Not available yet*. Local comparisons work offline; Ask My Journal model activation awaits its own evaluation.
 
