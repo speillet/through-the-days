@@ -174,3 +174,5 @@ pub use questions::*;
 
 mod patterns;
 pub use patterns::*;
+mod topic_recall;
+pub use topic_recall::*;

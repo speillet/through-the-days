@@ -1,4 +1,5 @@
 import type { PatternsPort } from "./pattern-types";
+import type { TopicRecallPort } from "./topic-recall-types";
 import type { SemanticTopicPort } from "./semantic-types";
 import type { MemoryPort } from "./memory-types";
 import type { QuestionPort } from "./question-types";
@@ -22,6 +23,7 @@ export interface JournalApi
     MemoryPort,
     QuestionPort,
     PatternsPort,
+    TopicRecallPort,
     GoalPort,
     ReadingPort,
     PreservationPort,

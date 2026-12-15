@@ -119,3 +119,7 @@ path = "tests/domains/reading/questions.rs"
 [[test]]
 name = "patterns"
 path = "tests/domains/reading/patterns.rs"
+
+[[test]]
+name = "topic_recall"
+path = "tests/domains/reading/topic_recall.rs"

@@ -86,6 +86,26 @@ pub(crate) trait GoalEvidenceReader {
         now: i64,
     ) -> Result<Option<crate::GoalReport>, Error>;
 }
+
+/// Freshness-checked semantic projections; Reading never decodes stored runs.
+pub(crate) trait SemanticEvidenceReader {
+    fn topic_keywords(&self) -> Result<Vec<crate::Keyword>, Error>;
+    fn topic_runs(&self, query: &crate::TopicRecallQuery) -> Result<Vec<TopicEvidence>, Error>;
+}
+pub(crate) struct TopicEvidence {
+    pub run: crate::SemanticRun,
+    pub current: bool,
+    pub sources: Vec<(String, crate::SemanticSourceChoice)>,
+    pub passages: Vec<crate::SemanticPassage>,
+}
+impl SemanticEvidenceReader for Journal {
+    fn topic_keywords(&self) -> Result<Vec<crate::Keyword>, Error> {
+        self.reading_topic_keywords()
+    }
+    fn topic_runs(&self, query: &crate::TopicRecallQuery) -> Result<Vec<TopicEvidence>, Error> {
+        self.reading_topic_evidence(query)
+    }
+}
 impl GoalEvidenceReader for Journal {
     fn visible_goals(&self) -> Result<Vec<crate::Goal>, Error> {
         self.reading_goals()

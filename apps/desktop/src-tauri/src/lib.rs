@@ -42,6 +42,8 @@ pub fn run() {
             commands::looking_back,
             commands::personal_pattern_options,
             commands::personal_patterns,
+            commands::topic_recall_options,
+            commands::recall_topic,
             commands::journal_question_status,
             commands::prepare_journal_question,
             commands::send_journal_question,

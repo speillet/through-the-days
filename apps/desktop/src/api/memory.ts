@@ -1,4 +1,5 @@
 import { createMemoryPatternsAdapter } from "./memory/patterns";
+import { createMemoryTopicRecallAdapter } from "./memory/topic-recall";
 import {createMemorySemanticAdapter} from "./memory/semantic";
 import { createMemoryMemoriesAdapter } from "./memory/memories";
 import { createMemoryQuestionAdapter } from "./memory/questions";
@@ -132,7 +133,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
   const memoryContext={load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure};
   const memories=createMemoryMemoriesAdapter(memoryContext);
   const questions=createMemoryQuestionAdapter(memoryContext,memories,options.journalQuestions);
-  const {cancel:cancelSemantic,...semantic}=createMemorySemanticAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure},options.semanticTopics);
+  const {cancel:cancelSemantic,topicChoices,topicEvidence,...semantic}=createMemorySemanticAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure},options.semanticTopics);
   return {
     ...createCbtPreview(
       (work, write = false) => {
@@ -175,6 +176,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     ...memories,
     ...questions,
     ...createMemoryPatternsAdapter(memoryContext),
+    ...createMemoryTopicRecallAdapter({choices:()=>topicChoices(),topic:id=>topicChoices(false).find(k=>k.id===id),evidence:topicEvidence,failure}),
     prepareSemanticTopics: async (...args) => {await questions.cancelJournalQuestion();return semantic.prepareSemanticTopics(...args);},
     prepareJournalQuestion: async (...args) => {cancelSemantic();return questions.prepareJournalQuestion(...args);},
     ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),
