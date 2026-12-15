@@ -21,3 +21,4 @@ export * from "./memory-types";
 export * from "./question-types";
 
 export * from "./pattern-types";
+export * from "./topic-recall-types";

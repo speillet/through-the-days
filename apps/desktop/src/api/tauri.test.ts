@@ -35,6 +35,8 @@ describe('native journal commands', () => {
     const memorySource = { entryId: entry.id, entryRevision: 1, field: 'writing', startOffset: 0, endOffset: 9, fingerprint: 'a'.repeat(64) };
     const patternRequest = {grouping:{kind:"periods" as const,first:{from:"2026-10-01",to:"2026-10-14"},second:{from:"2026-11-01",to:"2026-11-14"}},keyword:null,goal:null};
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['topicRecallOptions',()=>api.topicRecallOptions(),'topic_recall_options',{}],
+      ['recallTopic',()=>api.recallTopic({keywordId:entry.id,from:entry.date,to:entry.date,slot:null}),'recall_topic',{query:{keywordId:entry.id,from:entry.date,to:entry.date,slot:null}}],
       ['patternOptions',()=>api.patternOptions(),'personal_pattern_options',{}],
       ['personalPatterns',()=>api.personalPatterns(patternRequest),'personal_patterns',{request:patternRequest}],
       ['journalQuestionStatus', () => api.journalQuestionStatus(), 'journal_question_status', {}],

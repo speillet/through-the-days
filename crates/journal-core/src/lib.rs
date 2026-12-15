@@ -13,6 +13,10 @@ pub use domains::reading::memory::{
     MemoryExcerpt, MemoryQuery, MemoryResult, MemorySourceRef,
 };
 pub use domains::reading::memory_cards::{MEMORY_CARD_METHOD, MemoryCard, MemoryCardView};
+pub use domains::reading::topic_recall::{
+    TopicRecallAnalysis, TopicRecallChoice, TopicRecallCoverage, TopicRecallExcerpt,
+    TopicRecallQuery, TopicRecallReport, TopicRecallSource,
+};
 
 pub(crate) use domains::journal::{emotions, model, preferences};
 pub(crate) use domains::practice::{

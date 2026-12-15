@@ -131,19 +131,28 @@ fn write(c: &Connection, run: &SemanticRun) -> Result<(), Error> {
 }
 impl Journal {
     fn semantic_view(&self, run: SemanticRun) -> Result<SemanticRunView, Error> {
+        self.semantic_projection(run).map(|(view, _)| view)
+    }
+    fn semantic_projection(
+        &self,
+        run: SemanticRun,
+    ) -> Result<(SemanticRunView, Vec<(String, SemanticSourceChoice)>), Error> {
         let manifest = match self.semantic_sources(&run.selection) {
             Ok(m) if m.fingerprint == run.fingerprint => Some(m),
             Ok(_) | Err(Error::Semantic | Error::NotFound | Error::Conflict | Error::Date) => None,
             Err(e) => return Err(e),
         };
         let Some(m) = manifest else {
-            return Ok(SemanticRunView {
-                run,
-                current: false,
-                counts: None,
-                sources: vec![],
-                passages: vec![],
-            });
+            return Ok((
+                SemanticRunView {
+                    run,
+                    current: false,
+                    counts: None,
+                    sources: vec![],
+                    passages: vec![],
+                },
+                vec![],
+            ));
         };
         SemanticModelReply {
             mode: run.mode,
@@ -202,13 +211,67 @@ impl Journal {
             proposed_per_thousand_words: (m.words > 0)
                 .then(|| passages.len() as f64 * 1000.0 / m.words as f64),
         };
-        Ok(SemanticRunView {
-            run,
-            current: true,
-            counts: Some(counts),
-            sources: m.sources.into_iter().map(|s| s.choice).collect(),
-            passages,
-        })
+        let all_sources = m
+            .sources
+            .iter()
+            .map(|s| (s.id.clone(), s.choice.clone()))
+            .collect();
+        Ok((
+            SemanticRunView {
+                run,
+                current: true,
+                counts: Some(counts),
+                sources: m.sources.into_iter().map(|s| s.choice).collect(),
+                passages,
+            },
+            all_sources,
+        ))
+    }
+    pub(crate) fn reading_topic_evidence(
+        &self,
+        query: &crate::TopicRecallQuery,
+    ) -> Result<Vec<crate::domains::ports::TopicEvidence>, Error> {
+        let mut q = self
+            .connection
+            .prepare("SELECT payload FROM semantic_runs WHERE keyword_id=?1 ORDER BY rowid DESC")?;
+        let mut selected = Vec::new();
+        for value in q.query_map([&query.keyword_id], |row| row.get::<_, String>(0))? {
+            let run: SemanticRun = serde_json::from_str(&value?)?;
+            if run.selection.to < query.from || run.selection.from > query.to {
+                continue;
+            }
+            run.validate()?;
+            selected.push(run);
+            // Refuse the full oversized selection before reconstructing any source catalogue.
+            if selected.len() > 256 {
+                return Err(Error::Memory);
+            }
+        }
+        selected
+            .into_iter()
+            .map(|run| {
+                let (view, sources) = self.semantic_projection(run)?;
+                Ok(crate::domains::ports::TopicEvidence {
+                    run: view.run,
+                    current: view.current,
+                    sources,
+                    passages: view.passages,
+                })
+            })
+            .collect()
+    }
+    pub(crate) fn reading_topic_keywords(&self) -> Result<Vec<crate::Keyword>, Error> {
+        let mut q = self
+            .connection
+            .prepare("SELECT DISTINCT keyword_id FROM semantic_runs")?;
+        let ids = q
+            .query_map([], |row| row.get::<_, String>(0))?
+            .collect::<Result<std::collections::HashSet<_>, _>>()?;
+        Ok(self
+            .reading_keywords()?
+            .into_iter()
+            .filter(|k| ids.contains(&k.id))
+            .collect())
     }
     pub fn semantic_runs(&self, keyword_id: &str) -> Result<Vec<SemanticRunView>, Error> {
         let mut q = self

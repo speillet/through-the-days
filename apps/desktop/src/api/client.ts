@@ -54,6 +54,7 @@ export function ApiProvider({
   children?: ReactNode;
 }) {
   const observable = useMemo(() => {
+    const semanticMutations = new Set(["saveSemanticTopics", "reviewSemanticMatch", "deleteSemanticRun"]);
     const mutations = new Set([
       "saveEntry",
       "changeTags",
@@ -96,6 +97,7 @@ export function ApiProvider({
         if (
           typeof original !== "function" ||
           (!mutations.has(String(property)) &&
+            !semanticMutations.has(String(property)) &&
             !["changeGoal", "deleteGoal"].includes(String(property)))
         )
           return original;
@@ -103,7 +105,9 @@ export function ApiProvider({
           const result = await original.apply(target, args);
           window.dispatchEvent(
             new Event(
-              ["changeGoal", "deleteGoal"].includes(String(property))
+              semanticMutations.has(String(property))
+                ? "semantic-topics-changed"
+                : ["changeGoal", "deleteGoal"].includes(String(property))
                 ? "goals-changed"
                 : "journal-changed",
             ),
@@ -173,3 +177,4 @@ export function useGoalPort(): GoalPort {
 export function useSemanticTopicPort(): import("@through-the-days/contracts").SemanticTopicPort {return useApi();}
 
 export function usePatternsPort(): PatternsPort { return useApi(); }
+export function useTopicRecallPort(): import("@through-the-days/contracts").TopicRecallPort { return useApi(); }

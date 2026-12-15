@@ -13,6 +13,8 @@ import type {
   TopicPreview,
   TopicStatus,
 } from "@through-the-days/contracts";
+import type { TopicRecallQuery, TopicRecallChoice } from "@through-the-days/contracts";
+export interface TopicRecallEvidence { run:SemanticRun; current:boolean; sources:[string,SemanticSourceChoice][]; passages:import("@through-the-days/contracts").SemanticPassage[] }
 import type { Loaded, PersistedState } from "./context";
 import { fields, countSelectedWords } from "../keyword-preview/calculation";
 import { KEYWORD_TOKENIZATION, KEYWORD_OFFSETS } from "../../domain/keywords";
@@ -65,7 +67,7 @@ function validReply(reply: SemanticModelReply, m: SemanticManifest): boolean {
 export function createMemorySemanticAdapter(
   c: Context,
   fixture?: SemanticFixture,
-): SemanticTopicPort & { cancel(): void } {
+): SemanticTopicPort & { cancel(): void; topicChoices(savedOnly?:boolean):TopicRecallChoice[]; topicEvidence(query:TopicRecallQuery):TopicRecallEvidence[] } {
   let generation = 0;
   let operation: {
     preview: TopicPreview;
@@ -252,6 +254,20 @@ export function createMemorySemanticAdapter(
     schemaVersion: METHOD.schemaVersion,
   };
   return {
+    topicChoices(savedOnly=true) {
+      const {journal}=loaded().state;
+      const ids=new Set((journal.semanticRuns??[]).map(r=>r.selection.keywordId));
+      return (journal.keywords?.keywords??[]).filter(k=>!k.hidden&&(!savedOnly||ids.has(k.id))).map(k=>({id:k.id,revision:k.revision,term:k.term}));
+    },
+    topicEvidence(query) {
+      const selected=(loaded().state.journal.semanticRuns??[]).filter(r=>r.selection.keywordId===query.keywordId&&r.selection.from<=query.to&&r.selection.to>=query.from).slice().reverse();
+      if(selected.length>256) return fail("memory");
+      return selected.map(run=>{
+        const current=view(run);
+        return {run:current.run,current:current.current,passages:current.passages,
+          sources:current.sources.map((choice,i):[string,SemanticSourceChoice]=>[`source-${i+1}`,choice])};
+      });
+    },
     cancel() {
       generation++;
       operation = null;
