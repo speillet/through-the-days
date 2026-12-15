@@ -101,6 +101,11 @@ act_data="$data/pattern-journal"
 mkdir -p "$act_data"
 launch_act "native local comparisons and permission recheck" patterns.js
 
+# Reviewed-topic recall uses saved synthetic history, then disconnects before reading.
+act_data="$data/topic-recall-journal"
+mkdir -p "$act_data"
+launch_act "native local reviewed-topic retrieval without a connected provider" topic-recall.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi
