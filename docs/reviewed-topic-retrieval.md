@@ -51,7 +51,7 @@ metadata. Hidden topics are not offered or accepted. An unavailable topic list
 has a retry action and does not disable literal journal search.
 
 Journal owns the projection. Reading consumes narrow keyword and semantic
-evidence interfaces, reusing the existing permission/revision checks. The browser
+evidence interfaces, reusing the existing permission/revision checks. Manifest reconstruction reads keyword definitions without loading the journal for unrelated lexical-run statistics. The browser
 adapter is synthetic. Schema 13 is unchanged: no new table, retained query,
 result cache, copied source text or embeddings are introduced. A future embedding
 adapter remains a separate optional extension under D-018/D-042. This delivery

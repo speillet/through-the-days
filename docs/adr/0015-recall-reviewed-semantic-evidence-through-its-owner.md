@@ -15,7 +15,7 @@ Reading obtains current run/source projections through a narrow evidence port.
 The semantic owner retains the whole-manifest freshness rule, including selected
 sources outside a narrower recall date/slot scope. Its source catalogue resolves
 IDs before Reading sees them: catalogue-local `source-1` and `passage-1` cannot
-serve as cross-run identity. The compatible public semantic view is preserved.
+serve as cross-run identity. The compatible public semantic view is preserved. Manifest reconstruction reads keyword definitions directly, avoiding the unrelated historical-count projection that would load every journal entry.
 
 Recall deduplicates original entry/revision/field/UTF-16 spans, while retaining
 separate supporting analysis methods and accepted review identities. Selecting
