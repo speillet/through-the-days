@@ -19,6 +19,78 @@ fn new(date: &str, template: &str) -> GuidedExercise {
     GuidedExercise::new(date, template, None).unwrap()
 }
 
+#[test]
+fn additional_cbt_reflections_are_independent_versioned_authored_records() {
+    let (_folder, journal) = journal();
+    let legacy = journal
+        .save_cbt_session(CbtSession::thought_record("2026-12-17", None), NOW)
+        .unwrap();
+    for (id, key) in [
+        ("cbt.coping-estimate.v1", "concern"),
+        ("cbt.positive-evidence.v1", "observation"),
+    ] {
+        let mut record = GuidedExercise::new("2026-12-17", id, None).unwrap();
+        record.answers.insert(
+            key.into(),
+            "Synthetic observation: une nuance 日本語 🌿".into(),
+        );
+        record.status = CbtStatus::Paused;
+        let saved = journal.save_guided_exercise(record, NOW).unwrap();
+        assert_eq!(journal.guided_exercise(&saved.id).unwrap(), saved);
+        assert_eq!(
+            journal.guided_exercise_history(&saved.id).unwrap(),
+            vec![saved.clone()]
+        );
+        let evidence = journal.cbt_evidence("2026-12-17", "2026-12-17").unwrap();
+        assert!(evidence.guided.iter().any(
+            |source| source.id == saved.id && source.excerpt.contains("Synthetic observation")
+        ));
+        assert_eq!(journal.cbt_session(&legacy.id).unwrap(), legacy);
+        assert!(journal.list().unwrap().is_empty());
+        assert!(journal.cbt_action_plans().unwrap().is_empty());
+        assert!(GuidedExercise::new("2026-12-17", &id.replace("v1", "v2"), None).is_err());
+    }
+}
+
+#[test]
+fn new_cbt_evidence_obeys_an_out_of_range_sources_permission_without_losing_answers() {
+    let (_folder, journal) = journal();
+    let mut entry = Entry::draft("2026-12-01", Slot::Morning);
+    entry.document = common::document("A fictional earlier concern.");
+    let mut entry = journal.save(entry).unwrap();
+    let mut records = Vec::new();
+    for (id, key) in [
+        ("cbt.coping-estimate.v1", "concern"),
+        ("cbt.positive-evidence.v1", "observation"),
+    ] {
+        let mut record = GuidedExercise::new("2026-12-17", id, Some(&entry.id)).unwrap();
+        record
+            .answers
+            .insert(key.into(), "A specific fictional observation.".into());
+        records.push(journal.save_guided_exercise(record, NOW).unwrap());
+    }
+    assert_eq!(
+        journal
+            .cbt_evidence("2026-12-17", "2026-12-17")
+            .unwrap()
+            .guided
+            .len(),
+        2
+    );
+    entry.include_in_insights = false;
+    journal.save(entry).unwrap();
+    assert!(
+        journal
+            .cbt_evidence("2026-12-17", "2026-12-17")
+            .unwrap()
+            .guided
+            .is_empty()
+    );
+    for record in records {
+        assert_eq!(journal.guided_exercise(&record.id).unwrap(), record);
+    }
+}
+
 fn analysed_act_start(journal: &Journal) -> CbtPracticeStart {
     use journal_core::{
         CbtApproach, CbtCycle, CbtHypothesis, CbtHypothesisKind, CbtQuote, CbtRetainedAnalysis,
@@ -225,7 +297,7 @@ fn later_act_attempt_retry_checks_chosen_date_and_template_without_overwriting_m
 fn reviewed_registry_is_bounded_shared_and_immutable() {
     let catalog = guided_catalog();
     assert_eq!(catalog.version, 1);
-    assert_eq!(catalog.templates.len(), 4);
+    assert_eq!(catalog.templates.len(), 6);
     assert!(catalog.framing.contains("Every question is optional"));
     let expected = [
         (
@@ -251,11 +323,33 @@ fn reviewed_registry_is_bounded_shared_and_immutable() {
     ];
     let bundled: serde_json::Value =
         serde_json::from_str(include_str!("../../../assets/act-templates.json")).unwrap();
-    assert_eq!(serde_json::to_value(catalog).unwrap(), bundled);
+    assert_eq!(
+        serde_json::to_value(&catalog.templates[..4]).unwrap(),
+        bundled["templates"]
+    );
+    assert_eq!(catalog.framing, bundled["framing"].as_str().unwrap());
     // Frozen after D-031 review: editing an existing v1 question must not silently change saved meanings.
     let reviewed: serde_json::Value =
         serde_json::from_str(include_str!("../../fixtures/act-templates-v1.json")).unwrap();
     assert_eq!(bundled, reviewed);
+    let cbt: serde_json::Value =
+        serde_json::from_str(include_str!("../../../assets/cbt-templates.json")).unwrap();
+    let reviewed_cbt: serde_json::Value =
+        serde_json::from_str(include_str!("../../fixtures/cbt-templates-v1.json")).unwrap();
+    assert_eq!(cbt, reviewed_cbt);
+    assert_eq!(
+        serde_json::to_value(&catalog.templates[4..]).unwrap(),
+        cbt["templates"]
+    );
+    for template in &catalog.templates[4..] {
+        assert!(!template.exercise.is_act());
+        assert!(journal_core::CbtApproach::Cbt.permits(template.exercise));
+        assert!(!journal_core::CbtApproach::Act.permits(template.exercise));
+        for step in &template.steps {
+            assert!(!step.question.is_empty());
+            assert!(!step.support.as_deref().unwrap().is_empty());
+        }
+    }
     for (id, exercise, keys) in expected {
         let template = catalog.template(id).unwrap();
         assert_eq!(template.exercise, exercise);

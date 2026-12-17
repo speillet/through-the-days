@@ -1,6 +1,6 @@
 import { addDays, isIsoDate } from "../../domain/dates";
 import { documentText } from "../../domain/entry";
-import { templateForExercise } from "../../domain/guided";
+import { isActExercise } from "../../domain/guided";
 import {
   ANALYSIS_STANCES,
   EXERCISES,
@@ -192,12 +192,12 @@ export function checkedOutput(
       hypothesis.qualifying.length > 2 ||
       hypothesis.exercises.length < 1 ||
       hypothesis.exercises.length > 2 ||
-      hypothesis.exercises.some((id) => !Object.hasOwn(EXERCISES, id)) ||
+      hypothesis.exercises.some((id) => !Object.hasOwn(EXERCISES, id) || id === "copingEstimate" || id === "positiveEvidence") ||
       hypothesis.exercises.some((id) =>
         approach === "cbt"
-          ? !!templateForExercise(id)
+          ? !!isActExercise(id)
           : approach === "act"
-            ? !templateForExercise(id)
+            ? !isActExercise(id)
             : false,
       ) ||
       new Set(hypothesis.exercises).size !== hypothesis.exercises.length

@@ -442,7 +442,7 @@ fn retry_after_the_owner_exits_protects_and_upgrades_a_schema_six_journal() {
     assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(13)
+        Some(14)
     );
     assert_eq!(blocked.lock().list_entries().unwrap().len(), 2);
     let backups = blocked.list_backups().unwrap();
@@ -3417,7 +3417,7 @@ fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(13)
+        Some(14)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
@@ -3482,7 +3482,7 @@ fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
     assert_eq!(app.lock().list_trash().unwrap(), trash);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(13)
+        Some(14)
     );
     drop(app);
     let reopened = fixture.launch();
@@ -3514,7 +3514,7 @@ fn schema_six_waits_for_a_verified_backup_before_guided_act_writes() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(13)
+        Some(14)
     );
     let mut draft =
         journal_core::GuidedExercise::new("2026-12-03", "act.defusion.v1", None).unwrap();

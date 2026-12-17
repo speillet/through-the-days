@@ -22,6 +22,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = {
     "emotion": {"previous": "ee357c58a677e7f1075e4173630fa3d37b0126fc", "schema": 5, "fixture": "schema-v5.sql"},
+    "cbt-library": {"previous": "e0d7a46b764c25d1b38456cc9fa7e5dd5cf16776", "schema": 13, "fixture": "schema-v13.sql"},
     "act": {"previous": "7367505efb933b097f0082aaf1b4296cd091d2a0", "schema": 6, "fixture": "schema-v6.sql"},
 }
 # Public synthetic test passphrase, deliberately unrelated to any app credential.
@@ -103,10 +104,12 @@ ACT_RECORD = r'''let mut exercise = journal_core::GuidedExercise::new("2026-12-0
             assert_eq!(journal.guided_exercise_history(&saved.id)?.len(), 1);'''
 
 
+CBT_RECORD = ACT_RECORD.replace('act.values-action.v1', 'cbt.coping-estimate.v1').replace('\"value\"', '\"concern\"')
+
 def driver_source(profile, current_schema, current):
     # The archived reader must compile using only its own public API. The new
     # guided-record fragment therefore exists exclusively in the current driver.
-    record = (ACT_RECORD if profile == "act" else EMOTION_RECORD) if current else ""
+    record = (CBT_RECORD if profile == "cbt-library" else ACT_RECORD if profile == "act" else EMOTION_RECORD) if current else ""
     return DRIVER.replace("__OLD_SCHEMA__", str(PROFILES[profile]["schema"])).replace("__CURRENT_SCHEMA__", str(current_schema)).replace("__UPGRADED_RECORD__", record)
 
 
@@ -179,7 +182,7 @@ def main():
     if options.native_smoke and options.profile != "emotion":
         arguments.error("--native-smoke uses the emotion profile; the separate ACT native journey covers ACT UI recovery")
     profile = PROFILES[options.profile]
-    current_schema = int(re.search(r"const SCHEMA_VERSION: u32 = (\d+);", (ROOT / "crates/journal-core/src/schema.rs").read_text()).group(1))
+    current_schema = int(re.search(r"const SCHEMA_VERSION: u32 = (\d+);", (ROOT / "crates/journal-core/src/persistence/schema.rs").read_text()).group(1))
     assert current_schema > profile["schema"], "The current reader must be newer than the selected previous reader"
     cargo = shutil.which("cargo") or str(Path.home() / ".cargo/bin/cargo")
     with tempfile.TemporaryDirectory(prefix=f"ttd-{options.profile}-reader-") as temporary:
@@ -187,7 +190,7 @@ def main():
         old = temp / f"schema{profile['schema']}"
         old.mkdir()
         source = subprocess.check_output(
-            ["git", "archive", profile["previous"], "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/journal-core", "apps/desktop/src-tauri"],
+            ["git", "archive", profile["previous"], "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates", "apps"],
             cwd=ROOT,
         )
         with tarfile.open(fileobj=io.BytesIO(source)) as archive:
@@ -204,8 +207,15 @@ def main():
         old_binary = build(old, cargo, environment, driver_source(options.profile, current_schema, current=False))
         current = temp / f"schema{current_schema}"
         shutil.copytree(old, current, ignore=shutil.ignore_patterns("reader-probe"))
-        shutil.rmtree(current / "crates/journal-core")
-        shutil.copytree(ROOT / "crates/journal-core", current / "crates/journal-core")
+        # Current core now depends on extracted workspace crates. Copy the complete
+        # locked Rust workspace so both readers compile against their own sources.
+        for name in ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]:
+            shutil.copy2(ROOT / name, current / name)
+        for name in ["crates", "apps/desktop/src-tauri", "apps/terminal"]:
+            destination = current / name
+            if destination.exists():
+                shutil.rmtree(destination)
+            shutil.copytree(ROOT / name, destination)
         # Separate targets also prevent same-name example artefacts from being reused
         # when copying the two otherwise identical package/workspace manifests.
         environment["CARGO_TARGET_DIR"] = str(temp / "target-current")

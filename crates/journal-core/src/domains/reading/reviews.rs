@@ -257,7 +257,7 @@ impl Journal {
                     cbt.started,plural(cbt.started,"worksheet","worksheets"),cbt.completed,cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
                 } else {
                     summary.push_str(&format!(
-                    " Exercise records on chosen dates: {} {} started, {} completed ({} ACT {}); {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). Reflection completion is not an action outcome, value achievement or measure of improvement; plans do not add reported actions or wins.",
+                    " Exercise records on chosen dates: {} {} started, {} completed ({} guided {}); {} action {} (Done: {}, Partly: {}, Not yet: {}, No longer relevant: {}, Not reviewed: {}). Reflection completion is not an action outcome, value achievement or measure of improvement; plans do not add reported actions or wins.",
                     cbt.started,plural(cbt.started,"reflection","reflections"),cbt.completed,cbt.guided.len(),plural(cbt.guided.len(),"reflection","reflections"),cbt.plans.len(),plural(cbt.plans.len(),"plan","plans"),done,partly,not_yet,no_longer,unreviewed));
                 }
             }

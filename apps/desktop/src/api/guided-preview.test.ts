@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryApi, createMemoryStorage, MEMORY_STORAGE_KEY } from './memory';
-import { ACT_TEMPLATES, newGuidedExercise } from '../domain/guided';
+import { ACT_TEMPLATES, GUIDED_TEMPLATES, newGuidedExercise } from '../domain/guided';
 import { newThoughtRecord } from '../domain/cbt';
 import { newDraft } from '../domain/entry';
 import type { CbtAnalysisOutput } from './practice-types';
@@ -13,6 +13,38 @@ const setup = () => {
 };
 
 describe('bounded guided records through JournalApi', () => {
+  it('keeps the expanded manual choices outside the evaluated AI suggestion vocabulary', async () => {
+    const hypothesis = {
+      kind: 'prediction' as const, recurring: false,
+      evidence: [{ source: 'source-1', quote: 'A fictional concern about tomorrow.' }], qualifying: [],
+      cycle: { situation: null, thought: null, feeling: null, response: null, shortTerm: null, longerTerm: null },
+      exercises: ['copingEstimate' as const],
+    };
+    const api = createMemoryApi({ journalAnalysis: { model: 'synthetic-model', respond: async () => ({ acuteSupport: false, stance: 'explore', hypotheses: [hypothesis] }) } });
+    const source = await api.saveEntry({ ...newDraft('2026-12-17', 'morning', 'Europe/Paris'), document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A fictional concern about tomorrow.' }] }] } });
+    const choices = [{ entryId: source.id, revision: source.revision, field: 'writing' as const }];
+    const preview = await api.prepareCbtJournalAnalysis('synthetic-model', choices, 'cbt');
+    await expect(api.sendCbtJournalAnalysis(preview.id)).rejects.toMatchObject({ code: 'aiInvalidOutput' });
+    expect(await api.cbtPractices()).toEqual([]);
+    expect(await api.guidedExercises()).toEqual([]);
+  });
+  it('uses guided CBT attempts on separate dates while preserving the original seven-answer worksheet', async () => {
+    const api = createMemoryApi();
+    const legacy = await api.saveCbtSession(newThoughtRecord('2026-12-17'));
+    const request = { operationId: crypto.randomUUID(), target: 'A fictional concern to revisit.', date: '2026-12-17', exercise: 'copingEstimate' as const };
+    const first = await api.createCbtPractice(request);
+    expect(first.attempt.guided).toMatchObject({ templateId: 'cbt.coping-estimate.v1', date: request.date });
+    expect(first.attempt.session).toBeNull();
+    expect(first.attempt.plan).toBeNull();
+    const operation = crypto.randomUUID();
+    const later = await api.createCbtPracticeAttempt(first.practice.id, first.practice.revision, '2026-12-18', 'positiveEvidence', operation);
+    expect(later.guided).toMatchObject({ templateId: 'cbt.positive-evidence.v1', date: '2026-12-18' });
+    expect(later.guided!.id).not.toBe(first.attempt.guided!.id);
+    await expect(api.createCbtPracticeAttempt(first.practice.id, first.practice.revision, '2026-12-18', 'positiveEvidence', operation)).resolves.toEqual(later);
+    expect(await api.cbtActionPlans()).toEqual([]);
+    expect(await api.cbtSession(legacy.id)).toEqual(legacy);
+    expect((await api.cbtSession(legacy.id)).answers).toHaveLength(7);
+  });
   it('accepts a person-chosen ACT template beyond the two AI proposals and scrubs only generated source material', async () => {
     // Deliberate multilingual fixture.
     const storage = createMemoryStorage();
@@ -43,7 +75,7 @@ describe('bounded guided records through JournalApi', () => {
     const { api, reopen } = setup();
     const legacy = await api.saveCbtSession(newThoughtRecord('2026-12-03'));
     // Deliberate multilingual fixture.
-    for (const template of ACT_TEMPLATES) {
+    for (const template of GUIDED_TEMPLATES) {
       const draft = newGuidedExercise(template, '2026-12-03');
       draft.answers[template.steps[0].key] = 'Une réflexion fictive. 日本語 🌿';
       draft.status = 'paused';

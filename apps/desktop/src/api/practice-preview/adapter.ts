@@ -1,5 +1,5 @@
 // Browser-only practice authority. It stores synthetic records and cannot contact a provider.
-import { templateForExercise } from "../../domain/guided";
+import { isActExercise } from "../../domain/guided";
 import type {
   CbtApproach,
   CbtAnalysisPreview,
@@ -312,8 +312,8 @@ export function createPracticePreview(
       const approach = operation.preview.approach ?? "cbt";
       if (
         !Object.hasOwn(EXERCISES, request.exercise) ||
-        (approach === "act" && !templateForExercise(request.exercise)) ||
-        (approach === "cbt" && templateForExercise(request.exercise))
+        (approach === "act" && !isActExercise(request.exercise)) ||
+        (approach === "cbt" && isActExercise(request.exercise))
       )
         fail("aiInvalidOutput");
       const analysis: CbtRetainedAnalysis = {

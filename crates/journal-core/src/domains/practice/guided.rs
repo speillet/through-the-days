@@ -1,4 +1,4 @@
-//! Bounded, versioned ACT records; authored answers remain independent of model material.
+//! Bounded, versioned reflections; authored answers remain independent of model material.
 use crate::domains::ports::EntryReader;
 use crate::{
     CbtExercise, CbtStatus, Error, Journal, model::parse_date, store::TRASH_RETENTION_SECONDS,
@@ -50,8 +50,16 @@ pub fn guided_catalog() -> &'static GuidedCatalog {
     reason = "compiled-in first-party registry is checked through the public template/save/recovery tests"
 )]
 fn parse_catalog() -> GuidedCatalog {
-    serde_json::from_str(include_str!("../../../assets/act-templates.json"))
-        .expect("the bundled ACT registry is valid")
+    // Keep the original voluntary-exit framing and immutable ACT definitions intact.
+    // Each UI catalogue presents the reviewed framing from its corresponding asset.
+    let mut catalog: GuidedCatalog =
+        serde_json::from_str(include_str!("../../../assets/act-templates.json"))
+            .expect("the bundled ACT registry is valid");
+    let cbt: GuidedCatalog =
+        serde_json::from_str(include_str!("../../../assets/cbt-templates.json"))
+            .expect("the bundled CBT registry is valid");
+    catalog.templates.extend(cbt.templates);
+    catalog
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

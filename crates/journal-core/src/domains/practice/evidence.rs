@@ -137,6 +137,8 @@ impl Journal {
                     crate::CbtExercise::ActPresentMoment => "noticed",
                     crate::CbtExercise::ActAcceptance => "experience",
                     crate::CbtExercise::ActValuesAction => "value",
+                    crate::CbtExercise::CopingEstimate => "concern",
+                    crate::CbtExercise::PositiveEvidence => "observation",
                     _ => return Err(Error::Cbt),
                 };
                 let text = record
