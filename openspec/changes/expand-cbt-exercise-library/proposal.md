@@ -31,4 +31,4 @@ Sources: appendix INT-09 (§11); README_THROUGH_THE_DAYS.md §§13, 18.8. This i
 
 Out of scope: diagnoses, clinical effectiveness claims, mandatory reframing, arbitrary model actions, new counter logic, and duplication of the existing experiment store.
 
-Decision gate: review the remaining P2 template wording and bounded steps (O-012) before delivering this library. D-031 already confirms the canonical ACT values/action content; catalogue integration does not duplicate or reopen that approval. ACT delivery alone does not deliver this P2 catalogue.
+Decision gate resolved by D-043 on 17 December 2026: keep the exact version-1 contents in templates.md, including the remaining P2 wording, bounded steps and experiment presentation (O-012). D-031 already confirms the canonical ACT values/action content; catalogue integration does not duplicate or reopen that approval. ACT delivery alone does not deliver this P2 catalogue.

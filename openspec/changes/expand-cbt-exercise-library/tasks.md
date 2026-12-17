@@ -1,10 +1,10 @@
 # Tasks for the extended offline exercise library
 
-Status: P2 draft; no tasks are complete. This change is independent of phase-3 archive.
+Status: reviewed contents approved by D-043; implementation verification in progress. This change is independent of phase-3 archive.
 
 ## 1. Reviewed template definitions
 
-- [ ] 1.1 Resolve the remaining P2 portion of O-012 by documenting exact English steps and optional outputs for the additional catalogue entries; reuse D-031's already approved canonical ACT values/action content and verify bounded, inspectable content with no diagnostic/effectiveness claim or unsafe assignment.
+- [x] 1.1 Resolve the remaining P2 portion of O-012 by documenting exact English steps and optional outputs for the additional catalogue entries; reuse D-031's already approved canonical ACT values/action content and verify bounded, inspectable content with no diagnostic/effectiveness claim or unsafe assignment.
 - [ ] 1.2 Define stable template IDs/versions using the reviewed bounded record boundary without rewriting legacy thought-record answers; verify a definition update preserves the original version and answers of an older synthetic exercise.
 - [ ] 1.3 Integrate this catalogue with the actual fixed seven-answer implementation and delivered versioned guided-record boundary; reference immutable `act.values-action.v1` and verify this catalogue adds no duplicate definition, action plan, outcome or content-review authority.
 

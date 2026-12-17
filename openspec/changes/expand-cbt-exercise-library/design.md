@@ -16,6 +16,10 @@ The current implemented thought record is a fixed seven-answer aggregate, so thi
 
 Review the remaining P2 wording/steps under O-012 before shipping each new template; canonical ACT values/action content remains approved under D-031. No diagnostic or clinical-effectiveness claim is implied. Optional AI suggestions reuse llm-assistance's shared boundary and at-most-two choice rule; delivered manual templates work without any model.
 
+D-043 now confirms the exact [version-1 contents](templates.md). Register `cbt.coping-estimate.v1` and `cbt.positive-evidence.v1` beside the unchanged ACT definitions. Distinguish an exercise's therapy approach from its use of a guided record: CBT guided records are not ACT. New manual choices do not expand the evaluated AI suggestion vocabulary.
+
+Schema 14 is the minimum-reader barrier for these new meanings and expands the bounded `cbt_practice_operations.exercise` CHECK. Freeze schema 13 from main e0d7a46; require a verified encrypted pre-upgrade backup and preserve all existing payloads/operation identities through the table rebuild. Recovery upgrades older supported images through the same steps. Exercise IDs, dates and source identities remain immutable; histories and Trash reuse the existing authority. No new CRUD IPC or parallel storage is needed.
+
 ## Risks / Trade-offs
 
 A broad library can overwhelm choice: offer deliberate selection and at most two optional suggestions. Avoid forced reframing and prescriptive unsafe tasks. Undelivered templates must remain clearly unavailable while original manual workflows stay usable.
