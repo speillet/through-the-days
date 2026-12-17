@@ -3,10 +3,17 @@
 // locale and time zone are French on purpose: the interface must stay English.
 
 import { defineConfig, devices } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const PORT = Number(process.env.TTD_E2E_PORT ?? 1430);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const previewDir = `node_modules/.cache/ttd-e2e-${PORT}`;
+// Package reinstalls remove node_modules while a preview can still be serving it.
+// Keep compiled output outside that tree, isolated by checkout and server port.
+const checkout = createHash('sha256').update(import.meta.url).digest('hex').slice(0, 12);
+const previewDir = join(tmpdir(), `ttd-e2e-${checkout}-${PORT}`);
+const previewArgument = `'${previewDir.replaceAll("'", "'\\''")}'`;
 const CI = Boolean(process.env.CI);
 
 const context = {
@@ -37,7 +44,7 @@ export default defineConfig({
   ],
   webServer: {
     // Build the Tauri frontend into a test-only directory for this server.
-    command: `npm run build -- --mode e2e --outDir ${previewDir} && npx vite preview --outDir ${previewDir} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run build -- --mode e2e --outDir ${previewArgument} --emptyOutDir && npx vite preview --outDir ${previewArgument} --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !CI && !process.env.TTD_E2E_PORT,
     timeout: 60_000,
