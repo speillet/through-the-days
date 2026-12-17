@@ -8,7 +8,7 @@ The appendix proposes additional optional exercises after the original manual CB
 
 - Deliver a P2 catalogue of bounded, inspectable offline templates for Behavioural Experiment, Coping Estimate, Positive Evidence Journal, and Values-to-Action Reflection.
 - Reuse existing sessions, approved action plans/experiments, and shared AI controls rather than introducing another plan store.
-- Reference the one delivered immutable `act.values-action.v1` definition in [ACT practices](../../../docs/act-practices.md) for Values-to-Action; this catalogue does not own a duplicate template, content-review gate or ACT plan store.
+- Reference the one delivered immutable `act.values-action.v1` definition in [ACT practices](../../../../docs/act-practices.md) for Values-to-Action; this catalogue does not own a duplicate template, content-review gate or ACT plan store.
 - Keep the original three manual exercises usable while the extension is unavailable; optional suggestions never choose for the person.
 
 ## Capabilities
@@ -27,7 +27,7 @@ Milestone: P2 follow-up alongside phase 4.1; outside phase 3's completion scope 
 
 Dependencies: the original manual cbt-worksheets and action-plan/experiment behavior, plus the delivered bounded guided-record authority for templates with different fields. Values-to-Action reuses the approved ACT definition in `crates/journal-core/assets/act-templates.json`. No model installation or remote credential is required for manual template use.
 
-Sources: appendix INT-09 (§11); README_THROUGH_THE_DAYS.md §§13, 18.8. This is proposed behavior, not an implemented or clinically validated treatment.
+Sources: appendix INT-09 (§11); README_THROUGH_THE_DAYS.md §§13, 18.8. The reviewed software is delivered and verified in this independent change; it is not clinically validated treatment.
 
 Out of scope: diagnoses, clinical effectiveness claims, mandatory reframing, arbitrary model actions, new counter logic, and duplication of the existing experiment store.
 

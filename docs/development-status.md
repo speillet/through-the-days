@@ -1,5 +1,15 @@
 # Development status
 
+## Extended offline CBT library on December 17, 2026
+
+This continuation starts from merged main `e0d7a46` (PR #199). D-043 confirms the remaining O-012 contents: **Coping estimate**, **Positive evidence journal** and the existing behavioural-experiment presentation. **CBT & ACT Exercises → Exercise library** previews every optional question without creating a record or contacting a model. The two new versioned CBT records reuse the guided authority, histories, Trash, flexible dated attempts and explicit plan ownership. Values-to-action opens the unchanged canonical `act.values-action.v1`; the original seven-answer worksheet and manual plans remain available. Reading excerpts and source return identify the actual CBT template.
+
+Schema 14 is the protected minimum-reader barrier. The frozen schema-13 fixture proves exact row preservation, verified encrypted pre-upgrade backup and restoration through the same upgrade. The actual previous reader refuses the new live journal without changing database bytes/WAL content and restores its compatible old backup separately. No new CRUD IPC, duplicate plan store, automatic outcome or journal-completion change is introduced. New manual choices do not expand the evaluated AI suggestion vocabulary; CI now includes its shared `practice-models` test.
+
+The full Rust workspace passes 656 cases with six live-only evaluations ignored; final focused guided (14 cases) and shared-vocabulary (one case) suites include the two additional boundaries. Strict workspace Clippy, formatting and TypeScript pass. Five App library, eighteen guided-preview, five reading and six new compiled browser cases pass. The signed debug macOS bundle builds; twenty-one existing and two new isolated native scenarios pass across the full and corrected focused runs. The clean-commit push guard checks the complete interface/browser suites before publication. [Library use and evidence](cbt-exercise-library.md) records limits and the smoke-script corrections.
+
+The independent library change completes 5/5 tasks, synchronizes its verified main spec and is archived on December 17. Original physical native acceptance remains with its owning changes. Ask My Journal still awaits its independent live model evaluation; no paid API request or personal journal is used in this continuation.
+
 ## Reviewed-topic retrieval on December 15, 2026
 
 The continuation starts from merged main `8fc1a48` (PR #169). D-042 adds

@@ -75,7 +75,7 @@ D-030 and D-031 are implemented in [journal-led ACT and offline reflections](act
 
 Flexible paths keep distinct dated typed attempts and optional review. Creating an ACT-origin action requires editable preview and explicit confirmation, then reuses the existing plan/outcome authority. Weekly Review and the optional timeline use appropriately labelled ACT sources with the existing permission rules and no inferred action, win or value achievement. [ADR 0006](adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md) records the storage trade-off.
 
-Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require verified encrypted pre-upgrade backup; ordinary current-build restore produces schema 7. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The later P2 library remains separate and references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
+Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require verified encrypted pre-upgrade backup; ordinary current-build restore produces schema 7. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The independently delivered P2 library (D-043) references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
 
 ### Front-end follow-up — Terminal journal (implemented; manual acceptance pending)
 
@@ -115,7 +115,7 @@ Semantic AI topics follow local phase 4 in [add-semantic-topic-exploration](../o
 - [ ] Ask My Journal: local scope/source reading, bounded answers, retention and feedback are implemented; independent live model evaluation and activation remain pending. See [software evidence and limits](ask-my-journal.md).
 - [x] Local Personal Patterns reusing shared metrics, denominators, current methods and qualified associations (D-041; [software evidence](personal-patterns.md)).
 - [x] Local retrieval of previously accepted topic associations, preserving distinct versioned analysis metadata and source permissions (D-042; [software evidence](reviewed-topic-retrieval.md)). Embeddings and semantic score comparisons remain separate extensions.
-- [ ] Add the expanded offline CBT library after the original manual exercises work.
+- [x] Expanded offline CBT library: two reviewed versioned reflections, existing behavioural experiment and canonical ACT values/action reuse (D-043; [software evidence](cbt-exercise-library.md)).
 - [ ] Keep embeddings/model wording optional; verify source invalidation, untrusted-content handling, and per-request remote consent.
 
 **Acceptance:** Every quote resolves to an authorised saved revision or the app reports insufficient evidence. No query changes a journal, score, goal event, win, or experiment. This phase is not a prerequisite for the first usable journal.
@@ -153,7 +153,7 @@ Semantic AI topics follow local phase 4 in [add-semantic-topic-exploration](../o
 | T | [add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) (implemented; manual acceptance pending) | Full-screen `diary` terminal front end for the same journal, one program at a time: writing, check-in, reading and backup without AI |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
-| 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |
+| 4.1b | [expand-cbt-exercise-library](../openspec/changes/archive/2026-12-17-expand-cbt-exercise-library/proposal.md) | P2: reviewed offline templates delivered and independently archived; original phase-3 acceptance remains open |
 | 5 | [add-chatgpt-analytics](../openspec/changes/add-chatgpt-analytics/proposal.md) | Phase 5: manual import and auditable analytics |
 | 6 | [ship-macos-and-approved-exports](../openspec/changes/ship-macos-and-approved-exports/proposal.md) | Phase 6: wider distribution, private portability and separately approved Hugo aggregates |
 

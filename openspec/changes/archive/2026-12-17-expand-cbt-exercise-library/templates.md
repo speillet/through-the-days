@@ -79,7 +79,7 @@ Optional output: one dated, versioned reflection. It is not a separate daily jou
 
 Catalogue label: **Values-to-action reflection**. The opened reflection keeps its canonical title **What matters, one small step**.
 
-Reference the exact existing `act.values-action.v1` definition, version `1`, in [the immutable ACT asset](../../../crates/journal-core/assets/act-templates.json). Keep its ACT framing, five optional questions and support copy unchanged, including person-chosen values and manageable action. D-031 already approves these contents.
+Reference the exact existing `act.values-action.v1` definition, version `1`, in [the immutable ACT asset](../../../../crates/journal-core/assets/act-templates.json). Keep its ACT framing, five optional questions and support copy unchanged, including person-chosen values and manageable action. D-031 already approves these contents.
 
 Optional output and route: the existing ACT guided record and its existing optional action-plan link. No second definition, record format, approval, plan, outcome or review authority.
 

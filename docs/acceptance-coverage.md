@@ -200,7 +200,7 @@ All 72 family targets are independently clicked in each browser at desktop/light
 
 ## Delivered ACT software coverage (D-030–D-031)
 
-[ACT delivery](act-practices.md) records the verified journal-led and offline scope. D-031 approves the exact four immutable version-1 contents; O-012 remains open for later P2 library content. The new tests exercise ACT-specific boundaries rather than relying on earlier CBT totals.
+[ACT delivery](act-practices.md) records the verified journal-led and offline scope. D-031 approves the exact four immutable version-1 contents; D-043 subsequently approves the additional P2 library contents; its separate implementation evidence is below. The new tests exercise ACT-specific boundaries rather than relying on earlier CBT totals.
 
 | Delivered slice | Observable acceptance | Evidence boundary |
 |---|---|---|
@@ -331,3 +331,18 @@ authored note, goal, exercise or win is changed by a question or its feedback.
 Local Personal Patterns also covers case 32 through hidden-metric and Gentle-view App/browser journeys, and cases 10/19 through the read-only port and inert-instruction native journey. It makes no model request. Original manual macOS acceptance remains open. See [methods and evidence](personal-patterns.md).
 
 D-042 reviewed-topic retrieval extends case 30 with currently accepted nonliteral evidence and cases 31/32/35 with separate method/review provenance, Gentle view and read-only source handling. Evidence: topic_recall.rs, topic-recall.test.ts, TopicRecall.test.tsx, ApiProvider semantic notification tests, topic-recall.spec.ts and the isolated native recall script. See [methods and limits](reviewed-topic-retrieval.md). Embeddings and original manual Mac checks remain open.
+
+## Extended offline CBT library (D-043)
+
+[Library usage and verification](cbt-exercise-library.md) owns the independent P2 delivery, not phase-3 closure. Content review approves two immutable CBT definitions and the existing experiment presentation; canonical ACT values remains unchanged under D-031.
+
+| Requirement | Observable verification |
+| --- | --- |
+| Optional offline library and canonical reuse | `ExtendedLibrary.test.tsx`, `cbt-library.spec.ts`: all questions optional; preview creates nothing; multilingual pause/restart; one existing experiment plan; exact ACT values definition; unknown version uneditable; original thought record usable. |
+| Versioned answers and dated follow-up | Public `guided` and `act_compatibility` SQLite suites plus `guided-preview.test.ts`: six immutable reviewed templates, separate typed CBT attempts, stable retry identities, old answers/history preserved, no implicit plan or journal mutation. |
+| Source labels and permissions | Public guided evidence/provenance suites; `ReadingAct.test.tsx` verifies both new CBT labels and original-answer/collection return; existing transitive source-exclusion, deletion and generated-history scrubbing cases remain controlling. |
+| Protected schema 14 | Frozen schema-13 fixture; verified encrypted pre-upgrade backup, exact row preservation and current-build restore. `verify-emotion-reader.py --profile cbt-library` builds the actual schema-13 reader and verifies refusal without data writes plus both compatible recovery routes. |
+| Bounded optional assistance | Native shared hypothesis validator, typed synthetic output/refusal and existing analysis suites: new manual kinds are not added to evaluated model output; at most two suggestions, person-chosen exercise. |
+| Actual desktop persistence | `cbt-library.js` and `cbt-library-recover.js`: native forms, typed dated attempts, explicit plan retry, Trash, encrypted safety recovery and restart in an isolated development folder. Final run evidence is recorded in the library document. |
+
+This scope claims no clinical validation and does not complete the original physical native acceptance.
