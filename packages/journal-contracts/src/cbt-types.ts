@@ -21,7 +21,7 @@ export interface CbtActionPlan {
   reviewAt: number | null; reminderEnabled: boolean; reminderConsumedAt: number | null;
   outcome: CbtOutcome | null; observation: string; lesson: string; outcomeAt: number | null;
   createdAt: number; updatedAt: number; includeInInsights: boolean;
-  /** Typed ACT origin; legacy sessionId keeps its original meaning. */
+  /** Typed guided-reflection origin; legacy sessionId keeps its original meaning. */
   guidedExerciseId?: string | null;
 }
 export interface CbtTrashItem { session: CbtSession; deletedAt: number; expiresAt: number }

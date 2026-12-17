@@ -323,7 +323,7 @@ fn schema_twelve_is_upgraded_only_after_a_verified_backup_and_corrupt_question_m
     let migrated =
         Journal::migrate_with_backup(&path, data.path(), common::PASSPHRASE, common::NOW + 1)
             .unwrap();
-    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(13));
+    assert_eq!(journal_core::schema_version(&path).unwrap(), Some(14));
     assert!(migrated.question_answers().unwrap().is_empty());
 }
 

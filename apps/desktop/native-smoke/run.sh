@@ -78,6 +78,17 @@ launch_act "relaunch and continue ACT without a provider" act-recover.js
 launch_act "native manual ACT and encrypted recovery" act.js
 launch_act "relaunch after encrypted ACT recovery" act-recover.js
 
+act_data="$data/cbt-library-journal"
+mkdir -p "$act_data" "$data/cbt-library-backups"
+python3 - "$act_data" "$data/cbt-library-backups" <<'PY'
+import json
+from pathlib import Path
+import sys
+Path(sys.argv[1], "backup-plan.json").write_text(json.dumps({"folder": sys.argv[2], "remember": False}))
+PY
+launch_act "native extended CBT library and encrypted recovery" cbt-library.js
+launch_act "relaunch extended CBT records and dated attempts" cbt-library-recover.js
+
 # Semantic IPC shares the same guarded in-memory provider, in its own empty journal.
 act_data="$data/semantic-journal"
 mkdir -p "$act_data"

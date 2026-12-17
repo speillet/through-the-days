@@ -5,7 +5,7 @@ import type {
   CbtHypothesisKind,
   CbtSourceField,
 } from '../api/practice-types';
-import { ACT_TEMPLATES } from './guided';
+import { GUIDED_TEMPLATES } from './guided';
 export const APPROACHES: Record<CbtApproach, string> = { cbt: 'CBT', act: 'ACT', both: 'CBT and ACT' };
 
 export const SOURCE_FIELDS: Record<CbtSourceField, string> = {
@@ -21,7 +21,7 @@ export const EXERCISES: Record<CbtExercise, string> = {
   thoughtRecord: 'Thought record',
   smallAction: 'One small action',
   problemSolving: 'Problem solving',
-  ...Object.fromEntries(ACT_TEMPLATES.map((template) => [template.exercise, template.title])),
+  ...Object.fromEntries(GUIDED_TEMPLATES.map((template) => [template.exercise, template.title])),
 } as Record<CbtExercise, string>;
 export const EXERCISE_REASONS: Record<CbtExercise, string> = {
   thoughtRecord:
@@ -30,7 +30,7 @@ export const EXERCISE_REASONS: Record<CbtExercise, string> = {
     'Choose one manageable action and later record what you observed, without assuming it will change how you feel.',
   problemSolving:
     'Separate what you can influence from what you cannot, consider options and choose a feasible step.',
-  ...Object.fromEntries(ACT_TEMPLATES.map((template) => [template.exercise, template.purpose])),
+  ...Object.fromEntries(GUIDED_TEMPLATES.map((template) => [template.exercise, template.purpose])),
 } as Record<CbtExercise, string>;
 export const HYPOTHESES: Record<CbtHypothesisKind, string> = {
   broadConclusion: 'A specific setback may be becoming a broader conclusion about yourself.',

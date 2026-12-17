@@ -36,7 +36,7 @@ fn newer_or_foreign_databases_are_unsupported_and_left_unchanged() {
     let journal_tables = "CREATE TABLE journal_entries(id TEXT PRIMARY KEY,entry_date TEXT,slot TEXT,revision INTEGER,payload TEXT);
         CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT);";
     let newer = directory.path().join("newer.sqlite");
-    execute(&newer, &format!("{journal_tables} PRAGMA user_version=14;"));
+    execute(&newer, &format!("{journal_tables} PRAGMA user_version=15;"));
     let foreign = directory.path().join("foreign.sqlite");
     execute(
         &foreign,
@@ -54,7 +54,7 @@ fn newer_or_foreign_databases_are_unsupported_and_left_unchanged() {
     );
 
     let cases = [
-        (&newer, Ok(Some(14))),
+        (&newer, Ok(Some(15))),
         (&foreign, Ok(Some(0))),
         (&current_without_tables, Ok(Some(2))),
         (&negative, Err(Error::Unsupported)),
@@ -107,7 +107,7 @@ fn missing_domain_tables_are_refused_before_writes_or_backup() {
         "guided_plan_operations",
     ];
     let mut failures = Vec::new();
-    for version in [5, 6, 7, 8, 9, 10, 11, 12, 13] {
+    for version in [5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
         let tables = practice
             .iter()
             .chain(guided.iter().filter(|_| version >= 7))
@@ -140,11 +140,14 @@ fn missing_domain_tables_are_refused_before_writes_or_backup() {
                 10 => execute(&path, include_str!("../../common/schema-v10.sql")),
                 11 => execute(&path, include_str!("../../common/schema-v11.sql")),
                 12 => execute(&path, include_str!("../../common/schema-v12.sql")),
+                13 => execute(&path, include_str!("../../common/schema-v13.sql")),
                 _ => drop(Journal::open(&path).unwrap()),
             }
             execute(
                 &path,
-                &format!("DROP TABLE {table}; PRAGMA journal_mode=DELETE;"),
+                &format!(
+                    "PRAGMA foreign_keys=OFF; DROP TABLE {table}; PRAGMA journal_mode=DELETE;"
+                ),
             );
             let before = fs::read(&path).unwrap();
             let opening = Journal::open(&path).err();
@@ -175,13 +178,13 @@ fn missing_or_empty_files_open_as_a_fresh_current_journal() {
     let journal = Journal::open(&missing).unwrap();
     assert!(journal.list().unwrap().is_empty());
     drop(journal);
-    assert_eq!(schema_version(&missing), Ok(Some(13)));
+    assert_eq!(schema_version(&missing), Ok(Some(14)));
 
     let empty = directory.path().join("empty.sqlite");
     fs::write(&empty, b"").unwrap();
     assert_eq!(schema_version(&empty), Ok(None));
     Journal::open(&empty).unwrap();
-    assert_eq!(schema_version(&empty), Ok(Some(13)));
+    assert_eq!(schema_version(&empty), Ok(Some(14)));
 
     let folder = directory.path().join("unused-backups");
     let fresh = directory.path().join("fresh.sqlite");

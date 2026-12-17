@@ -31,6 +31,8 @@ pub enum CbtExercise {
     ThoughtRecord,
     SmallAction,
     ProblemSolving,
+    CopingEstimate,
+    PositiveEvidence,
     ActDefusion,
     ActPresentMoment,
     ActAcceptance,
@@ -39,6 +41,8 @@ pub enum CbtExercise {
 impl CbtExercise {
     pub fn template_id(self) -> Option<&'static str> {
         match self {
+            Self::CopingEstimate => Some("cbt.coping-estimate.v1"),
+            Self::PositiveEvidence => Some("cbt.positive-evidence.v1"),
             Self::ActDefusion => Some("act.defusion.v1"),
             Self::ActPresentMoment => Some("act.present-moment.v1"),
             Self::ActAcceptance => Some("act.acceptance.v1"),
@@ -47,10 +51,22 @@ impl CbtExercise {
         }
     }
     pub fn is_act(self) -> bool {
-        self.template_id().is_some()
+        matches!(
+            self,
+            Self::ActDefusion
+                | Self::ActPresentMoment
+                | Self::ActAcceptance
+                | Self::ActValuesAction
+        )
     }
     pub fn reason(self) -> &'static str {
         match self {
+            Self::CopingEstimate => {
+                "Explore an uncertain concern alongside the support and responses available to you."
+            }
+            Self::PositiveEvidence => {
+                "Record specific observations that a harsh general judgement might leave out."
+            }
             Self::ThoughtRecord => {
                 "Examine one specific thought, including supporting facts and exceptions, without forcing a positive alternative."
             }
@@ -188,6 +204,12 @@ impl CbtHypothesis {
             || self.qualifying.len() > 2
             || self.exercises.is_empty()
             || self.exercises.len() > 2
+            || self.exercises.iter().any(|exercise| {
+                matches!(
+                    exercise,
+                    CbtExercise::CopingEstimate | CbtExercise::PositiveEvidence
+                )
+            })
             || self.exercises.iter().collect::<HashSet<_>>().len() != self.exercises.len()
         {
             return Err(PracticeModelError);
@@ -234,5 +256,38 @@ impl CbtHypothesis {
             return Err(PracticeModelError);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_manual_cbt_choices_do_not_expand_evaluated_model_suggestions() {
+        let quote = CbtQuote {
+            source: "source-1".into(),
+            quote: "A fictional concern.".into(),
+        };
+        let mut hypothesis = CbtHypothesis {
+            kind: CbtHypothesisKind::Prediction,
+            recurring: false,
+            evidence: vec![quote.clone()],
+            qualifying: vec![],
+            cycle: CbtCycle {
+                thought: Some(quote),
+                ..CbtCycle::default()
+            },
+            exercises: vec![CbtExercise::ThoughtRecord, CbtExercise::SmallAction],
+        };
+        assert!(hypothesis.validate_approach(CbtApproach::Cbt).is_ok());
+        hypothesis.exercises.push(CbtExercise::ProblemSolving);
+        assert!(hypothesis.validate_shape().is_err());
+        for exercise in [CbtExercise::CopingEstimate, CbtExercise::PositiveEvidence] {
+            assert!(CbtApproach::Cbt.permits(exercise));
+            assert!(!CbtApproach::Act.permits(exercise));
+            hypothesis.exercises = vec![exercise];
+            assert!(hypothesis.validate_shape().is_err());
+        }
     }
 }

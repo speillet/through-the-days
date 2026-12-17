@@ -4,7 +4,7 @@ import { validQuestionSnapshot } from "./questions-validation";
 import { validGoalSnapshot } from "../goal-preview/validation";
 import { validKeywordSnapshot } from "../keyword-preview/validation";
 import { validateTagSnapshot } from "../tags-preview";
-import { ACT_TEMPLATES } from "../../domain/guided";
+import { GUIDED_TEMPLATES } from "../../domain/guided";
 import { validateGuidedSnapshot } from "../guided-preview";
 import type { PreservationPort } from "../ports/preservation";
 import { validatePracticeSnapshot } from "../practice-preview";
@@ -187,7 +187,7 @@ export function createMemoryPreservationAdapter(
         if (!validGoalSnapshot(backup.snapshot)) throw new Error("Invalid goals");
         if (!validKeywordSnapshot(backup.snapshot)) throw new Error("Invalid keywords");
         validatePracticeSnapshot(backup.snapshot);
-        validateGuidedSnapshot(backup.snapshot, ACT_TEMPLATES);
+        validateGuidedSnapshot(backup.snapshot, GUIDED_TEMPLATES);
       } catch {
         throw context.failure("restore");
       }

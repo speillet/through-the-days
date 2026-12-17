@@ -4,12 +4,28 @@ import { expect, it } from 'vitest';
 import { App } from '../../App';
 import { createTestApi } from '../../test/render';
 import { newThoughtRecord } from '../../domain/cbt';
-import { ACT_TEMPLATES, newGuidedExercise } from '../../domain/guided';
+import { ACT_TEMPLATES, CBT_TEMPLATES, newGuidedExercise } from '../../domain/guided';
 import { newDraft, newId } from '../../domain/entry';
 
 // Deliberate multilingual synthetic fixture, authored by the fictional person.
 const VALUE = 'Une direction choisie : être présent pour mes proches.';
 const DATE = '2026-11-20';
+
+it.each(CBT_TEMPLATES)('labels $id as CBT and returns to its original saved reflection', async template => {
+  const api = createTestApi(), user = userEvent.setup();
+  const draft = newGuidedExercise(template, DATE);
+  const saved = await api.saveGuidedExercise({ ...draft, answers: { ...draft.answers, [template.steps[0].key]: 'A fictional concern with uncertainty.' } });
+  await act(async () => { render(<App api={api} initialView="weekly" />); });
+  const source = await screen.findByRole('article', { name: 'CBT reflection source' });
+  expect(source).toHaveTextContent(`CBT · ${template.title}`);
+  expect(source).toHaveTextContent('A fictional concern with uncertainty.');
+  await user.click(within(source).getByRole('button', { name: 'Open CBT reflection' }));
+  await screen.findByRole('region', { name: 'CBT reflection' });
+  expect(screen.getByRole('textbox', { name: 'Your CBT answer' })).toHaveValue('A fictional concern with uncertainty.');
+  await user.click(screen.getByRole('button', { name: 'Back to exercises' }));
+  expect(screen.getByRole('heading', { name: 'Saved CBT reflections' })).toBeVisible();
+  expect(await api.guidedExercise(saved.id)).toMatchObject({ templateId: template.id, answers: saved.answers });
+});
 
 async function seed(sourceEntryId: string | null = null, api = createTestApi()) {
   const initial = sourceEntryId

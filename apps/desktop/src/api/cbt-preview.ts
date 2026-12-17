@@ -1,6 +1,6 @@
 import { createPracticePreview, purgePractice, type JournalAnalysisFixture, type PracticeSnapshot } from './practice-preview';
 import { createGuidedPreview, saveGuidedPreview, purgeGuided, type GuidedSnapshot } from './guided-preview';
-import { ACT_TEMPLATES, guidedTemplate, guidedExcerpt } from '../domain/guided';
+import { GUIDED_TEMPLATES, guidedTemplate, guidedExcerpt } from '../domain/guided';
 import type { GuidedApi } from './guided-types';
 import type { CbtPracticeApi } from './practice-types';
 // Synthetic preview of the public CBT authority. It never calls a provider.
@@ -101,7 +101,7 @@ export function previewCbtEvidence(data: CbtSnapshot, entries: readonly Entry[],
     sourceEntryId: record.sourceEntryId, sourceEntryRevision: record.sourceEntryId ? sources.get(record.sourceEntryId)!.revision : null,
   })).sort(order);
   const guided = [...eligibleGuided.values()].filter((record) => inRange(record.date)).map((record) => ({
-    id: record.id, date: record.date, revision: record.revision, templateId: record.templateId, title: guidedTemplate(record.templateId)?.title ?? 'Unsupported ACT reflection',
+    id: record.id, date: record.date, revision: record.revision, templateId: record.templateId, title: guidedTemplate(record.templateId)?.title ?? 'Unsupported reflection',
     excerpt: guidedExcerpt(record), status: record.status, createdAt: record.createdAt, updatedAt: record.updatedAt, completedAt: record.completedAt,
     sourceEntryId: record.sourceEntryId, sourceEntryRevision: record.sourceEntryId ? sources.get(record.sourceEntryId)!.revision : null,
   })).sort(order);
@@ -196,8 +196,8 @@ export function createCbtPreview(access: Access, now: () => number, entries: () 
     return clone(record);
   }
   return {
-    ...createGuidedPreview(access, now, entries, ACT_TEMPLATES, savePlan),
-    ...createPracticePreview(access, now, entries, { session: saveSession, plan: savePlan, guided: (data, input) => saveGuidedPreview(data, input, now(), entries(), ACT_TEMPLATES), instant: reviewInstant }, fixture),
+    ...createGuidedPreview(access, now, entries, GUIDED_TEMPLATES, savePlan),
+    ...createPracticePreview(access, now, entries, { session: saveSession, plan: savePlan, guided: (data, input) => saveGuidedPreview(data, input, now(), entries(), GUIDED_TEMPLATES), instant: reviewInstant }, fixture),
     async cbtEvidence(from, to) { return access((data) => previewCbtEvidence(data, entries(), from, to)); },
     async cbtSessions() { return access((data) => list(sessions(data))); },
     async cbtSession(id) { return access((data) => clone(active(sessions(data), id))); },

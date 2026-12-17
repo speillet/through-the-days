@@ -22,6 +22,7 @@ export interface CbtSourceManifest {
   bytes: number;
 }
 export type CbtExercise = 'thoughtRecord' | 'smallAction' | 'problemSolving'
+  | 'copingEstimate' | 'positiveEvidence'
   | 'actDefusion' | 'actPresentMoment' | 'actAcceptance' | 'actValuesAction';
 export type CbtApproach = 'cbt' | 'act' | 'both';
 export type CbtHypothesisKind =

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "framing": "Every question is optional. These reflections invite you to examine a concern or notice something you might overlook. You do not have to think positively, feel better or take action. Leave any question blank, pause or return to your journal whenever you want.",
+  "templates": [
+    {
+      "id": "cbt.coping-estimate.v1",
+      "exercise": "copingEstimate",
+      "title": "Coping estimate",
+      "purpose": "Explore an uncertain concern alongside the support and responses available to you.",
+      "steps": [
+        {
+          "key": "concern",
+          "label": "Concern",
+          "question": "What concern or prediction would you like to look at?",
+          "support": "Use your own words. You do not need to imagine a worst case or describe anything you would rather leave private."
+        },
+        {
+          "key": "known",
+          "label": "Known and uncertain",
+          "question": "What do you know so far, and what is still uncertain?",
+          "support": "Separate observations from guesses if that is useful. Uncertainty can stay unresolved; no probability score is needed."
+        },
+        {
+          "key": "resources",
+          "label": "Support",
+          "question": "What support or experience might help you respond?",
+          "support": "You might consider a person, a practical resource or something you have handled before. It is also okay not to know yet."
+        },
+        {
+          "key": "response",
+          "label": "Response",
+          "question": "If a difficulty arose, what manageable response could you choose?",
+          "support": "This could include asking for help, setting a boundary, taking a pause or making a step smaller. You do not have to commit to an action."
+        },
+        {
+          "key": "review",
+          "label": "Return",
+          "question": "What would you like to remember when you return to this concern?",
+          "support": "A question, a support to explore or an honest statement of uncertainty is enough. Feeling better is not required."
+        }
+      ]
+    },
+    {
+      "id": "cbt.positive-evidence.v1",
+      "exercise": "positiveEvidence",
+      "title": "Positive evidence journal",
+      "purpose": "Record specific observations that a harsh general judgement might leave out.",
+      "steps": [
+        {
+          "key": "judgement",
+          "label": "Judgement",
+          "question": "Is there a general judgement about yourself that you would like to examine?",
+          "support": "You can name a thought in your own words or leave this blank. The thought does not have to be treated as a fact."
+        },
+        {
+          "key": "observation",
+          "label": "Observation",
+          "question": "What specific observation would you like to record?",
+          "support": "Something small or ordinary counts: what you did, tried, noticed or heard. You do not have to find a success or make a difficult day sound positive."
+        },
+        {
+          "key": "meaning",
+          "label": "Meaning",
+          "question": "How, if at all, does this observation affect that judgement?",
+          "support": "Consider both what it suggests and what it cannot establish. An exception can matter without proving that everything is fine."
+        },
+        {
+          "key": "remember",
+          "label": "Remember",
+          "question": "What fair description would you like to keep from this?",
+          "support": "Choose wording you can believe, including something mixed or uncertain. You can also keep just the observation."
+        }
+      ]
+    }
+  ]
+}
