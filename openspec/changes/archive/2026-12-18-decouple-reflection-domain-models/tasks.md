@@ -12,5 +12,5 @@
 
 ## 3. Complete delivery
 
-- [ ] 3.1 Run locked workspace Rust, strict Clippy/fmt, TypeScript, full interface/browser checks, signed debug build and isolated native smoke; record actual results with no relaxed assertions/deadlines/retries or paid/personal data.
-- [ ] 3.2 Update domain ownership/development evidence, validate active and archived OpenSpec items and reconcile skip_specs true with unchanged product behavior/schema/contracts/content before archiving the completed technical change.
+- [x] 3.1 Run locked workspace Rust, strict Clippy/fmt, TypeScript, full interface/browser checks, signed debug build and isolated native smoke; record actual results with no relaxed assertions/deadlines/retries or paid/personal data.
+- [x] 3.2 Update domain ownership/development evidence, validate active and archived OpenSpec items and reconcile skip_specs true with unchanged product behavior/schema/contracts/content before archiving the completed technical change.

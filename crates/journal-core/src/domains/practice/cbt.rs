@@ -149,10 +149,10 @@ impl Journal {
         if previous.as_ref().map_or(0, |stored| stored.revision) != session.revision {
             return Err(Error::Conflict);
         }
-        if previous.is_none() {
-            if let Some(source) = &session.source_entry_id {
-                EntryReader::active_entry(self, source)?;
-            }
+        if previous.is_none()
+            && let Some(source) = &session.source_entry_id
+        {
+            EntryReader::active_entry(self, source)?;
         }
         let session = session.acknowledged(previous.as_ref(), now)?;
         transaction.execute(
