@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; worksheet-answer corrections wait for the manual worksheets.
+See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; the manual seven-stage thought record now supplies the answer-only correction target (task 3.3), without extending versioned guided CBT/ACT reflections.
 
 Status: the Claude connection is implemented and tested with synthetic providers. Sections marked implemented describe verified code; remaining approaches await their tasks and verification. Confirmed user decisions are listed first; engineering choices are not additional product decisions.
 

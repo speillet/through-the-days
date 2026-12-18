@@ -10,7 +10,7 @@ Review each proposed spelling, grammar or punctuation change, or accept a batch.
 
 One request treats the whole plain notes field as its exact source segment. Editing it while waiting makes those old corrections out of date; a reply leaves the active caret in place. Leaving the week/view cancels pending work and ignores late replies. When saving detects a different external revision, the local draft stays intact and correction work closes. **Keep my text** or **Load saved text** resolves the existing conflict; a new correction request needs fresh consent.
 
-The provider, native validation, `corrections-1` prompt and model gate are unchanged. The committed Claude correction evaluation still offers no model; this continuation does not enable correction quality that has not been evaluated. OpenAI CBT/ACT/topic evaluation does not enable writing corrections. Worksheet-answer corrections and OpenRouter remain separate unfinished scope.
+The provider, native validation, `corrections-1` prompt and model gate are unchanged. The committed Claude correction evaluation still offers no model; this continuation does not enable correction quality that has not been evaluated. OpenAI CBT/ACT/topic evaluation does not enable writing corrections. Seven-stage worksheet-answer corrections are verified in the subsequent [task 3.3 continuation](worksheet-answer-corrections.md); live correction evaluation and further correction providers remain unfinished.
 
 ## Ownership and verification
 

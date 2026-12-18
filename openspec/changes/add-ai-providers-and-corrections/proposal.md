@@ -22,7 +22,7 @@ The person wants optional AI help through their own provider account: correction
 
 ### Modified Capabilities
 
-None. Today's editor and Weekly Review notes gain a requested action; accepted corrections go through their existing saves, whose delivered requirements are unchanged.
+None. Today's editor, Weekly Review notes and seven-stage thought-record answers gain a requested action; accepted corrections go through their existing saves, whose delivered requirements are unchanged.
 
 ## Impact
 
@@ -30,8 +30,8 @@ Dependencies: build-offline-journal and add-journal-reading (editor, Weekly Revi
 
 Sources: D-018, D-019 and D-020 (29 November 2026); D-008; README_THROUGH_THE_DAYS.md §§0, 4.4, 18.3 and 18.5; acceptance cases 19, 20, 23, 35, 36 and 37; [ADR 0004](../../../docs/adr/0004-use-remote-ai-providers-with-the-persons-own-key.md).
 
-Out of scope: rewording for style or clarity, translation, automatic or background corrections, corrections of titles, reflection answers, actions or wins, local models, and an app-managed provider account. Requests are billed to the person's own key.
+Out of scope: rewording for style or clarity, translation, automatic or background corrections, corrections of titles, guided reflection answers, actions or wins, local models, and an app-managed provider account. Requests are billed to the person's own key.
 
 D-044 resolves the remaining O-005 question: corrections remain purely mechanical even when the text describes acute distress, with France human-support resources available locally on request. D-020 settles context and cost limits: one field per request, its length shown in the preview, no app spending cap.
 
-Status: the Claude connection and Today/Weekly Review note correction request/review are implemented and verified with synthetic providers. Their gated behavior is recorded in openspec/specs/ai-providers/ and openspec/specs/writing-corrections/. No model or native correction action is enabled by the committed evaluation results yet. Live model evaluation, worksheet answers, shared interpreting-assistant closure and further providers remain unchecked in this active change.
+Status: the Claude connection and Today/Weekly Review note/seven-stage thought-record answer correction request/review are implemented and verified with synthetic providers (9/13 tasks complete). Their gated behavior is recorded in openspec/specs/ai-providers/ and openspec/specs/writing-corrections/. No model or native correction action is enabled by the committed evaluation results yet. Live model evaluation, shared interpreting-assistant closure and further correction providers remain unchecked in this active change.
