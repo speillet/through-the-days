@@ -6,7 +6,10 @@ import { createTestApi } from '../../test/render';
 import type { CorrectionsResult } from '../../api/types';
 
 const WEEK = '2026-11-22';
+// Deliberate multilingual fixture preserves blank lines and authored scripts.
 const NOTES = 'I recieved teh parcel.\n\nUne note 日本語 🌿';
+const PARTIAL = 'I recieved the parcel.\n\nUne note 日本語 🌿';
+const CORRECTED = 'I received the parcel.\n\nUne note 日本語 🌿';
 
 async function openNotes() {
   const api = createTestApi();
@@ -45,7 +48,7 @@ it('previews only weekly notes, sends nothing on cancel, and saves accepted text
   await user.click(within(review).getByRole('button', { name: 'Reject “recieved” to “received”' }));
   await waitFor(async () =>
     expect(await api.weeklyReview(WEEK)).toMatchObject({
-      notes: 'I recieved the parcel.\n\nUne note 日本語 🌿',
+      notes: PARTIAL,
       revision: before.revision + 1,
       summary: before.summary,
     }),
@@ -60,8 +63,7 @@ it('undoes an accepted batch in one step and redoes it with review state and acc
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send' }));
   const review = await screen.findByRole('region', { name: 'Suggested corrections' });
   await user.click(within(review).getByRole('button', { name: 'Accept all' }));
-  const corrected = 'I received the parcel.\n\nUne note 日本語 🌿';
-  await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(corrected));
+  await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(CORRECTED));
   await user.click(field);
   await user.keyboard('{Meta>}z{/Meta}');
   expect(field).toHaveValue(NOTES);
@@ -69,9 +71,9 @@ it('undoes an accepted batch in one step and redoes it with review state and acc
   expect(within(review).getByRole('button', { name: 'Accept all' })).toBeEnabled();
   await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(NOTES));
   await user.keyboard('{Meta>}{Shift>}z{/Shift}{/Meta}');
-  expect(field).toHaveValue(corrected);
+  expect(field).toHaveValue(CORRECTED);
   expect(within(review).getAllByText('Accepted')).toHaveLength(2);
-  await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(corrected));
+  await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(CORRECTED));
   await user.click(within(review).getByRole('button', { name: 'Close review' }));
   expect(finish).toHaveBeenCalledWith('preview-request-1', 2);
 });
@@ -94,13 +96,12 @@ it.each(['Load saved text', 'Keep my text'] as const)(
     const review = await screen.findByRole('region', { name: 'Suggested corrections' });
     await user.click(within(review).getByRole('button', { name: 'Accept all' }));
     await screen.findByText('These notes were changed elsewhere, so your text has not been saved.');
-    const corrected = 'I received the parcel.\n\nUne note 日本語 🌿';
-    expect(field).toHaveValue(corrected);
+    expect(field).toHaveValue(CORRECTED);
     expect(screen.queryByRole('region', { name: 'Suggested corrections' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Check spelling and grammar' })).not.toBeInTheDocument();
     expect((await api.weeklyReview(WEEK)).notes).toBe('Synthetic notes changed elsewhere.');
     await user.click(screen.getByRole('button', { name: choice }));
-    const expected = choice === 'Load saved text' ? 'Synthetic notes changed elsewhere.' : corrected;
+    const expected = choice === 'Load saved text' ? 'Synthetic notes changed elsewhere.' : CORRECTED;
     await waitFor(() => expect(field).toHaveValue(expected));
     await waitFor(async () => expect((await api.weeklyReview(WEEK)).notes).toBe(expected));
     if (choice === 'Load saved text') {

@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { entry, expect, expectNoSeriousViolations, openView, seedJournal, test } from './fixtures';
 
+// Deliberate multilingual fixture preserves blank lines and authored scripts.
 const NOTES = 'I recieved teh parcel.\n\nUne note 日本語 🌿';
+const PARTIAL = 'I recieved the parcel.\n\nUne note 日本語 🌿';
 const CORRECTED = 'I received the parcel.\n\nUne note 日本語 🌿';
 
 async function weeklyNotes(page: Page, connect = true) {
@@ -21,9 +23,7 @@ async function weeklyNotes(page: Page, connect = true) {
 }
 
 async function saved(page: Page) {
-  await expect(page.getByRole('status', { name: 'Notes save status' })).toHaveText(
-    'Saved',
-  );
+  await expect(page.getByRole('status', { name: 'Notes save status' })).toHaveText('Saved');
 }
 
 async function reviewNotes(page: Page) {
@@ -50,14 +50,12 @@ test('previews only weekly notes and persists only accepted corrections without 
   await expectNoSeriousViolations(page, 'Weekly correction review');
   await review.getByRole('button', { name: 'Accept “teh” to “the”' }).click();
   await review.getByRole('button', { name: 'Reject “recieved” to “received”' }).click();
-  await expect(field).toHaveValue('I recieved the parcel.\n\nUne note 日本語 🌿');
+  await expect(field).toHaveValue(PARTIAL);
   await saved(page);
   await review.getByRole('button', { name: 'Close review' }).click();
   await page.reload();
   await openView(page, 'Weekly Review');
-  await expect(page.getByRole('textbox', { name: 'Your notes' })).toHaveValue(
-    'I recieved the parcel.\n\nUne note 日本語 🌿',
-  );
+  await expect(page.getByRole('textbox', { name: 'Your notes' })).toHaveValue(PARTIAL);
   await openView(page, 'Today');
   await expect(page.getByRole('textbox', { name: /^Morning journal/ })).toHaveText(
     'Synthetic source stays local.',
