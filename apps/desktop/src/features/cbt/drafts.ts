@@ -10,7 +10,11 @@ import { registerFlusher } from '../../state/flush';
 
 type Record = CbtSession | CbtActionPlan | CbtPractice | GuidedExercise;
 type Kind = 'session' | 'plan' | 'practice' | 'guided';
-interface Snapshot<T> { value: T; pending: boolean; saving: boolean; error: CommandError | null }
+interface Snapshot<T> {
+  value: T; pending: boolean; saving: boolean; error: CommandError | null;
+  /** Explicit conflict replacement, independent of ordinary acknowledged save revisions. */
+  replacement: number;
+}
 interface LiveDraft {
   readonly api: PracticePort; readonly kind: Kind;
   current(): Snapshot<Record>; flush(): Promise<boolean>; discard(): void;
@@ -21,6 +25,7 @@ export class CbtDraft<T extends Record> {
   private value: T;
   private edits = 0;
   private acknowledged = 0;
+  private replacement = 0;
   private inFlight: Promise<boolean> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private error: CommandError | null = null;
@@ -35,7 +40,7 @@ export class CbtDraft<T extends Record> {
   }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   current = () => this.snapshot;
-  private makeSnapshot(): Snapshot<T> { return { value: this.value, pending: this.edits !== this.acknowledged || this.saving, saving: this.saving, error: this.error }; }
+  private makeSnapshot(): Snapshot<T> { return { value: this.value, pending: this.edits !== this.acknowledged || this.saving, saving: this.saving, error: this.error, replacement: this.replacement }; }
   private emit() { this.snapshot = this.makeSnapshot(); for (const listener of this.listeners) listener(); }
   private clearTimer() { if (this.timer) clearTimeout(this.timer); this.timer = null; }
   private track() {
@@ -90,6 +95,7 @@ export class CbtDraft<T extends Record> {
   }
   /** An explicit conflict choice, never an automatic overwrite. */
   load = (saved: T, keepLocal = false) => {
+    this.replacement++;
     this.value = keepLocal ? { ...this.value, revision: saved.revision } : saved;
     this.error = null; this.edits++; if (!keepLocal) this.acknowledged = this.edits;
     this.emit();

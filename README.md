@@ -51,7 +51,7 @@ The app works locally and offline. It has no app account and sends no journal co
 
 Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Journal analysis has a separately evaluated ACT/Both configuration. Suggestions remain separate from your answers and are temporary unless you explicitly save one; values remain your own words. Weekly Review separates exercises and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT and ACT layer. ChatGPT imports remain pending. These are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md), [journal-led practice and its limits](docs/cbt-journal-practice.md) and [ACT reflections and follow-up](docs/act-practices.md) and [the offline CBT library](docs/cbt-exercise-library.md).
 
-Requested spelling and grammar review covers Today's writing and Weekly Review notes, with exact consent and accepted changes only. It has a separate model evaluation gate; no correction model is enabled yet. Human-support resources remain available locally on request. See [correction scope and use](docs/weekly-note-corrections.md).
+Requested spelling and grammar review covers Today's writing, Weekly Review notes and seven-stage thought-record answers, with exact consent and accepted changes only. It has a separate model evaluation gate; no correction model is enabled yet. Human-support resources remain available locally on request. See [weekly-note correction use](docs/weekly-note-corrections.md) and [thought-record correction use](docs/worksheet-answer-corrections.md).
 
 ## Build and run
 

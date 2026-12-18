@@ -9,6 +9,7 @@ import { CBT_STEPS } from '../../domain/cbt';
 import { useLeaveGuard } from '../../state/navigation';
 import { usePreferences } from '../../state/preferences';
 import { ThoughtAi } from './ThoughtAi';
+import { ThoughtAnswerEditor } from './ThoughtAnswerEditor';
 import { CbtSupport } from './Support';
 import { toCommandError } from '../../api/client';
 import { useCbtDraft } from './drafts';
@@ -19,9 +20,10 @@ export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
 }) {
   const api = usePracticePort();
   const { preferences } = usePreferences();
-  const { value, draft, saving } = useCbtDraft('session', initial, (session) => api.saveCbtSession(session));
+  const { value, draft, saving, replacement } = useCbtDraft('session', initial, (session) => api.saveCbtSession(session));
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [correctionEpoch, setCorrectionEpoch] = useState(0);
   const question = useRef<HTMLHeadingElement>(null);
   useLeaveGuard(draft.flush);
   useEffect(() => { question.current?.focus(); }, [value.step]);
@@ -30,7 +32,9 @@ export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
     draft.update((session) => ({ ...session, answers: session.answers.map((old, index) => index === session.step ? { ...old, ...change } : old) }));
   }
   async function move(step: number) {
-    if (busy || !(await draft.flush())) return;
+    if (busy) return;
+    setCorrectionEpoch((epoch) => epoch + 1);
+    if (!(await draft.flush())) return;
     const previous = draft.current().value.step;
     setBusy(true);
     draft.update((session) => ({ ...session, step }));
@@ -38,7 +42,9 @@ export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
     setBusy(false);
   }
   async function finish(status: CbtSession['status'], after: (session: CbtSession) => void | Promise<void>) {
-    if (busy || !(await draft.flush())) return;
+    if (busy) return;
+    setCorrectionEpoch((epoch) => epoch + 1);
+    if (!(await draft.flush())) return;
     setBusy(true);
     draft.update((session) => ({ ...session, status }));
     try { if (await draft.flush()) await after(draft.current().value); }
@@ -61,8 +67,7 @@ export function ThoughtRecord({ initial, onClose, onJournal, onPlan }: {
       <div className="cbt-question">
         <p className="reading-meta">Step {value.step + 1} of 7 · every answer is optional</p>
         <h2 ref={question} tabIndex={-1}>{prompt}</h2>
-        <TextArea label="Your answer" rows={7} value={current.text} tabIndex={TAB_STOP}
-          onChange={(event) => answer({ text: event.target.value })} />
+        <ThoughtAnswerEditor key={`${value.id}:${value.step}:${replacement}`} draft={draft} step={value.step} workEpoch={correctionEpoch} />
         {!preferences.gentle && [1, 6].includes(value.step) ? <label className="reading-field">
           Emotion intensity (0–10), optional
           <select tabIndex={TAB_STOP} value={current.intensity ?? ''} onChange={(event) => answer({ intensity: event.target.value === '' ? null : Number(event.target.value) })}>

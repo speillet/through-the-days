@@ -107,6 +107,7 @@ impl Ai {
                 surface: match request.surface {
                     CorrectionSurface::TodayWriting => Surface::TodayWriting,
                     CorrectionSurface::WeeklyNotes => Surface::WeeklyNotes,
+                    CorrectionSurface::CbtAnswer => Surface::CbtAnswer,
                 },
                 provider: self.provider.to_owned(),
                 model: Some(request.model.clone()),

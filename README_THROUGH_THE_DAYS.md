@@ -233,7 +233,7 @@ All sample names, values and counters are **fictional**. Empty dates must remain
 - Autosave status **“Saving…” / “Saved” / “Couldn't save”**; crash recovery and draft restoration.
 - No unsolicited AI rewriting or generated journal text.
 - **Optional writing corrections (D-019):** with a provider connected, the person can ask for spelling, grammar and punctuation corrections of Today's writing, Weekly Review notes or a CBT worksheet answer. Each request shows exactly what will be sent and needs consent; each correction is accepted or rejected; the text keeps its language and stays the person's own, with no AI mark.
-- **Mechanical correction scope (D-044):** corrections do not classify distress or add interpretation. Existing France human-support resources are available locally on request, without a provider. Today and Weekly Review notes are implemented behind their correction-model evaluation gate; worksheet-answer corrections remain planned. See [weekly-note corrections](docs/weekly-note-corrections.md).
+- **Mechanical correction scope (D-044):** corrections do not classify distress or add interpretation. Existing France human-support resources are available locally on request, without a provider. Today, Weekly Review notes and seven-stage thought-record answers are implemented behind their correction-model evaluation gate. See [weekly-note corrections](docs/weekly-note-corrections.md) and [thought-record corrections](docs/worksheet-answer-corrections.md).
 
 ---
 

@@ -1,5 +1,13 @@
 # Development status
 
+## Thought-record answer corrections on December 18, 2026
+
+This continuation starts from merged main `fbc924b` (PR #203) and resumes phase 3a task 3.3. Each of D-013's seven **Your answer** fields now reuses the requested mechanical correction flow with fresh exact consent. The draft remains the only worksheet save authority; other answers, intensities, optional next steps, retained prompts and source journal are outside the request. Guided CBT/ACT reflections remain distinct. The extracted plain-text target/keyboard history also serves Weekly Review without a dependency from Practice to Reading.
+
+Fifteen App cases pass, including all seven stages, completed-record provenance, failed stage saves, late replies and both explicit conflict choices. A failing same-visible-text conflict regression proves that an explicit loaded replacement must reset local undo independently of ordinary save revisions. All 95 synthetic native AI cases pass; the full locked Rust workspace passes 662 cases with six independent live-only evaluations ignored. TypeScript, strict Clippy and the 95-case focused interface set pass. Four new journeys pass in both compiled WebKit and Chromium, alongside the existing weekly-note cases. Full clean-commit and rebuilt native checks are in progress; task 3.3 remains unchecked until that evidence is complete.
+
+No prompt, exercise content, model evaluation or schema changes. The correction gate remains closed until its independent live evaluation passes; no paid request or personal records are used. See [field scope and evidence](worksheet-answer-corrections.md). The broader provider/corrections change stays active; original physical Mac acceptance and phases 5–6 remain open.
+
 ## Weekly-note corrections on December 18, 2026
 
 This continuation starts from merged main `b836583` (PR #202) and resumes phase 3a task 3.2. Weekly Review now reuses the correction consent/review through a narrow text-target interface, with a separate plain-notes adapter and the existing ordered notes saves, optimistic revisions and conflict choices. One accepted batch is one local undo step; another week or loaded external version cannot reuse that history. A notes conflict or week/view change disposes correction work and ignores late replies. D-044 resolves O-005: corrections remain purely mechanical, with the existing France human-support disclosure available locally on request, including without a provider.

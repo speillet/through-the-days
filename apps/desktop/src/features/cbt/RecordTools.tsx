@@ -27,7 +27,7 @@ export function SaveStatus<T extends CbtSession | CbtActionPlan | CbtPractice | 
   const stale = error?.code === 'conflict' || error?.code === 'notFound';
   return <>
     <div className="cbt-save-status">
-      <p role="status">{error ? 'Not saved' : saving ? 'Saving…' : pending ? 'Changes waiting to be saved' : 'Saved'}</p>
+      <p role="status" aria-label="Exercise save status">{error ? 'Not saved' : saving ? 'Saving…' : pending ? 'Changes waiting to be saved' : 'Saved'}</p>
       {!stale ? <Button size="small" onClick={() => void draft.flush()} busy={saving}>{error ? 'Retry saving' : 'Save now'}</Button> : null}
     </div>
     {error ? <Notice tone="error">

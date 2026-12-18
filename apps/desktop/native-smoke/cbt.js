@@ -25,12 +25,21 @@
       (await waitFor(() => button(recovery ? 'Resume thought record' : 'New thought record'), 'thought record')).click();
       if (recovery) {
         await waitFor(() => field('Your answer')?.value === 'A fictional native feeling.', 'resumed stage');
+        await waitFor(() => button('Undo answer edit')?.disabled, 'fresh answer history after restart');
         (await waitFor(() => button('Previous'), 'previous stage')).click();
         await waitFor(() => field('Your answer')?.value === ANSWER, 'exact recovered answer');
       } else {
-        fill(await waitFor(() => field('Your answer'), 'answer'), ANSWER);
+        const answerField = await waitFor(() => field('Your answer'), 'answer');
+        fill(answerField, ANSWER);
+        await waitFor(() => button('Undo answer edit') && !button('Undo answer edit').disabled, 'answer undo');
+        button('Undo answer edit').click();
+        await waitFor(() => answerField.value === '', 'one-step answer undo');
+        button('Redo answer edit').click();
+        await waitFor(() => answerField.value === ANSWER, 'answer redo');
+        if (button('Check spelling and grammar')) throw new Error('An unevaluated correction action appeared.');
         await sleep(100); button('Next').click();
         await waitFor(() => [...document.querySelectorAll('h2')].some((h) => text(h).startsWith('What emotions')), 'next stage');
+        await waitFor(() => button('Undo answer edit')?.disabled, 'separate stage history');
         fill(field('Your answer'), 'A fictional native feeling.'); await sleep(100);
       }
       button('Pause').click(); await waitFor(() => button('Resume thought record'), 'saved paused record');
@@ -48,7 +57,7 @@
         select.dispatchEvent(new Event('change', { bubbles: true })); await sleep(100);
         button('Save and return to exercises').click(); await waitFor(() => text(document.body).includes('Not yet'), 'explicit neutral review');
       }
-      Object.assign(state, { done: true, ok: true, recovery, worksheet: true, actionPlan: true });
+      Object.assign(state, { done: true, ok: true, recovery, worksheet: true, actionPlan: true, answerHistory: true, correctionsGate: true });
     } catch (error) { Object.assign(state, { done: true, ok: false, error: String(error), visibleText: text(document.body).slice(0, 700) }); }
   })();
 })();
