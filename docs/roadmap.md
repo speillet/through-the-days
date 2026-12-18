@@ -10,7 +10,7 @@ Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with 
 | 3 / 3a | Offline thought records/experiments, evaluated CBT assistance, provider boundary and Today's correction workflow | Weekly-note correction continuation below; worksheet-answer corrections, correction-model live evaluation and OpenRouter remain open |
 | 3b / 3c | Requested journal-led CBT/ACT, flexible dated attempts and four offline ACT templates | Original manual native acceptance; no background scan or inferred success |
 | 4 | Local manual tags, lexical counts/families and independent goals | The additional trends row remains unchecked; imported-source acceptance waits for phase 5 |
-| 4.1 | Looking Back, pinned memories, local Personal Patterns, accepted-topic retrieval and extended offline CBT library | Ask My Journal's independent live evaluation (source-backed insights: 9/10); embeddings are a separate optional extension |
+| 4.1 | Looking Back, pinned memories, local Personal Patterns, evaluated semantic topics, accepted-topic retrieval and extended offline CBT library | Ask My Journal's independent live evaluation (source-backed insights: 9/10), semantic native acceptance; embeddings are a separate optional extension |
 | Terminal | Shared journal/ownership, writing/check-in/reading and backup in `diary` | Terminal.app/iTerm2 manual acceptance and final spec closure |
 | 5 | Planning artifacts | Supported ChatGPT export formats/sizes (O-008), then import and auditable cross-source analysis |
 | 6 | Existing local encrypted protection, advanced to phase 1 | Distribution targets/signing (O-007), selected private round trips (O-011), approved Hugo aggregates |
