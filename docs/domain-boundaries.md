@@ -74,6 +74,33 @@ The benefit is ownership and dependency direction, not fewer total lines. Paths 
 
 Verification uses existing public SQLite characterization for reminders, typed attempts, immutable provenance, old time-zone rules, frozen payloads, histories, Trash and encrypted recovery, plus a public error-precedence regression. Integrated delivery evidence is recorded in [development status](development-status.md). Product behavior, schema 14, backup envelope, content, IPC/contracts and evaluation gates remain unchanged; rollback is source-only.
 
+### Thought records and guided reflections
+
+The next December 18 continuation, based on `8b6c482` (PR #201), extends that separation to reflections:
+
+| Module | Owns | Excludes |
+| --- | --- | --- |
+| `model/thought_record.rs` | Seven fixed answers, retained-prompt provenance, validation and acknowledged-update policy | Guided answer keys, source lookup and storage |
+| `model/guided.rs` | Versioned keyed answers, immutable template/date/source identity, completion and exact lost-reply update outcomes | Legacy thought records, identity reservation and storage |
+| `model/reflection_status.rs` | The unchanged three shared status variants | Either reflection aggregate or storage |
+| `model/catalog.rs` | Reviewed immutable CBT/ACT definitions and lookup | Authored records, database or provider access |
+| `cbt.rs` / `guided.rs` | Compatibility exports, source admission, opaque identity/deletion rules, transactions, histories, Trash, action links and recovery | Definition of reflection state and update policy |
+
+The fixed seven-answer worksheet and the versioned guided record remain separate models. Both use the shared status directly; guided reflections no longer obtain it through the legacy CBT implementation. The catalogue depends only on the exercise vocabulary and the same compiled-in assets. No generic form engine or second persistence authority is introduced.
+
+| Scoped source file | Before (`8b6c482`) | After | Responsibility |
+| --- | ---: | ---: | --- |
+| `practice/cbt.rs` | 388 | 245 | Thought-record application/persistence |
+| `practice/guided.rs` | 539 | 371 | Guided application/persistence and opaque identities |
+| `practice/model/thought_record.rs` | — | 152 | Legacy worksheet state and update invariants |
+| `practice/model/guided.rs` | — | 138 | Guided state and retry/update decisions |
+| `practice/model/reflection_status.rs` | — | 10 | Independent shared status |
+| `practice/model/catalog.rs` | — | 56 | Immutable reviewed registry |
+
+Journal rejects trashed records before model preparation. Legacy revision admission still precedes initial source lookup and final content validation. Guided content and revision decisions still precede identity/source admission. A guided lost-reply acknowledgement returns the saved record without a new history revision; failed initial source checks roll back identity reservation, while permanently deleted identities remain reserved. The public Journal characterization adds these admission boundaries to the existing completion, provenance, history and encrypted recovery coverage.
+
+All eight moved public declarations retain exact fields and serde attributes; template assets, schema 14, prompts and native/TypeScript contracts are unchanged. The fourteen-case architecture suite protects the storage-free models and their independent dependencies. See [development status](development-status.md) for integrated delivery evidence.
+
 ## Current internal layout
 
 `journal-core` is grouped without changing its public facade:

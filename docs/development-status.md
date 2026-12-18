@@ -1,5 +1,13 @@
 # Development status
 
+## Reflection domain models on December 18, 2026
+
+This continuation starts from merged main `8b6c482` (PR #201) and continues the user-authorised DDD maintenance. Thought records and guided reflections now own their state, validation and acknowledged-update policies in separate storage-free Practice model modules. Their shared status and immutable reviewed catalogue are independent of either record and SQLite. Journal retains source checks, identity/deletion ledgers, transactional writes, histories, links and recovery. The legacy seven-answer worksheet and versioned keyed guided answers remain distinct. [Domain ownership](domain-boundaries.md#thought-records-and-guided-reflections) records the dependency boundaries.
+
+All 39 existing public worksheet/path/guided/compatibility cases pass before extraction. A new public characterization also passes on the original implementation, covering admission error precedence, failed-source rollback, exact lost replies and permanent-deletion identity reservation; the extracted implementation passes all 40 cases. The new ownership guard fails before extraction and the fourteen-case architecture suite passes afterwards. The eight moved public declarations retain exact field order and serde attributes. TypeScript and the 35 focused interface/architecture cases pass. Full workspace, clean-commit UI/browser and isolated native validation are still in progress.
+
+This is a technical change with `skip_specs: true`: product behavior, schema 14, reviewed content, prompts, command names and TypeScript contracts remain unchanged. Integrated acceptance remains unchecked in [the active tasks](../openspec/changes/decouple-reflection-domain-models/tasks.md) until those checks finish. Original physical native acceptance and the independent Ask My Journal live evaluation remain with their owning changes. No personal journal or paid model request is used.
+
 ## Practice domain models on December 18, 2026
 
 This continuation starts from merged main `5a5ed67` (PR #200). The user authorises continued implementation or a DDD refactor. The independent Ask My Journal live evaluation and import/portability decisions remain with their existing changes; this slice removes a concrete Practice coupling instead of changing product scope.
