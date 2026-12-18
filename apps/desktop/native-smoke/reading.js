@@ -74,12 +74,13 @@
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
       await open('Weekly Review');
-      fill(await waitFor(() => field('Your notes'), 'weekly notes'), NOTES);
+      const weeklyNotes = await waitFor(() => field('Your notes'), 'weekly notes');
+      fill(weeklyNotes, NOTES);
       await waitFor(() => { const undo = button('Undo notes edit'); return undo && !undo.disabled; }, 'notes undo');
       button('Undo notes edit').click();
-      await waitFor(() => field('Your notes')?.value === '', 'one-step notes undo');
+      await waitFor(() => weeklyNotes.value === '', 'one-step notes undo');
       button('Redo notes edit').click();
-      await waitFor(() => field('Your notes')?.value === NOTES, 'notes redo');
+      await waitFor(() => weeklyNotes.value === NOTES, 'notes redo');
       const support = await waitFor(() => [...document.querySelectorAll('summary')].find(element => text(element) === 'Human support · France'), 'local weekly support');
       if (support.parentElement.open || button('Check spelling and grammar')) throw new Error('Support opened automatically or an unevaluated correction action appeared.');
       support.click();

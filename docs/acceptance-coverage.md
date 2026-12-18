@@ -346,3 +346,9 @@ D-042 reviewed-topic retrieval extends case 30 with currently accepted nonlitera
 | Actual desktop persistence | `cbt-library.js` and `cbt-library-recover.js`: native forms, typed dated attempts, explicit plan retry, Trash, encrypted safety recovery and restart in an isolated development folder. Final run evidence is recorded in the library document. |
 
 This scope claims no clinical validation and does not complete the original physical native acceptance.
+
+## Weekly-note corrections (December 18, 2026; D-044)
+
+Phase 3a task 3.2 extends cases 19–20 and 35–37 to the plain Weekly Review notes field. Eight App cases verify notes-only preview/cancel, partial acceptance, batch undo/redo and current metadata, both optimistic conflict choices, old-week cancellation/late replies, current caret/outdated results, refusal and local support without a provider. The new native request regression fails on the previous fixed Today metadata label and then passes with exact multiline scope, unchanged prompt and metadata-only `weeklyNotes` records. All 94 synthetic native AI cases pass; real correction quality and model activation remain independently gated.
+
+Six compiled Chromium/WebKit cases verify saved multilingual whitespace, unchanged journal sources, undo/redo, separate weeks, no-provider support and accessibility. Strict workspace Clippy/formatting/TypeScript pass; the full Rust workspace passes 661 cases with six live-only evaluations ignored. The rebuilt/signed debug bundle passes all 23 isolated native scenarios, including added notes undo/redo, requested support, correction gate and restart history checks. No assertion, deadline or retry is relaxed; the managed full UI/browser push guard remains pending after explicit keyboard/fixture fixes. [Scope and limits](weekly-note-corrections.md) records the gated software boundary. Original physical native acceptance and other provider/correction tasks stay open.
