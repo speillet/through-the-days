@@ -10,29 +10,20 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import { useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { Notice } from '../../components/Notice';
 import { canEditExactly, readableCopy } from './content';
-import { correctionsTransaction, isCurrent, textSegments, type PendingCorrection } from './corrections';
+import { correctionsTransaction, isCurrent, textSegments } from './corrections';
 import { EditorToolbar } from './EditorToolbar';
 import { journalExtensions } from './extensions';
+import type { CorrectionTarget } from '../corrections/target';
 import './editor.css';
 
 export const PROTECTED_DOCUMENT_MESSAGE =
   "This entry contains content that this version of Through the Days can't edit without changing it, so it is read-only. The saved version stays exactly as it is, and you can still read and copy it.";
 
-export interface JournalEditorHandle {
+export interface JournalEditorHandle extends CorrectionTarget {
   /** Focuses the writing with the caret at its start or end, or where it already is ('keep'). */
   focus(position?: 'start' | 'end' | 'keep'): void;
   /** Markdown derived from the current document. */
   getMarkdown(): string;
-  /** The writing as plain-text segments, as a correction request sends it. */
-  textSegments(): string[];
-  /** Whether a correction's passage is still exactly as it was when it was requested. */
-  isCurrent(correction: PendingCorrection): boolean;
-  /**
-   * Accepts corrections in one ordinary edit, so autosave, revisions and undo treat it like
-   * typing. Says which were applied: not those whose passage changed, nor any while the writing
-   * is read-only.
-   */
-  applyCorrections(corrections: readonly PendingCorrection[]): boolean[];
 }
 
 interface JournalEditorProps {

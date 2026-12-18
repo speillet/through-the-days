@@ -16,8 +16,8 @@ import { Dialog } from '../../components/Dialog';
 import { TAB_STOP } from '../../components/keyboard';
 import { Notice, type NoticeTone } from '../../components/Notice';
 import { pluralise } from '../../domain/copy';
-import { afterAccepting, type PendingCorrection } from '../editor/corrections';
-import type { JournalEditorHandle } from '../editor/JournalEditor';
+import { afterAccepting, type CorrectionTarget, type PendingCorrection } from './target';
+import { HumanSupport } from '../../components/HumanSupport';
 import { useAi } from '../../state/ai';
 import './corrections.css';
 
@@ -48,7 +48,7 @@ function characterCount(segments: readonly string[]): number {
 }
 
 interface WritingCorrectionsProps {
-  editor: RefObject<JournalEditorHandle | null>;
+  editor: RefObject<CorrectionTarget | null>;
   /**
    * The current document. Each edit passes a new one, which re-renders the review so
    * corrections whose passage changed show as out of date.
@@ -119,8 +119,6 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
         })
       : [];
   acceptedCount.current = items.filter((item) => item.status === 'accepted' && matches(item)).length;
-
-  if (!available && state.phase === 'idle' && !state.notice) return null;
 
   function openPreview() {
     if (!model) return;
@@ -296,8 +294,10 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
       {state.phase === 'preview' ? (
         <Dialog
           open
-          title={`Send this writing to ${state.model.name}?`}
-          description="Only this entry's writing is sent, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction."
+          title={`Send ${surface === 'weeklyNotes' ? 'these weekly notes' : 'this writing'} to ${state.model.name}?`}
+          description={surface === 'weeklyNotes'
+            ? 'Only these weekly notes are sent, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction.'
+            : "Only this entry's writing is sent, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction."}
           onClose={() => setState({ phase: 'idle' })}
           className="corrections-dialog"
           footer={
@@ -329,6 +329,7 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
           </p>
         </Dialog>
       ) : null}
+      <HumanSupport />
     </div>
   );
 }

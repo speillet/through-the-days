@@ -4,13 +4,13 @@
 
 Offer requested spelling, grammar and punctuation corrections that the person reviews one by one, without changing their language or authorship.
 
-Sources: D-018–D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. Verified scope: Today's writing request, validation and review with synthetic providers. The native action stays unavailable until a live model evaluation passes; no model is enabled yet. Correction quality against a real provider, Weekly Review notes and worksheet answers remain in add-ai-providers-and-corrections. This spec records the gated request/review contract, not a completed live evaluation.
+Sources: D-018–D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. Verified scope: Today's writing and Weekly Review notes request, validation and review with synthetic providers (D-044). The native action stays unavailable until a live model evaluation passes; no model is enabled yet. Correction quality against a real provider and worksheet answers remain in add-ai-providers-and-corrections. This spec records the gated request/review contract, not a completed live evaluation.
 
 ## Requirements
 
-### Requirement: Requested corrections of Today's writing
+### Requirement: Requested corrections of supported fields
 
-The system SHALL offer corrections only for editable Today's writing with a connected provider and an available tested model, and SHALL never send or correct text automatically or in the background.
+The system SHALL offer corrections for editable Today's writing and Weekly Review notes only with a connected provider and an available tested model, and SHALL never send or correct text automatically or in the background.
 
 #### Scenario: Writing without asking
 
@@ -26,6 +26,11 @@ The system SHALL offer corrections only for editable Today's writing with a conn
 
 - **WHEN** the person requests corrections for Today's writing
 - **THEN** only that entry's writing is eligible; no title, reflection answer, action, win, other entry or note is included.
+
+#### Scenario: Weekly notes are the only field sent
+
+- **WHEN** the person previews a correction request from Weekly Review
+- **THEN** the preview names the notes field and contains only the currently authored notes, never the deterministic summary, counts, source entries or exercise answers.
 
 ### Requirement: Exact consent for each correction request
 
@@ -119,6 +124,16 @@ The system SHALL show each correction with its original and corrected text, let 
 - **WHEN** the person accepts a correction and then undoes or redoes that editor change
 - **THEN** accepted/pending/out-of-date states and the count recorded on close follow the actual document; undone corrections and unchanged neighbours become actionable again, and Accept all is absent when no current pending correction is applicable.
 
+#### Scenario: Weekly notes conflict while corrections are open
+
+- **WHEN** saving weekly notes reports that another revision has changed their text
+- **THEN** the local notes stay intact, correction preview/request/review work is closed or cancelled, no further correction is applied, and the existing Keep my text or Load saved text choice resolves the conflict before a fresh correction request.
+
+#### Scenario: Leave the corrected week
+
+- **WHEN** the person changes weeks or leaves Weekly Review with a correction preview, request or review open
+- **THEN** that correction work cannot affect another week, any late response is ignored, and accepted text follows the existing acknowledged-save and leave protection.
+
 ### Requirement: Corrected text stays the person's own
 
 Accepted corrections SHALL leave the text authored by the person without an AI mark; request retention SHALL follow ai-providers' device-local technical request records.
@@ -146,3 +161,17 @@ A pending writing-correction operation SHALL be cancelled when its view is aband
 
 - **WHEN** the person leaves an already completed correction review after accepting some current corrections
 - **THEN** its final technical record is finished once with the actual accepted count and no new correction request or writing change occurs.
+
+### Requirement: Local human-support access for corrections
+
+The system SHALL keep the existing France human-support resources available as an explicitly opened local disclosure alongside correction fields, without requiring a provider, classifying the text or starting a request (D-044).
+
+#### Scenario: Support without a provider
+
+- **WHEN** no correction model is connected and the person opens human-support resources next to their writing or weekly notes
+- **THEN** the existing resources appear locally, remain closed until requested and send no journal text.
+
+#### Scenario: Acute distress in a correction field
+
+- **WHEN** a correction field describes acute distress
+- **THEN** the request still offers only mechanical corrections, without content classification or unsolicited guidance, and the person can open the existing France human-support resources locally without sending text (D-044).
