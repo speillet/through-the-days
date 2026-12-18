@@ -1,83 +1,12 @@
-//! Bounded, versioned reflections; authored answers remain independent of model material.
+//! Guided reflection application, identities, SQLite history and recovery.
+pub use super::model::catalog::{GuidedCatalog, GuidedStep, GuidedTemplate, guided_catalog};
+pub use super::model::guided::GuidedExercise;
+use super::model::guided::GuidedUpdate;
 use crate::domains::ports::EntryReader;
-use crate::{
-    CbtExercise, CbtStatus, Error, Journal, model::parse_date, store::TRASH_RETENTION_SECONDS,
-};
+use crate::{Error, Journal, store::TRASH_RETENTION_SECONDS};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{BTreeMap, HashSet},
-    sync::OnceLock,
-};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GuidedStep {
-    pub key: String,
-    pub label: String,
-    pub question: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub support: Option<String>,
-}
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GuidedTemplate {
-    pub id: String,
-    pub exercise: CbtExercise,
-    pub title: String,
-    pub purpose: String,
-    pub steps: Vec<GuidedStep>,
-}
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GuidedCatalog {
-    pub version: u32,
-    pub framing: String,
-    pub templates: Vec<GuidedTemplate>,
-}
-impl GuidedCatalog {
-    pub fn template(&self, id: &str) -> Option<&GuidedTemplate> {
-        self.templates.iter().find(|template| template.id == id)
-    }
-}
-/// The exact reviewed immutable registry is shared with the renderer.
-pub fn guided_catalog() -> &'static GuidedCatalog {
-    static CATALOG: OnceLock<GuidedCatalog> = OnceLock::new();
-    CATALOG.get_or_init(parse_catalog)
-}
-#[expect(
-    clippy::expect_used,
-    reason = "compiled-in first-party registry is checked through the public template/save/recovery tests"
-)]
-fn parse_catalog() -> GuidedCatalog {
-    // Keep the original voluntary-exit framing and immutable ACT definitions intact.
-    // Each UI catalogue presents the reviewed framing from its corresponding asset.
-    let mut catalog: GuidedCatalog =
-        serde_json::from_str(include_str!("../../../assets/act-templates.json"))
-            .expect("the bundled ACT registry is valid");
-    let cbt: GuidedCatalog =
-        serde_json::from_str(include_str!("../../../assets/cbt-templates.json"))
-            .expect("the bundled CBT registry is valid");
-    catalog.templates.extend(cbt.templates);
-    catalog
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GuidedExercise {
-    pub id: String,
-    pub date: String,
-    pub source_entry_id: Option<String>,
-    pub template_id: String,
-    pub revision: u32,
-    pub step: String,
-    pub status: CbtStatus,
-    pub answers: BTreeMap<String, String>,
-    pub created_at: i64,
-    pub updated_at: i64,
-    pub completed_at: Option<i64>,
-    pub include_in_insights: bool,
-}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct GuidedTrashItem {
@@ -85,69 +14,6 @@ pub struct GuidedTrashItem {
     pub deleted_at: i64,
     pub expires_at: i64,
 }
-impl GuidedExercise {
-    pub fn new(date: &str, template_id: &str, source: Option<&str>) -> Result<Self, Error> {
-        let template = guided_catalog().template(template_id).ok_or(Error::Cbt)?;
-        let first = template.steps.first().ok_or(Error::Cbt)?;
-        Ok(Self {
-            id: uuid::Uuid::new_v4().to_string(),
-            date: date.into(),
-            source_entry_id: source.map(str::to_owned),
-            template_id: template_id.into(),
-            revision: 0,
-            step: first.key.clone(),
-            status: CbtStatus::InProgress,
-            answers: template
-                .steps
-                .iter()
-                .map(|step| (step.key.clone(), String::new()))
-                .collect(),
-            created_at: 0,
-            updated_at: 0,
-            completed_at: None,
-            include_in_insights: true,
-        })
-    }
-    fn validate_content(&self) -> Result<(), Error> {
-        parse_date(&self.date)?;
-        let template = guided_catalog()
-            .template(&self.template_id)
-            .ok_or(Error::Cbt)?;
-        let keys: HashSet<_> = template
-            .steps
-            .iter()
-            .map(|step| step.key.as_str())
-            .collect();
-        if uuid::Uuid::parse_str(&self.id).is_err()
-            || self
-                .source_entry_id
-                .as_deref()
-                .is_some_and(|id| uuid::Uuid::parse_str(id).is_err())
-            || !keys.contains(self.step.as_str())
-            || self
-                .answers
-                .iter()
-                .any(|(key, text)| !keys.contains(key.as_str()) || text.len() > 100_000)
-        {
-            return Err(Error::Cbt);
-        }
-        Ok(())
-    }
-    pub(crate) fn validate(&self) -> Result<(), Error> {
-        self.validate_content()?;
-        if self.created_at > self.updated_at
-            || self
-                .completed_at
-                .is_some_and(|at| at < self.created_at || at > self.updated_at)
-            || (self.revision > 0
-                && (self.status == CbtStatus::Completed) != self.completed_at.is_some())
-        {
-            return Err(Error::Cbt);
-        }
-        Ok(())
-    }
-}
-
 impl Journal {
     pub fn trash_guided_exercise(&self, id: &str, revision: u32, now: i64) -> Result<(), Error> {
         if self.connection.execute("UPDATE guided_exercises SET trashed_at=?1 WHERE id=?2 AND json_extract(payload,'$.revision')=?3 AND trashed_at IS NULL", params![now,id,revision])? == 1 {
@@ -263,7 +129,7 @@ impl Journal {
     pub(crate) fn write_guided_exercise(
         &self,
         transaction: &rusqlite::Connection,
-        mut exercise: GuidedExercise,
+        exercise: GuidedExercise,
         now: i64,
     ) -> Result<GuidedExercise, Error> {
         let existing: Option<(String, Option<i64>)> = transaction
@@ -282,37 +148,11 @@ impl Journal {
         let previous: Option<GuidedExercise> = existing
             .map(|(payload, _)| serde_json::from_str(&payload))
             .transpose()?;
-        exercise.validate_content()?;
-        if let Some(stored) = &previous {
-            if exercise.template_id != stored.template_id
-                || exercise.date != stored.date
-                || exercise.source_entry_id != stored.source_entry_id
-            {
-                return Err(Error::Conflict);
-            }
-            // Lost acknowledgements may retry exactly the same edit once, without another revision.
-            if stored.revision == exercise.revision.saturating_add(1)
-                && exercise.answers == stored.answers
-                && exercise.step == stored.step
-                && exercise.status == stored.status
-                && exercise.include_in_insights == stored.include_in_insights
-            {
-                return Ok(stored.clone());
-            }
-        }
-        if previous.as_ref().map_or(0, |stored| stored.revision) != exercise.revision {
-            return Err(Error::Conflict);
-        }
-        if let Some(stored) = &previous {
-            exercise.created_at = stored.created_at;
-            exercise.date = stored.date.clone();
-            exercise.source_entry_id.clone_from(&stored.source_entry_id);
-            exercise.updated_at = now.max(stored.updated_at);
-            exercise.completed_at = stored.completed_at;
-            if stored.completed_at.is_some() {
-                exercise.status = CbtStatus::Completed;
-            }
-        } else {
+        let exercise = match exercise.prepare_update(previous.as_ref(), now)? {
+            GuidedUpdate::AlreadyAcknowledged(stored) => return Ok(stored),
+            GuidedUpdate::NewRevision(exercise) => exercise,
+        };
+        if previous.is_none() {
             let known: bool = transaction.query_row(
                 "SELECT EXISTS(SELECT 1 FROM guided_exercise_ids WHERE id=?1)",
                 [&exercise.id],
@@ -328,15 +168,7 @@ impl Journal {
             if let Some(source) = &exercise.source_entry_id {
                 EntryReader::active_entry(self, source)?;
             }
-            exercise.created_at = now;
-            exercise.updated_at = now;
-            exercise.completed_at = None;
         }
-        if exercise.status == CbtStatus::Completed && exercise.completed_at.is_none() {
-            exercise.completed_at = Some(exercise.updated_at);
-        }
-        exercise.revision = exercise.revision.checked_add(1).ok_or(Error::Conflict)?;
-        exercise.validate()?;
         transaction.execute(
             "INSERT INTO guided_exercises(id,payload) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
             params![exercise.id, serde_json::to_string(&exercise)?],
