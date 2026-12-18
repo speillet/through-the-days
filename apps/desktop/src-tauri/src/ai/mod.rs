@@ -91,11 +91,12 @@ pub struct AiStatus {
     pub ready: bool,
 }
 
-/// Where a correction request comes from. Only Today's writing so far.
+/// The single authored field explicitly consented to for mechanical corrections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CorrectionSurface {
     TodayWriting,
+    WeeklyNotes,
 }
 
 /// A correction request the person consented to, as `CorrectionRequest` in `types.ts`.
@@ -105,8 +106,7 @@ pub struct CorrectionRequest {
     pub surface: CorrectionSurface,
     /// The model the preview named; the request is refused if it is no longer the chosen one.
     pub model: String,
-    /// The field's plain text, one segment per paragraph, list item or quote line, exactly as
-    /// the preview showed it.
+    /// Exact previewed text: journal textblocks, or one complete plain weekly-notes field.
     pub segments: Vec<String>,
 }
 

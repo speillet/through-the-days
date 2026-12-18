@@ -329,15 +329,15 @@ export interface AiStatus {
   ready: boolean;
 }
 
-/** Where a correction request comes from. Weekly Review notes and worksheet answers come later. */
-export type CorrectionSurface = 'todayWriting';
+/** One explicitly consented field; worksheet answers retain their separate pending scope. */
+export type CorrectionSurface = 'todayWriting' | 'weeklyNotes';
 
 /** One field's plain text, consented to in the send preview, for spelling and grammar corrections. */
 export interface CorrectionRequest {
   surface: CorrectionSurface;
   /** The model the preview named. */
   model: string;
-  /** One segment per paragraph, heading, list item or quote line, exactly as previewed. */
+  /** Exactly previewed text: journal textblocks, or one complete plain weekly-notes field. */
   segments: string[];
 }
 

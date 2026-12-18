@@ -5,17 +5,13 @@
 
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
-import type { Correction } from '../../api/types';
+import type { PendingCorrection } from '../corrections/target';
+export { afterAccepting, type PendingCorrection } from '../corrections/target';
 
 export interface TextSegment {
   text: string;
   /** Editor position of the segment's first character. */
   from: number;
-}
-
-/** A correction still to review, with the text of its segment that it applies to. */
-export interface PendingCorrection extends Correction {
-  expected: string;
 }
 
 export function textSegments(doc: ProseMirrorNode): TextSegment[] {
@@ -116,19 +112,4 @@ export function correctionsTransaction(
     tr.replaceWith(from, to, state.schema.text(text, marks));
   }
   return { transaction: tr, applied: changes.map((change) => change !== null) };
-}
-
-/**
- * The corrections once `accepted` is applied: those of its segment expect the corrected text,
- * and those after it move by the length it changed, so they stay current.
- */
-export function afterAccepting<T extends PendingCorrection>(accepted: PendingCorrection, others: T[]): T[] {
-  const delta = accepted.replacement.length - accepted.original.length;
-  const expected =
-    accepted.expected.slice(0, accepted.start) + accepted.replacement + accepted.expected.slice(accepted.end);
-  return others.map((other) => {
-    if (other.segment !== accepted.segment || other.expected !== accepted.expected) return other;
-    const shift = other.start >= accepted.end ? delta : 0;
-    return { ...other, expected, start: other.start + shift, end: other.end + shift };
-  });
 }

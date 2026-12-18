@@ -27,6 +27,7 @@
       await waitFor(() => text(document.querySelector('.goal-card')).includes('1 urges'), 'recovered explicit urge');
       await open('Weekly Review');
       await waitFor(() => document.querySelector('textarea')?.value === NOTES, 'restored authored notes');
+      await waitFor(() => [...document.querySelectorAll('button')].some(element => text(element) === 'Undo notes edit' && element.disabled), 'new notes history after restart');
       await waitFor(() => text(document.querySelector('[aria-label="Optional local summary"]')).includes('1 recorded day out of 7'), 'restored current summary');
       await open('The Path So Far');
       await waitFor(() => [...document.querySelectorAll('h3')].some((element) => text(element) === MILESTONE), 'restored private milestone');
