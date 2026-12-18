@@ -14,6 +14,60 @@ use journal_core::{CbtExercise, CbtPracticeStart, CbtPracticeStatus};
 use journal_core::{CbtSourceField, CbtSourceSelection, Entry, Error, Journal, Slot};
 use serde_json::json;
 
+#[test]
+fn practice_writes_keep_conflict_and_source_errors_ahead_of_schedule_validation() {
+    let folder = tempfile::tempdir().unwrap();
+    let journal = Journal::open(&folder.path().join("journal.sqlite")).unwrap();
+    let mut plan =
+        journal_core::CbtActionPlan::new("2026-12-18", journal_core::CbtPlanKind::Activation, None);
+    plan.source_entry_id = Some(uuid::Uuid::new_v4().to_string());
+    plan.review_time_zone = "Synthetic/UnknownZone".into();
+    plan.revision = 1;
+    assert_eq!(
+        journal.save_cbt_action_plan(plan.clone(), 100),
+        Err(Error::Conflict)
+    );
+    plan.revision = 0;
+    assert_eq!(
+        journal.save_cbt_action_plan(plan.clone(), 100),
+        Err(Error::NotFound)
+    );
+    plan.source_entry_id = None;
+    assert_eq!(journal.save_cbt_action_plan(plan, 100), Err(Error::Cbt));
+    assert!(journal.cbt_action_plans().unwrap().is_empty());
+
+    let first = journal
+        .create_cbt_practice(
+            CbtPracticeStart {
+                operation_id: uuid::Uuid::new_v4().to_string(),
+                target: "A fictional reflection target.".into(),
+                date: "2026-12-18".into(),
+                exercise: CbtExercise::ThoughtRecord,
+                analysis: None,
+            },
+            100,
+        )
+        .unwrap();
+    let mut edit = first.practice.clone();
+    edit.notes = "An acknowledged fictional note.".into();
+    let current = journal.save_cbt_practice(edit, 101).unwrap();
+    let mut stale = first.practice;
+    stale.review_time_zone = "Synthetic/UnknownZone".into();
+    assert_eq!(
+        journal.save_cbt_practice(stale.clone(), 102),
+        Err(Error::Conflict)
+    );
+    stale.revision = current.revision;
+    assert_eq!(journal.save_cbt_practice(stale, 102), Err(Error::Cbt));
+    assert_eq!(journal.cbt_practice(&current.id).unwrap(), current);
+    assert_eq!(journal.cbt_practice_history(&current.id).unwrap().len(), 2);
+    assert_eq!(
+        journal.cbt_sessions().unwrap(),
+        vec![first.attempt.session.unwrap()]
+    );
+    assert!(journal.list().unwrap().is_empty());
+}
+
 fn entry(journal: &Journal, date: &str, slot: Slot, text: &str) -> Entry {
     let mut entry = Entry::draft(date, slot);
     entry.document = json!({"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":text}]}]});

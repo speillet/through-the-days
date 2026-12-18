@@ -11,6 +11,28 @@ const HOTSPOT_CEILINGS = [
   ["features/reading/PathView.tsx", 250],
 ] as const;
 
+const PRACTICE_ROOT = resolve(APP_ROOT, "../../crates/journal-core/src/domains/practice");
+
+it("keeps Practice aggregate models independent of persistence and application adapters", () => {
+  const modelRoot = join(PRACTICE_ROOT, "model");
+  expect(existsSync(modelRoot)).toBe(true);
+  const violations = listFiles(modelRoot)
+    .filter(path => /\.rs$/.test(path))
+    .filter(path => /\b(?:Journal|rusqlite|EntryReader|ReadingReader|store|persistence|preservation|tauri|reqwest)\b|\bstd::(?:fs|net)\b/.test(read(path)))
+    .map(displayPath);
+  expect(violations).toEqual([]);
+});
+
+it("keeps the Practice schedule policy independent of either aggregate", () => {
+  const policy = join(PRACTICE_ROOT, "model/schedule.rs");
+  expect(existsSync(policy)).toBe(true);
+  expect(read(policy)).not.toMatch(/\b(?:CbtActionPlan|CbtPractice)\b/);
+  expect(read(join(PRACTICE_ROOT, "model/path.rs"))).not.toMatch(/\bCbtActionPlan\b/);
+  for (const file of ["action_plans.rs", "paths.rs"]) {
+    expect(read(join(PRACTICE_ROOT, file))).not.toMatch(/CbtActionPlan::(?:local_instant|valid_recorded_time|schedule_instant)/);
+  }
+});
+
 /** Follow local module dependencies, including type contracts, re-exports and literal dynamic imports. */
 function dependencies(entry: string, seen = new Set<string>()): string[] {
   if (seen.has(entry)) return [];

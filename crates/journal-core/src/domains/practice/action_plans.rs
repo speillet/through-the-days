@@ -1,71 +1,11 @@
 //! A person's small actions, predictions and later observations; intentions never imply outcomes.
 
 use crate::domains::ports::EntryReader;
-use crate::{Error, Journal, model::parse_date, store::TRASH_RETENTION_SECONDS};
-use chrono::{NaiveDateTime, TimeZone};
+use crate::{Error, Journal, store::TRASH_RETENTION_SECONDS};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CbtPlanKind {
-    Activation,
-    ProblemSolving,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CbtEffort {
-    Low,
-    Medium,
-    High,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CbtOutcome {
-    Done,
-    Partly,
-    NotYet,
-    NoLongerRelevant,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CbtActionPlan {
-    pub id: String,
-    pub date: String,
-    pub session_id: Option<String>,
-    pub source_entry_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub guided_exercise_id: Option<String>,
-    pub revision: u32,
-    pub kind: CbtPlanKind,
-    pub step: String,
-    pub prediction: String,
-    pub effort: Option<CbtEffort>,
-    pub problem: String,
-    pub controllable: String,
-    pub uncontrollable: String,
-    pub options: [String; 3],
-    pub obstacles: String,
-    pub adaptation: String,
-    pub planned_local_time: String,
-    pub planned_time_zone: String,
-    pub planned_at: Option<i64>,
-    pub review_local_time: String,
-    pub review_time_zone: String,
-    pub review_at: Option<i64>,
-    pub reminder_enabled: bool,
-    pub reminder_consumed_at: Option<i64>,
-    pub outcome: Option<CbtOutcome>,
-    pub observation: String,
-    pub lesson: String,
-    pub outcome_at: Option<i64>,
-    pub created_at: i64,
-    pub updated_at: i64,
-    pub include_in_insights: bool,
-}
+pub use super::model::action_plan::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -73,142 +13,6 @@ pub struct CbtPlanTrashItem {
     pub plan: CbtActionPlan,
     pub deleted_at: i64,
     pub expires_at: i64,
-}
-
-impl CbtActionPlan {
-    pub fn new(date: &str, kind: CbtPlanKind, session_id: Option<&str>) -> Self {
-        Self {
-            id: uuid::Uuid::new_v4().to_string(),
-            date: date.into(),
-            session_id: session_id.map(str::to_owned),
-            source_entry_id: None,
-            guided_exercise_id: None,
-            revision: 0,
-            kind,
-            step: String::new(),
-            prediction: String::new(),
-            effort: None,
-            problem: String::new(),
-            controllable: String::new(),
-            uncontrollable: String::new(),
-            options: std::array::from_fn(|_| String::new()),
-            obstacles: String::new(),
-            adaptation: String::new(),
-            planned_local_time: String::new(),
-            planned_time_zone: "UTC".into(),
-            planned_at: None,
-            review_local_time: String::new(),
-            review_time_zone: "UTC".into(),
-            review_at: None,
-            reminder_enabled: false,
-            reminder_consumed_at: None,
-            outcome: None,
-            observation: String::new(),
-            lesson: String::new(),
-            outcome_at: None,
-            created_at: 0,
-            updated_at: 0,
-            include_in_insights: true,
-        }
-    }
-
-    pub(crate) fn local_instant(local: &str, zone: &str) -> Result<Option<i64>, Error> {
-        let zone: chrono_tz::Tz = zone.parse().map_err(|_| Error::Cbt)?;
-        if local.is_empty() {
-            return Ok(None);
-        }
-        if local.len() != 16 {
-            return Err(Error::Cbt);
-        }
-        parse_date(local.get(..10).ok_or(Error::Cbt)?)?;
-        let local =
-            NaiveDateTime::parse_from_str(local, "%Y-%m-%dT%H:%M").map_err(|_| Error::Cbt)?;
-        // An ambiguous or nonexistent clock-change time needs a different explicit choice.
-        zone.from_local_datetime(&local)
-            .single()
-            .map(|instant| Some(instant.timestamp()))
-            .ok_or(Error::Cbt)
-    }
-
-    pub(crate) fn validate(&self) -> Result<(), Error> {
-        parse_date(&self.date)?;
-        if uuid::Uuid::parse_str(&self.id).is_err()
-            || (self.session_id.is_some() && self.guided_exercise_id.is_some())
-            || [
-                &self.session_id,
-                &self.source_entry_id,
-                &self.guided_exercise_id,
-            ]
-            .into_iter()
-            .flatten()
-            .any(|id| uuid::Uuid::parse_str(id).is_err())
-            || [
-                &self.step,
-                &self.prediction,
-                &self.problem,
-                &self.controllable,
-                &self.uncontrollable,
-                &self.obstacles,
-                &self.adaptation,
-                &self.observation,
-                &self.lesson,
-            ]
-            .into_iter()
-            .any(|text| text.len() > 100_000)
-            || self.options.iter().any(|text| text.len() > 100_000)
-            || self.created_at > self.updated_at
-            || self
-                .outcome_at
-                .is_some_and(|at| at < self.created_at || at > self.updated_at)
-            || self
-                .reminder_consumed_at
-                .is_some_and(|at| at < self.created_at || at > self.updated_at)
-            || (self.outcome.is_some() && self.outcome_at.is_none())
-            || !Self::valid_recorded_time(
-                &self.review_local_time,
-                &self.review_time_zone,
-                self.review_at,
-            )
-            || !Self::valid_recorded_time(
-                &self.planned_local_time,
-                &self.planned_time_zone,
-                self.planned_at,
-            )
-            || (self.reminder_enabled && self.review_at.is_none())
-        {
-            return Err(Error::Cbt);
-        }
-        Ok(())
-    }
-
-    /// Validate saved intent without resolving it against a different version of time-zone rules.
-    pub(crate) fn valid_recorded_time(local: &str, zone: &str, at: Option<i64>) -> bool {
-        if zone.parse::<chrono_tz::Tz>().is_err() || local.is_empty() != at.is_none() {
-            return false;
-        }
-        if local.is_empty() {
-            return true;
-        }
-        local.len() == 16
-            && local.get(..10).is_some_and(|date| parse_date(date).is_ok())
-            && NaiveDateTime::parse_from_str(local, "%Y-%m-%dT%H:%M").is_ok()
-            && at.is_some_and(|instant| chrono::DateTime::from_timestamp(instant, 0).is_some())
-    }
-
-    /// Only an explicit time/zone change recalculates a previously acknowledged schedule.
-    pub(crate) fn schedule_instant(
-        local: &str,
-        zone: &str,
-        previous: Option<(&str, &str, Option<i64>)>,
-    ) -> Result<Option<i64>, Error> {
-        if let Some((old_local, old_zone, at)) = previous
-            && local == old_local
-            && zone == old_zone
-        {
-            return Ok(at);
-        }
-        Self::local_instant(local, zone)
-    }
 }
 
 impl Journal {
@@ -399,17 +203,7 @@ impl Journal {
         if previous.as_ref().map_or(0, |stored| stored.revision) != plan.revision {
             return Err(Error::Conflict);
         }
-        if let Some(stored) = &previous {
-            plan.created_at = stored.created_at;
-            plan.date.clone_from(&stored.date);
-            plan.session_id.clone_from(&stored.session_id);
-            plan.guided_exercise_id
-                .clone_from(&stored.guided_exercise_id);
-            plan.source_entry_id.clone_from(&stored.source_entry_id);
-            plan.updated_at = now.max(stored.updated_at);
-            plan.outcome_at = stored.outcome_at;
-            plan.reminder_consumed_at = stored.reminder_consumed_at;
-        } else {
+        if previous.is_none() {
             if let Some(session) = &plan.session_id {
                 plan.source_entry_id = self.cbt_session(session)?.source_entry_id;
             } else if let Some(guided) = &plan.guided_exercise_id {
@@ -417,47 +211,8 @@ impl Journal {
             } else if let Some(entry) = &plan.source_entry_id {
                 EntryReader::active_entry(self, entry)?;
             }
-            plan.created_at = now;
-            plan.updated_at = now;
-            plan.outcome_at = None;
-            plan.reminder_consumed_at = None;
         }
-        if plan.outcome.is_some() && plan.outcome_at.is_none() {
-            plan.outcome_at = Some(plan.updated_at);
-        }
-        plan.review_at = CbtActionPlan::schedule_instant(
-            &plan.review_local_time,
-            &plan.review_time_zone,
-            previous.as_ref().map(|old| {
-                (
-                    old.review_local_time.as_str(),
-                    old.review_time_zone.as_str(),
-                    old.review_at,
-                )
-            }),
-        )?;
-        plan.planned_at = CbtActionPlan::schedule_instant(
-            &plan.planned_local_time,
-            &plan.planned_time_zone,
-            previous.as_ref().map(|old| {
-                (
-                    old.planned_local_time.as_str(),
-                    old.planned_time_zone.as_str(),
-                    old.planned_at,
-                )
-            }),
-        )?;
-        if consume_reminder {
-            if !plan.reminder_enabled
-                || plan.reminder_consumed_at.is_some()
-                || plan.review_at.is_none_or(|at| at > now)
-            {
-                return Err(Error::Cbt);
-            }
-            plan.reminder_consumed_at = Some(plan.updated_at);
-        }
-        plan.revision = plan.revision.checked_add(1).ok_or(Error::Conflict)?;
-        plan.validate()?;
+        let plan = plan.acknowledged(previous.as_ref(), now, consume_reminder)?;
         let payload = serde_json::to_string(&plan)?;
         transaction.execute(
             "INSERT INTO cbt_action_plans(id,payload) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
