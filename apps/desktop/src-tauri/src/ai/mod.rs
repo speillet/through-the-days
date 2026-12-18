@@ -97,6 +97,7 @@ pub struct AiStatus {
 pub enum CorrectionSurface {
     TodayWriting,
     WeeklyNotes,
+    CbtAnswer,
 }
 
 /// A correction request the person consented to, as `CorrectionRequest` in `types.ts`.
@@ -106,7 +107,7 @@ pub struct CorrectionRequest {
     pub surface: CorrectionSurface,
     /// The model the preview named; the request is refused if it is no longer the chosen one.
     pub model: String,
-    /// Exact previewed text: journal textblocks, or one complete plain weekly-notes field.
+    /// Exact previewed text: journal textblocks, or one complete plain notes/worksheet-answer field.
     pub segments: Vec<String>,
 }
 

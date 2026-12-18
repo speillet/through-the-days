@@ -56,9 +56,16 @@ interface WritingCorrectionsProps {
   document: unknown;
   readOnly: boolean;
   surface: CorrectionSurface;
+  /** The worksheet host already provides its own local support disclosure. */
+  showSupport?: boolean;
 }
 
-export function WritingCorrections({ editor, readOnly, surface }: WritingCorrectionsProps) {
+export function WritingCorrections({ editor, readOnly, surface, showSupport = true }: WritingCorrectionsProps) {
+  const field = {
+    todayWriting: { subject: 'this writing', scope: "Only this entry's writing is sent" },
+    weeklyNotes: { subject: 'these weekly notes', scope: 'Only these weekly notes are sent' },
+    cbtAnswer: { subject: 'this worksheet answer', scope: "Only this answer's text is sent" },
+  }[surface];
   const api = useAiPort();
   const ai = useAi();
   const [state, setState] = useState<State>({ phase: 'idle' });
@@ -294,10 +301,8 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
       {state.phase === 'preview' ? (
         <Dialog
           open
-          title={`Send ${surface === 'weeklyNotes' ? 'these weekly notes' : 'this writing'} to ${state.model.name}?`}
-          description={surface === 'weeklyNotes'
-            ? 'Only these weekly notes are sent, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction.'
-            : "Only this entry's writing is sent, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction."}
+          title={`Send ${field.subject} to ${state.model.name}?`}
+          description={`${field.scope}, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction.`}
           onClose={() => setState({ phase: 'idle' })}
           className="corrections-dialog"
           footer={
@@ -329,7 +334,7 @@ export function WritingCorrections({ editor, readOnly, surface }: WritingCorrect
           </p>
         </Dialog>
       ) : null}
-      <HumanSupport />
+      {showSupport ? <HumanSupport /> : null}
     </div>
   );
 }

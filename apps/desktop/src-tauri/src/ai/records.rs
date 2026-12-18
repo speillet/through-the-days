@@ -22,6 +22,8 @@ pub enum Surface {
     TodayWriting,
     /// Corrections of one weekly reflection's notes, without its generated summary or sources.
     WeeklyNotes,
+    /// Corrections of one seven-stage thought-record answer.
+    CbtAnswer,
     CbtSuggestions,
     CbtJournalAnalysis,
     ActJournalAnalysis,

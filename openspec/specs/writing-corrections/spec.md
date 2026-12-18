@@ -4,13 +4,13 @@
 
 Offer requested spelling, grammar and punctuation corrections that the person reviews one by one, without changing their language or authorship.
 
-Sources: D-018–D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. Verified scope: Today's writing and Weekly Review notes request, validation and review with synthetic providers (D-044). The native action stays unavailable until a live model evaluation passes; no model is enabled yet. Correction quality against a real provider and worksheet answers remain in add-ai-providers-and-corrections. This spec records the gated request/review contract, not a completed live evaluation.
+Sources: D-018–D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. Verified scope: Today's writing, Weekly Review notes and seven-stage thought-record answer request, validation and review with synthetic providers (D-044). The native action stays unavailable until a live model evaluation passes; no model is enabled yet. Correction quality against a real provider and further providers remain in add-ai-providers-and-corrections. This spec records the gated request/review contract, not a completed live evaluation.
 
 ## Requirements
 
 ### Requirement: Requested corrections of supported fields
 
-The system SHALL offer corrections for editable Today's writing and Weekly Review notes only with a connected provider and an available tested model, and SHALL never send or correct text automatically or in the background.
+The system SHALL offer corrections for editable Today's writing, Weekly Review notes and D-013 thought-record answer text only with a connected provider and an available tested model, and SHALL never send or correct text automatically or in the background.
 
 #### Scenario: Writing without asking
 
@@ -31,6 +31,11 @@ The system SHALL offer corrections for editable Today's writing and Weekly Revie
 
 - **WHEN** the person previews a correction request from Weekly Review
 - **THEN** the preview names the notes field and contains only the currently authored notes, never the deterministic summary, counts, source entries or exercise answers.
+
+#### Scenario: One thought-record answer is the only field sent
+
+- **WHEN** the person previews corrections for Your answer at one of D-013's seven thought-record stages
+- **THEN** the preview contains only that answer's text, without other answers, intensities, optional next steps, retained prompts, source quotations or journal writing.
 
 ### Requirement: Exact consent for each correction request
 
@@ -133,6 +138,21 @@ The system SHALL show each correction with its original and corrected text, let 
 
 - **WHEN** the person changes weeks or leaves Weekly Review with a correction preview, request or review open
 - **THEN** that correction work cannot affect another week, any late response is ignored, and accepted text follows the existing acknowledged-save and leave protection.
+
+#### Scenario: Corrected worksheet answers remain separate
+
+- **WHEN** the person accepts a correction to one thought-record answer
+- **THEN** only that answer's text follows the existing worksheet save and history; the source entry, other answers, intensities, optional next steps, retained-prompt provenance and completion state are not inferred or changed.
+
+#### Scenario: Leave the corrected worksheet stage
+
+- **WHEN** the person requests a stage change or leaves the thought record with a correction preview, request or review open
+- **THEN** that correction work is closed or cancelled, a late answer cannot affect another stage or worksheet, and failed saves keep local answers available under the existing navigation protection.
+
+#### Scenario: Resolve a worksheet conflict
+
+- **WHEN** an external revision conflicts with a corrected answer and the person chooses Keep my text or Load saved text
+- **THEN** the existing explicit choice resolves the worksheet conflict, new correction work requires fresh consent, and local undo cannot restore text discarded by that replacement, even when the loaded answer happens to match the previous visible text.
 
 ### Requirement: Corrected text stays the person's own
 
