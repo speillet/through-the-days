@@ -32,6 +32,6 @@ Sources: D-018, D-019 and D-020 (29 November 2026); D-008; README_THROUGH_THE_DA
 
 Out of scope: rewording for style or clarity, translation, automatic or background corrections, corrections of titles, reflection answers, actions or wins, local models, and an app-managed provider account. Requests are billed to the person's own key.
 
-Open decisions: O-005 keeps crisis-resource behavior, needed before CBT suggestions, including whether a correction request on text that indicates an acute crisis should also show crisis-support guidance. D-020 settles context and cost limits: one field per request, its length shown in the preview, no app spending cap.
+D-044 resolves the remaining O-005 question: corrections remain purely mechanical even when the text describes acute distress, with France human-support resources available locally on request. D-020 settles context and cost limits: one field per request, its length shown in the preview, no app spending cap.
 
 Status: the Claude connection and Today's correction request/review are implemented and verified with synthetic providers. Their gated behavior is recorded in openspec/specs/ai-providers/ and openspec/specs/writing-corrections/. No model or native correction action is enabled by the committed evaluation results yet. Live model evaluation, Weekly Review notes, worksheet answers, interpreting assistants and further providers remain unchecked in this active change.
