@@ -85,7 +85,7 @@ The system SHALL distinguish model suggestions from user answers, require user a
 
 #### Scenario: Acute-distress fixture
 
-- **WHEN** synthetic text indicates an acute crisis
+- **WHEN** synthetic text presented to an interpreting assistant indicates an acute crisis
 - **THEN** the flow prioritises calm human-support guidance and verified country-appropriate resources rather than extended analysis or a diagnostic risk score.
 
 ### Requirement: Explicit private-payload retention

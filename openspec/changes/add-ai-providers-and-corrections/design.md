@@ -54,9 +54,17 @@ Each consented request sends the person's text to the provider, whose retention 
 
 No journal schema migration (D-021): the key lives in Keychain, and the AI settings and request records are device-local files outside the journal, so backups and restores never carry them and a restore on another Mac leaves AI off until a key is saved there. Erasing app data removes the key, the AI settings and the request records. AI actions can be disabled without affecting writing.
 
+### Weekly notes continuation (December 18, 2026)
+
+Task 3.2 reuses the correction review through a narrow correction-target interface shared by the rich journal editor and a plain-text notes adapter. Notes remain a textarea and a plain string; accepted changes go through the existing WeeklyNotesStore, ordered saves, optimistic revisions and explicit conflict choices. One accepted batch is one undo step. Separate lines retain their exact whitespace and authored language; only this notes field enters the consented request.
+
+Correction work belongs to one week and one conflict-free editing session. A week/view change or notes conflict disposes its preview, request and review, cancels in-flight work and ignores late replies. Loading externally saved text resets local undo history; retaining local text never silently overwrites without the existing explicit choice. No journal schema or prompt change is required. Add the weekly surface to the native/renderer request vocabulary and metadata record, preserving current model/evaluation gates.
+
+D-044 resolves the remaining O-005 question: corrections do not classify distress or add interpretation. The existing locally rendered France support disclosure is available on request, including without a provider. Interpreting-assistant urgent-support behavior is unchanged.
+
 ## Decision gates
 
-D-020 settles context and cost limits. Resolve O-005's crisis-resource behavior before CBT suggestions, including whether a correction request on text that indicates an acute crisis shows crisis-support guidance.
+D-020 settles context and cost limits. D-022 and D-044 resolve O-005's France resources and corrections-only behavior. Live model evaluation remains independently required before offering correction models; Weekly Review delivery does not enable another provider or worksheet answers.
 
 ## Reliability repairs on 2 December 2026
 
