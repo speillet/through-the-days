@@ -1,57 +1,12 @@
 //! User-authored exercises are separate, acknowledged journal aggregates; no model is involved.
 
 use crate::domains::ports::EntryReader;
-use crate::{Error, Journal, model::parse_date, store::TRASH_RETENTION_SECONDS};
+use crate::{Error, Journal, store::TRASH_RETENTION_SECONDS};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum CbtStatus {
-    InProgress,
-    Paused,
-    Completed,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CbtAnswer {
-    pub text: String,
-    pub intensity: Option<u8>,
-    pub next_step: String,
-}
-
-/// Only an explicitly selected AI prompt is retained; never the entire response/request.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RetainedCbtPrompt {
-    pub id: String,
-    pub step: u8,
-    pub text: String,
-    pub source_quote: String,
-    pub model: String,
-    pub prompt_version: String,
-    pub saved_at: i64,
-}
-
-/// One seven-step thought record. Saving acknowledges its complete answer set and position.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct CbtSession {
-    pub id: String,
-    pub date: String,
-    pub source_entry_id: Option<String>,
-    pub revision: u32,
-    pub step: u8,
-    pub status: CbtStatus,
-    pub answers: [CbtAnswer; 7],
-    #[serde(default)]
-    pub retained_prompts: Vec<RetainedCbtPrompt>,
-    pub created_at: i64,
-    pub updated_at: i64,
-    pub completed_at: Option<i64>,
-    pub include_in_insights: bool,
-}
+pub use super::model::reflection_status::CbtStatus;
+pub use super::model::thought_record::{CbtAnswer, CbtSession, RetainedCbtPrompt};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -59,74 +14,6 @@ pub struct CbtTrashItem {
     pub session: CbtSession,
     pub deleted_at: i64,
     pub expires_at: i64,
-}
-
-impl CbtSession {
-    pub fn thought_record(date: &str, source_entry_id: Option<&str>) -> Self {
-        Self {
-            id: uuid::Uuid::new_v4().to_string(),
-            date: date.into(),
-            source_entry_id: source_entry_id.map(str::to_owned),
-            revision: 0,
-            step: 0,
-            status: CbtStatus::InProgress,
-            answers: std::array::from_fn(|_| CbtAnswer::default()),
-            retained_prompts: Vec::new(),
-            created_at: 0,
-            updated_at: 0,
-            completed_at: None,
-            include_in_insights: true,
-        }
-    }
-
-    pub(crate) fn validate(&self) -> Result<(), Error> {
-        parse_date(&self.date)?;
-        if uuid::Uuid::parse_str(&self.id).is_err()
-            || self
-                .source_entry_id
-                .as_deref()
-                .is_some_and(|id| uuid::Uuid::parse_str(id).is_err())
-            || self.step >= 7
-            || self.answers.iter().enumerate().any(|(step, answer)| {
-                answer.text.len() > 100_000
-                    || answer.next_step.len() > 100_000
-                    || answer
-                        .intensity
-                        .is_some_and(|value| value > 10 || ![1, 6].contains(&step))
-                    || (step != 6 && !answer.next_step.is_empty())
-            })
-            || self.retained_prompts.len() > 32
-            || self
-                .retained_prompts
-                .iter()
-                .enumerate()
-                .any(|(index, prompt)| {
-                    uuid::Uuid::parse_str(&prompt.id).is_err()
-                        || prompt.step > 6
-                        || prompt.text.len() > 3000
-                        || prompt.source_quote.len() > 4000
-                        || prompt.text.trim().is_empty()
-                        || prompt.source_quote.trim().is_empty()
-                        || prompt.model.is_empty()
-                        || prompt.saved_at < self.created_at
-                        || prompt.model.len() > 128
-                        || prompt.prompt_version.len() > 64
-                        || prompt.saved_at > self.updated_at
-                        || self.retained_prompts[..index]
-                            .iter()
-                            .any(|earlier| earlier.id == prompt.id)
-                })
-            || self.created_at > self.updated_at
-            || self
-                .completed_at
-                .is_some_and(|at| at < self.created_at || at > self.updated_at)
-            || (self.revision > 0
-                && (self.status == CbtStatus::Completed) != self.completed_at.is_some())
-        {
-            return Err(Error::Cbt);
-        }
-        Ok(())
-    }
 }
 
 impl Journal {
@@ -240,7 +127,7 @@ impl Journal {
     pub(crate) fn write_cbt_session(
         &self,
         transaction: &rusqlite::Connection,
-        mut session: CbtSession,
+        session: CbtSession,
         now: i64,
     ) -> Result<CbtSession, Error> {
         let existing: Option<(String, Option<i64>)> = transaction
@@ -262,42 +149,12 @@ impl Journal {
         if previous.as_ref().map_or(0, |stored| stored.revision) != session.revision {
             return Err(Error::Conflict);
         }
-        if let Some(stored) = &previous {
-            session.created_at = stored.created_at;
-            session.date = stored.date.clone();
-            session.source_entry_id.clone_from(&stored.source_entry_id);
-            session.updated_at = now.max(stored.updated_at);
-            session.completed_at = stored.completed_at;
-            if stored.completed_at.is_some() {
-                session.status = CbtStatus::Completed;
-            }
-        } else {
+        if previous.is_none() {
             if let Some(source) = &session.source_entry_id {
                 EntryReader::active_entry(self, source)?;
             }
-            session.created_at = now;
-            session.updated_at = now;
-            session.completed_at = None;
         }
-        if session.status == CbtStatus::Completed && session.completed_at.is_none() {
-            session.completed_at = Some(session.updated_at);
-        }
-        session.revision = session.revision.checked_add(1).ok_or(Error::Conflict)?;
-        for prompt in &mut session.retained_prompts {
-            if let Some(old) = previous
-                .as_ref()
-                .and_then(|old| old.retained_prompts.iter().find(|old| old.id == prompt.id))
-            {
-                prompt.saved_at = old.saved_at;
-                prompt.step = old.step;
-                prompt.model.clone_from(&old.model);
-                prompt.prompt_version.clone_from(&old.prompt_version);
-                prompt.source_quote.clone_from(&old.source_quote);
-            } else {
-                prompt.saved_at = session.updated_at;
-            }
-        }
-        session.validate()?;
+        let session = session.acknowledged(previous.as_ref(), now)?;
         transaction.execute(
             "INSERT INTO cbt_sessions(id,payload) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
             params![session.id, serde_json::to_string(&session)?],

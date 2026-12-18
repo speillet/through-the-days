@@ -20,6 +20,78 @@ fn new(date: &str, template: &str) -> GuidedExercise {
 }
 
 #[test]
+fn reflection_admission_keeps_error_precedence_failed_source_rollback_and_deleted_identity() {
+    let (_folder, journal) = journal();
+    let missing = uuid::Uuid::new_v4().to_string();
+    let mut legacy = CbtSession::thought_record("2026-12-18", Some(&missing));
+    legacy.step = 7;
+    legacy.revision = 1;
+    assert_eq!(
+        journal.save_cbt_session(legacy.clone(), NOW),
+        Err(Error::Conflict)
+    );
+    legacy.revision = 0;
+    assert_eq!(
+        journal.save_cbt_session(legacy.clone(), NOW),
+        Err(Error::NotFound)
+    );
+    legacy.source_entry_id = None;
+    assert_eq!(journal.save_cbt_session(legacy, NOW), Err(Error::Cbt));
+    assert!(journal.cbt_sessions().unwrap().is_empty());
+
+    let mut draft = GuidedExercise::new("2026-12-18", "act.defusion.v1", Some(&missing)).unwrap();
+    let mut invalid = draft.clone();
+    invalid.step = "unknown".into();
+    invalid.revision = 1;
+    assert_eq!(
+        journal.save_guided_exercise(invalid.clone(), NOW),
+        Err(Error::Cbt)
+    );
+    invalid.step.clone_from(&draft.step);
+    assert_eq!(
+        journal.save_guided_exercise(invalid.clone(), NOW),
+        Err(Error::Conflict)
+    );
+    invalid.revision = 0;
+    assert_eq!(
+        journal.save_guided_exercise(invalid.clone(), NOW),
+        Err(Error::NotFound)
+    );
+    invalid.template_id = "act.defusion.v999".into();
+    assert_eq!(journal.save_guided_exercise(invalid, NOW), Err(Error::Cbt));
+    assert!(journal.guided_exercises().unwrap().is_empty());
+
+    // The failed source check must not consume this creation identity.
+    draft.source_entry_id = None;
+    let saved = journal
+        .save_guided_exercise(draft.clone(), NOW + 1)
+        .unwrap();
+    assert_eq!(saved.id, draft.id);
+    assert_eq!(
+        journal
+            .save_guided_exercise(draft.clone(), NOW + 2)
+            .unwrap(),
+        saved
+    );
+    assert_eq!(
+        journal.guided_exercise_history(&saved.id).unwrap(),
+        vec![saved.clone()]
+    );
+    journal
+        .trash_guided_exercise(&saved.id, saved.revision, NOW + 3)
+        .unwrap();
+    journal
+        .permanently_delete_guided_exercise(&saved.id)
+        .unwrap();
+    assert_eq!(
+        journal.save_guided_exercise(draft, NOW + 4),
+        Err(Error::NotFound)
+    );
+    assert!(journal.guided_exercises().unwrap().is_empty());
+    assert!(journal.list().unwrap().is_empty());
+}
+
+#[test]
 fn additional_cbt_reflections_are_independent_versioned_authored_records() {
     let (_folder, journal) = journal();
     let legacy = journal
