@@ -49,6 +49,31 @@ Before a context becomes a separate package or Rust crate, it must:
 
 The shared SQLite transaction boundary is not eligible for early physical splitting.
 
+## Practice aggregate models
+
+The December 18, 2026 continuation isolates the authored action-plan/path models and their shared scheduling policy inside `domains/practice/model/`:
+
+| Module | Owns | Excludes |
+| --- | --- | --- |
+| `model/action_plan.rs` | Plan fields, validation, acknowledged updates, first outcome/reminder times and immutable origins | Source lookup, database writes and path linking |
+| `model/path.rs` | Path fields, retained-analysis shape, authored target/provenance, acknowledged updates and first finish time | Source freshness queries, attempts, retry ledgers and database writes |
+| `model/schedule.rs` | Civil-time resolution, rejection of ambiguous/nonexistent new times and preservation of unchanged recorded instants | Either aggregate, current time, stored records and database access |
+| `action_plans.rs` / `paths.rs` | Public compatibility exports, source resolution, revision admission, transactional writes/history, typed links, retry/lifecycle operations and recovery | Definition of the aggregate's update rules or ownership of another aggregate's review clock |
+
+The existing public `Journal` interface and exported record types stay the caller/test surface. The two orchestration files no longer carry domain aggregate definitions; an update delegates to its aggregate's acknowledged-update policy. Initial source resolution remains in the application authority, after revision admission and before schedule validation, retaining the existing error precedence. The domain model also checks the acknowledged revision. No repository framework or second storage authority is introduced.
+
+| Scoped source file | Before (`5a5ed67`) | After | Responsibility |
+| --- | ---: | ---: | --- |
+| `practice/action_plans.rs` | 571 | 326 | Plan application/persistence orchestration |
+| `practice/paths.rs` | 958 | 777 | Path application/persistence orchestration |
+| `practice/model/action_plan.rs` | — | 219 | Action-plan model and invariants |
+| `practice/model/path.rs` | — | 200 | Practice-path model and invariants |
+| `practice/model/schedule.rs` | — | 49 | Shared scheduling policy |
+
+The benefit is ownership and dependency direction, not fewer total lines. Paths no longer use `CbtActionPlan` to interpret a review time; the domain models import no SQLite, `Journal`, filesystem, provider or shell adapter. The thirteen-case architecture suite includes two new guards enforcing those rules. All nine moved record/enum declarations retain their exact serde attributes and field order. Source layout guidance lives beside the models.
+
+Verification uses existing public SQLite characterization for reminders, typed attempts, immutable provenance, old time-zone rules, frozen payloads, histories, Trash and encrypted recovery, plus a public error-precedence regression. Integrated delivery evidence is recorded in [development status](development-status.md). Product behavior, schema 14, backup envelope, content, IPC/contracts and evaluation gates remain unchanged; rollback is source-only.
+
 ## Current internal layout
 
 `journal-core` is grouped without changing its public facade:
