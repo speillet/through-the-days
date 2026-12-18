@@ -62,6 +62,14 @@ Correction work belongs to one week and one conflict-free editing session. A wee
 
 D-044 resolves the remaining O-005 question: corrections do not classify distress or add interpretation. The existing locally rendered France support disclosure is available on request, including without a provider. Interpreting-assistant urgent-support behavior is unchanged.
 
+### Thought-record answer continuation (December 18, 2026)
+
+Task 3.3 applies D-019 to Your answer in D-013's seven-stage thought record. Each request carries that plain text field only; scores, the optional next-step field, retained AI prompts and journal/source content remain outside it. Reviewed CBT/ACT guided reflections are separate records and retain their existing scope.
+
+Reuse the reviewed correction interface and move the plain-text target/keyboard history into the correction feature so Practice does not import Reading. Each stage has its own editing target, bound to the worksheet identity and exact answer index. Accepted text updates only that answer through CbtDraft and the existing acknowledgement/history authority. Stage/exit actions dispose correction work even if their save fails; conflicts and missing records close it. Explicit conflict replacement changes an ephemeral editing context, independent of stored revisions, so a loaded version cannot reuse discarded undo history even when its visible text is identical. This context is not journal data.
+
+The host retains its existing Human support disclosure, without duplicating it inside the mechanical correction review. Introduce only the additive `cbtAnswer` request/metadata surface, with unchanged prompt/model/evaluation and provider gates. Verify public App journeys, exact native scope/metadata, both browser engines and isolated native undo/restart checks with synthetic data; no paid request or personal journal is needed.
+
 ## Decision gates
 
 D-020 settles context and cost limits. D-022 and D-044 resolve O-005's France resources and corrections-only behavior. Live model evaluation remains independently required before offering correction models; Weekly Review delivery does not enable another provider or worksheet answers.
