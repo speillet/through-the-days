@@ -1,7 +1,7 @@
-import type { CorrectionTarget, PendingCorrection } from '../corrections/target';
+import type { CorrectionTarget, PendingCorrection } from './target';
 
-/** Plain weekly notes keep their existing store; this adapter owns only local edit history. */
-export class NotesCorrectionTarget implements CorrectionTarget {
+/** Plain authored fields keep their existing store; this target owns only local edit history. */
+export class PlainTextCorrectionTarget implements CorrectionTarget {
   private versions: string[];
   private at = 0;
 
@@ -23,7 +23,7 @@ export class NotesCorrectionTarget implements CorrectionTarget {
   change(text: string) {
     const current = this.read();
     if (text === current) return;
-    // Loading saved notes or another external replacement never restores an old undo stack.
+    // Loading saved text or another external replacement never restores an old undo stack.
     if (this.versions[this.at] !== current) {
       this.versions = [current];
       this.at = 0;
