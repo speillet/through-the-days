@@ -17,6 +17,8 @@ Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with 
 
 The current product continuation completes **3a task 3.3: seven-stage thought-record answer corrections** (9/13 provider/correction tasks), using the existing evaluation gate. It does not activate a model, complete phase 3a, or advance phases 5–6. D-044 resolves O-005: mechanical corrections only, with local human-support resources opened on request. The two recent DDD refactors improve Practice ownership without constituting another product milestone. See [development status](development-status.md) for actual checks and [thought-record correction use](worksheet-answer-corrections.md) for scope.
 
+December 19 continuation: task 4.1 has a native OpenAI correction adapter prepared for draft review. Its production correction-model list stays empty; renderer/IPC integration, correction model selection and independent evaluation remain unfinished. The task count stays at 9/13. See [working status](development-status.md).
+
 Original section numbering is retained for source references.
 
 ## 13. Prioritised development roadmap

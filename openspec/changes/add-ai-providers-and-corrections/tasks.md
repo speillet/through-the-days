@@ -31,6 +31,7 @@ Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections o
 ## 4. Further providers
 
 - [ ] 4.1 Add the OpenAI adapter behind the same interface; offer it only after its correction cases pass for each offered model.
+  - Native foundation (December 19, 2026): independent request admission and the OpenAI Responses envelope reuse the mechanical validator and existing provider/session authority. Renderer/IPC integration, correction model selection, independent evaluation assets and the manual live runner remain unfinished; the production correction-model list stays empty. Three public native cases, the full 665-test locked Rust workspace (six independent live-only evaluations ignored), strict Clippy/fmt/TypeScript and 43 existing focused interface/contract cases pass. Separate standards/spec reviews find no actionable issues. This task remains unchecked. See docs/development-status.md.
 - [ ] 4.2 Add the OpenRouter adapter under the same gate, offering only tested models.
 
 ## Workflow follow-up
