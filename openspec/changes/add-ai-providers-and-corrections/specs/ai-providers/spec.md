@@ -155,6 +155,21 @@ The system SHALL offer a separate OpenAI Keychain connection and tested model ch
 - **WHEN** the person removes an OpenAI key
 - **THEN** that connection is disabled, its key leaves Keychain and the separate Claude connection is unchanged.
 
+#### Scenario: OpenAI corrections have independent model evidence
+
+- **WHEN** an OpenAI model passed CBT or analysis cases but has no passing correction evaluation for the current correction prompt and cases
+- **THEN** its OpenAI connection remains usable for its evaluated surfaces but no OpenAI correction action is offered or sent.
+
+#### Scenario: Choose an evaluated correction model
+
+- **WHEN** the person chooses an available OpenAI model that passed the independent correction cases
+- **THEN** that model can serve corrections through the existing OpenAI connection, without granting CBT, ACT, topic or question permissions to a model that did not pass those surfaces' cases.
+
+#### Scenario: OpenAI correction routing and cancellation
+
+- **WHEN** the person consents to an OpenAI correction request and subsequently cancels, removes the key or changes the model
+- **THEN** only the OpenAI request coordinator is cancelled, no late correction is applied, and there is no retry or fallback to Claude.
+
 #### Scenario: CBT request metadata
 
 - **WHEN** a CBT request completes, fails, is refused or is cancelled

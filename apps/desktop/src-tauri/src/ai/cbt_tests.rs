@@ -207,6 +207,7 @@ fn openai_connection_requests_and_metadata_reuse_the_shared_boundary_without_pay
     ai.erase().unwrap();
     assert!(!data.path().join("ai-openai-settings.json").exists());
 }
+
 #[test]
 fn cancelling_a_cbt_request_drops_its_late_answer() {
     use super::{Ai, http::fake::FakeTransport};

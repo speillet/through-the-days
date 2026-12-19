@@ -37,6 +37,9 @@ mod corrections;
 mod evaluation;
 mod evaluations;
 pub mod http;
+mod openai_corrections;
+#[cfg(test)]
+mod openai_corrections_tests;
 mod records;
 mod settings;
 #[cfg(test)]
@@ -150,6 +153,8 @@ pub struct Ai {
     transport: Arc<dyn Transport>,
     /// IDs of the models that passed this provider/surface evaluation.
     tested: Vec<String>,
+    /// Independent mechanical-correction evidence; CBT evidence cannot authorise this surface.
+    correction_models: Vec<String>,
     /// Held through each Keychain change and the session change that follows it.
     changes: Mutex<()>,
     session: Mutex<Session>,
