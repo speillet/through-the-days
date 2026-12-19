@@ -2,10 +2,6 @@
 use super::super::*;
 
 impl Ai {
-    pub fn corrections_status(&self) -> AiStatus {
-        self.current_corrections_status(&self.session().settings)
-    }
-
     fn current_corrections_status(&self, settings: &Settings) -> AiStatus {
         let mut current = status(settings, &self.correction_models);
         current.provider = self.provider;

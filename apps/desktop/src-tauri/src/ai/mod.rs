@@ -38,6 +38,8 @@ mod evaluation;
 mod evaluations;
 pub mod http;
 mod openai_corrections;
+#[cfg(test)]
+mod openai_corrections_tests;
 mod records;
 mod settings;
 #[cfg(test)]
