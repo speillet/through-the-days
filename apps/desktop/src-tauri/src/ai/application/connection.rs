@@ -42,6 +42,11 @@ impl Ai {
             files,
             keychain,
             transport,
+            correction_models: if provider == "openai" {
+                Vec::new()
+            } else {
+                tested.clone()
+            },
             tested,
             changes: Mutex::new(()),
             session: Mutex::new(Session {
