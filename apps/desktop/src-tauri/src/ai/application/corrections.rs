@@ -104,7 +104,11 @@ impl Ai {
             records_epoch,
             Record {
                 id: Some(id.clone()),
-                surface: Surface::TodayWriting,
+                surface: match request.surface {
+                    CorrectionSurface::TodayWriting => Surface::TodayWriting,
+                    CorrectionSurface::WeeklyNotes => Surface::WeeklyNotes,
+                    CorrectionSurface::CbtAnswer => Surface::CbtAnswer,
+                },
                 provider: self.provider.to_owned(),
                 model: Some(request.model.clone()),
                 prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),

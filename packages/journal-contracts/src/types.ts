@@ -94,6 +94,10 @@ export interface TrashItem {
 
 export type ErrorCode =
   | 'cbt'
+  | 'goal'
+  | 'semantic'
+  | 'memory'
+  | 'question'
   | 'storage'
   | 'conflict'
   | 'occupied'
@@ -234,6 +238,7 @@ export interface RestoreOutcome {
 
 export type ScoreMetric = 'mood' | 'energy' | 'pride' | 'progress';
 export interface SearchRequest {
+  tagId?: string | null;
   text?: string;
   from?: string | null;
   to?: string | null;
@@ -324,15 +329,15 @@ export interface AiStatus {
   ready: boolean;
 }
 
-/** Where a correction request comes from. Weekly Review notes and worksheet answers come later. */
-export type CorrectionSurface = 'todayWriting';
+/** One explicitly consented authored field, separate from interpreting-assistant surfaces. */
+export type CorrectionSurface = 'todayWriting' | 'weeklyNotes' | 'cbtAnswer';
 
 /** One field's plain text, consented to in the send preview, for spelling and grammar corrections. */
 export interface CorrectionRequest {
   surface: CorrectionSurface;
   /** The model the preview named. */
   model: string;
-  /** One segment per paragraph, heading, list item or quote line, exactly as previewed. */
+  /** Exactly previewed text: journal textblocks, or one complete plain notes/worksheet-answer field. */
   segments: string[];
 }
 

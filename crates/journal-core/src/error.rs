@@ -23,6 +23,18 @@ pub enum Error {
     Document,
     #[error("The exercise could not be saved. Check its answers and try again.")]
     Cbt,
+    #[error("The goal could not be saved. Check its dates, settings and event confirmation.")]
+    Goal,
+    #[error("The topic analysis could not be checked. Review its sources and try again.")]
+    Semantic,
+    #[error(
+        "Looking Back could not check this request. Choose a smaller query or period and current permitted sources."
+    )]
+    Memory,
+    #[error(
+        "The journal question could not be checked. Review the question and its selected passages."
+    )]
+    Question,
     #[error("This journal needs a protected migration before it can be opened.")]
     MigrationRequired,
     #[error(
@@ -81,6 +93,10 @@ impl Error {
             Self::Date => "date",
             Self::Document => "document",
             Self::Cbt => "cbt",
+            Self::Goal => "goal",
+            Self::Semantic => "semantic",
+            Self::Memory => "memory",
+            Self::Question => "question",
             Self::MigrationRequired => "migrationRequired",
             Self::Unsupported => "unsupported",
             Self::Damaged => "damaged",

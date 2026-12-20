@@ -69,7 +69,7 @@ export function PrivacySection() {
           Nothing is sent until you agree. The provider’s own retention rules then apply to that text.
         </p>
         <p className="settings-text">
-          Writing corrections, worksheet prompts, CBT journal analysis and ACT/Both journal analysis each need their own
+          Writing corrections, worksheet prompts, CBT journal analysis, ACT/Both journal analysis and Ask My Journal each need their own
           passing model checks. Connecting a provider does not enable every feature, and these checks do not establish
           clinical effectiveness.
         </p>
@@ -77,7 +77,7 @@ export function PrivacySection() {
           Accepted corrections are saved as your own writing, without an AI mark.
         </p>
         <p className="settings-text">
-          AI replies stay temporary unless you explicitly save a worksheet prompt or accept selected journal analysis as
+          Worksheet and practice replies stay temporary unless you explicitly save a worksheet prompt or accept selected journal analysis as
           a practice path. Only that selected material, including its quotes and AI authorship, is saved in the journal
           and included in encrypted backups.
         </p>
@@ -95,6 +95,19 @@ export function PrivacySection() {
 
       <div className="privacy__block">
         <h3 className="backup-group__title">Deleting journal records</h3>
+        <p className="settings-text">
+          Looking Back searches saved, permitted journal fields on this Mac. Pinned memory cards keep your chosen
+          title and a link to the source, without copying its excerpt. A changed, excluded or deleted source stops
+          displaying its old quote. Hiding a card keeps its title and link; removing it deletes the card and title.
+          Encrypted backups include these local cards. Search requests and temporary search indexes are not saved.
+        </p>
+        <p className="settings-text">
+          Ask My Journal sends only the question and selected dated passages after a new preview and consent.
+          Answers stay temporary unless you save selected interpretations under a separate title. Saved answers keep
+          review choices and source links, without the question, search words, raw reply or copied quotations.
+          Changed or excluded sources hide the old answer and excerpts. Saved answers are included in encrypted backups;
+          deleting an answer preserves your original writing. Content-free retry identities remain until app data is erased.
+        </p>
         <p className="settings-text">
           Deleted entries, CBT thought records, ACT reflections, action plans and practice paths stay in their respective
           trash for 30 days. You can restore them during that time or explicitly delete them permanently. After that,

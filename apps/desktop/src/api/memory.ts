@@ -1,3 +1,11 @@
+import { createMemoryPatternsAdapter } from "./memory/patterns";
+import { createMemoryTopicRecallAdapter } from "./memory/topic-recall";
+import {createMemorySemanticAdapter} from "./memory/semantic";
+import { createMemoryMemoriesAdapter } from "./memory/memories";
+import { createMemoryQuestionAdapter } from "./memory/questions";
+import { createMemoryGoalAdapter } from "./memory/goals";
+import { createMemoryKeywordAdapter } from "./memory/keywords";
+import { createMemoryExplorationAdapter } from "./memory/exploration";
 // Browser-preview and test implementation of JournalApi. Synthetic Web Storage
 // reproduces native persistence, validation, conflict and lifecycle behavior.
 
@@ -25,6 +33,10 @@ export const OPEN_FAILED_MESSAGE =
 /** English messages, identical to journal-core's and the native shell's for their codes. */
 export const ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> =
   Object.freeze({
+    memory: "Looking Back could not check this request. Choose a smaller query or period and current permitted sources.",
+    question: "The journal question could not be checked. Review the question and its selected passages.",
+    semantic: "The topic analysis could not be checked. Review its sources and try again.",
+    goal: "The goal could not be saved. Check its dates, settings and event confirmation.",
     cbt: "The exercise could not be saved. Check its answers and try again.",
     storage:
       "The journal could not be saved. Check available disk space and try again.",
@@ -118,6 +130,10 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     openFailedMessage: OPEN_FAILED_MESSAGE,
   });
   const validation = createMemoryValidation(failure);
+  const memoryContext={load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure};
+  const memories=createMemoryMemoriesAdapter(memoryContext);
+  const questions=createMemoryQuestionAdapter(memoryContext,memories,options.journalQuestions);
+  const {cancel:cancelSemantic,topicChoices,topicEvidence,...semantic}=createMemorySemanticAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure},options.semanticTopics);
   return {
     ...createCbtPreview(
       (work, write = false) => {
@@ -149,6 +165,25 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       activeEntries: session.activeEntries,
       purgeExpired: session.purgeExpired,
     }),
+    ...createMemoryExplorationAdapter({
+      load: session.load,
+      commit: session.commit,
+      requireReady: session.requireReady,
+      failure,
+      activeEntries: session.activeEntries,
+    }),
+    ...semantic,
+    ...memories,
+    ...questions,
+    ...createMemoryPatternsAdapter(memoryContext),
+    ...createMemoryTopicRecallAdapter({choices:()=>topicChoices(),topic:id=>topicChoices(false).find(k=>k.id===id),evidence:topicEvidence,failure}),
+    prepareSemanticTopics: async (...args) => {await questions.cancelJournalQuestion();return semantic.prepareSemanticTopics(...args);},
+    prepareJournalQuestion: async (...args) => {cancelSemantic();return questions.prepareJournalQuestion(...args);},
+    ...createMemoryGoalAdapter({load: session.load, commit: session.commit, requireReady: session.requireReady, nowUnix: session.nowUnix, failure}),
+    ...createMemoryKeywordAdapter({
+      load: session.load, commit: session.commit, requireReady: session.requireReady,
+      nowUnix: session.nowUnix, failure, activeEntries: session.activeEntries,
+    }),
     ...createMemoryReadingAdapter({
       load: session.load,
       commit: session.commit,
@@ -159,6 +194,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
     ...createMemoryAiAdapter({
       storage: session.storage,
       options: session.aiOptions,
+      cancelOpenai:()=>{cancelSemantic();void questions.cancelJournalQuestion();},
       failure,
       isFailure,
     }),
@@ -187,7 +223,11 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       startupStatus: session.readStartupStatus,
       retryStartup: session.retryStartupStatus,
       today: session.desktopToday,
-      eraseAppData: session.eraseApplicationData,
+      eraseAppData: confirmation=>{
+        const status=session.eraseApplicationData(confirmation);
+        cancelSemantic();void questions.cancelJournalQuestion();
+        return status;
+      },
     }),
   };
 }

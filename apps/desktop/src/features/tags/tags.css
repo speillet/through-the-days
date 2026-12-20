@@ -1,0 +1,38 @@
+.entry-tags {
+  margin-block: 1rem;
+  padding-block: 0.65rem;
+  border-block: 1px solid var(--color-divider);
+}
+.entry-tags summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.tag-controls,
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-block: 0.65rem;
+}
+.tag-controls label,
+.tag-manager label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+.tag-controls input,
+.tag-controls select {
+  max-width: 100%;
+}
+.tag-chips .button {
+  border-radius: 1rem;
+}
+.tag-manager {
+  display: grid;
+  gap: 0.85rem;
+}
+.tag-manager .tag-checkbox {
+  display: flex;
+  align-items: center;
+}

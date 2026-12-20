@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; worksheet-answer corrections wait for the manual worksheets.
+See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; the manual seven-stage thought record now supplies the answer-only correction target (task 3.3), without extending versioned guided CBT/ACT reflections.
 
 Status: the Claude connection is implemented and tested with synthetic providers. Sections marked implemented describe verified code; remaining approaches await their tasks and verification. Confirmed user decisions are listed first; engineering choices are not additional product decisions.
 
@@ -54,9 +54,25 @@ Each consented request sends the person's text to the provider, whose retention 
 
 No journal schema migration (D-021): the key lives in Keychain, and the AI settings and request records are device-local files outside the journal, so backups and restores never carry them and a restore on another Mac leaves AI off until a key is saved there. Erasing app data removes the key, the AI settings and the request records. AI actions can be disabled without affecting writing.
 
+### Weekly notes continuation (December 18, 2026)
+
+Task 3.2 reuses the correction review through a narrow correction-target interface shared by the rich journal editor and a plain-text notes adapter. Notes remain a textarea and a plain string; accepted changes go through the existing WeeklyNotesStore, ordered saves, optimistic revisions and explicit conflict choices. One accepted batch is one undo step. Separate lines retain their exact whitespace and authored language; only this notes field enters the consented request.
+
+Correction work belongs to one week and one conflict-free editing session. A week/view change or notes conflict disposes its preview, request and review, cancels in-flight work and ignores late replies. Loading externally saved text resets local undo history; retaining local text never silently overwrites without the existing explicit choice. No journal schema or prompt change is required. Add the weekly surface to the native/renderer request vocabulary and metadata record, preserving current model/evaluation gates.
+
+D-044 resolves the remaining O-005 question: corrections do not classify distress or add interpretation. The existing locally rendered France support disclosure is available on request, including without a provider. Interpreting-assistant urgent-support behavior is unchanged.
+
+### Thought-record answer continuation (December 18, 2026)
+
+Task 3.3 applies D-019 to Your answer in D-013's seven-stage thought record. Each request carries that plain text field only; scores, the optional next-step field, retained AI prompts and journal/source content remain outside it. Reviewed CBT/ACT guided reflections are separate records and retain their existing scope.
+
+Reuse the reviewed correction interface and move the plain-text target/keyboard history into the correction feature so Practice does not import Reading. Each stage has its own editing target, bound to the worksheet identity and exact answer index. Accepted text updates only that answer through CbtDraft and the existing acknowledgement/history authority. Stage/exit actions dispose correction work even if their save fails; conflicts and missing records close it. Explicit conflict replacement changes an ephemeral editing context, independent of stored revisions, so a loaded version cannot reuse discarded undo history even when its visible text is identical. This context is not journal data.
+
+The host retains its existing Human support disclosure, without duplicating it inside the mechanical correction review. Introduce only the additive `cbtAnswer` request/metadata surface, with unchanged prompt/model/evaluation and provider gates. Verify public App journeys, exact native scope/metadata, both browser engines and isolated native undo/restart checks with synthetic data; no paid request or personal journal is needed.
+
 ## Decision gates
 
-D-020 settles context and cost limits. Resolve O-005's crisis-resource behavior before CBT suggestions, including whether a correction request on text that indicates an acute crisis shows crisis-support guidance.
+D-020 settles context and cost limits. D-022 and D-044 resolve O-005's France resources and corrections-only behavior. Live model evaluation remains independently required before offering correction models; Weekly Review delivery does not enable another provider or worksheet answers.
 
 ## Reliability repairs on 2 December 2026
 

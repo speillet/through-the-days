@@ -62,7 +62,7 @@ Section numbers match the [detailed product reference](../README_THROUGH_THE_DAY
 
 Use a dedicated macOS app data directory, resolved with Tauri's runtime path APIs, typically beneath `~/Library/Application Support/<application identifier>/`.
 
-- `journal.sqlite`: implemented entries, reading records, CBT sessions/plans, ACT guided records, practice paths and local preferences; later tags/goals/counters extend this authority.
+- `journal.sqlite`: implemented entries, reading records, CBT sessions/plans, ACT guided records, practice paths local tags/keywords, independently reported goals and local preferences.
 - `analytics.duckdb`: derived statistics and imported conversations if analytics is enabled.
 - `backups/`: local backups with a **documented encryption policy**.
 - **Never** store private content in the Git repository.
@@ -72,7 +72,7 @@ For the first personal MVP, rely on macOS session/disk protections for the live 
 
 Before real use, provide encrypted local backups with a dedicated portable passphrase and optional Keychain storage. Back up daily while the app is active, with next-launch catch-up after a missed day. An unavailable passphrase means backup is pending, never falsely successful. A consistent recoverable encrypted backup is required before migrating an existing journal; pause safely if it cannot be made. Fresh database creation needs no prior snapshot. Backups go to a folder the person chooses in the app, and the 30 latest validated backups are kept (D-009); the confirmed 30-day period applies to trash, not backups. The [backup format](backup-format.md) specifies the encryption, validation, retention and recovery contract.
 
-Current writes and normal restore use schema 7, following schema 6's emotion minimum-reader barrier. Supported live schemas 1–6 require the verified encrypted pre-upgrade backup before mutation. The actual older readers refuse schema 7; rollback uses the compatible older build and its pre-upgrade backup with the newer journal kept aside. The encrypted backup envelope remains version 1 and the 72-word vocabulary remains version 2. See [ACT recovery](act-practices.md#persistence-deletion-and-recovery).
+Current writes and normal restore use schema 13, retaining prior reader barriers and adding source-linked memory cards and saved journal answers separately from journal writing, semantic runs, keywords and goals. Supported live schemas 1–12 require the verified encrypted pre-upgrade backup before mutation. The actual older readers refuse the newer schema; rollback uses the compatible older build and its pre-upgrade backup with the newer journal kept aside. The encrypted backup envelope remains version 1 and the 72-word vocabulary remains version 2. See [ACT recovery](act-practices.md#persistence-deletion-and-recovery).
 
 Deleted entries stay in local trash for 30 days with explicit restore/permanent deletion. Active cleanup or next launch removes expired live-store records and related retained data. Permanent deletion, the expiry purge and milestone deletion zero the removed text and checkpoint SQLite's write-ahead log at once, so the text leaves the live journal files without waiting for the app to quit ([backup contract](backup-format.md#deleted-content-in-the-live-journal)). Restore never overwrites an occupied date/slot. Older independent backup/export copies have a separate retention/protection policy; ordinary deletion makes no forensic-erasure promise.
 
@@ -180,16 +180,23 @@ Milestone 1 layout:
 through-the-days/
 ├── crates/journal-core/      # journal authority: entry aggregate, validation, SQLite, trash, backups
 ├── crates/journal-host/      # data folder, ownership lock, backup Keychain item; no Tauri
+├── crates/practice-models/   # Tauri-free Practice value types
+├── crates/backup-format/     # encrypted backup byte/format contract
+├── crates/ai-protocol/       # provider-neutral AI transport contract
+├── packages/journal-contracts/ # renderer Journal, Reading, Practice and platform ports
 ├── apps/desktop/
 │   ├── src/                  # React interface: api, domain, state, components, features, styles, guards
 │   ├── e2e/                  # Playwright tests with synthetic data
 │   ├── native-smoke/         # debug-only native smoke scenarios
 │   └── src-tauri/            # native shell: commands, dialogs, Keychain, flush before quit
+├── apps/terminal/            # diary binary using journal-core and journal-host
 ├── docs/                     # product, design, backup format, ADRs
 └── openspec/                 # delivered specs and proposed changes
 ```
 
 `crates/journal-host/` holds the Tauri-free code that any program opening the journal needs, moved from the desktop shell without behavior change: data-folder resolution with the development rules, the restore marker and journal replacement, the ownership lock and the backup passphrase's Keychain item. The terminal journal adds `apps/terminal/` (the `diary` binary) on top of it. See [add-terminal-journal](../openspec/changes/add-terminal-journal/design.md).
+
+Within that repository layout, `journal-core` remains the journal and SQLite transaction authority. The small `practice-models`, `backup-format` and `ai-protocol` crates contain only contracts or models that can be compiled and delegated without Tauri, React or a journal connection. The renderer keeps native and synthetic adapters behind the independent TypeScript contracts, while desktop commands and application services retain the existing lock and backup ownership.
 
 The planned layout for later milestones:
 
@@ -304,6 +311,9 @@ ALTER TABLE journal_entries ADD COLUMN proud_of TEXT;
 ALTER TABLE journal_entries ADD COLUMN daily_difficulty TEXT;
 ALTER TABLE journal_entries ADD COLUMN next_small_step TEXT;
 
+-- The implemented schema-10 goal authority uses goal_ids plus independently
+-- revisioned goals JSON aggregates; see docs/independent-goals.md. The following
+-- normalized tables remain an illustrative logical model, not migration SQL.
 CREATE TABLE tracked_goals (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -441,3 +451,26 @@ Current command contracts are defined in `apps/desktop/src/api/client.ts`, its t
 Do not define success solely by fewer negative words or longer unbroken streaks. Also measure **ease of entry**, explicitly recorded helpful actions, voluntarily completed exercises, subjective satisfaction and perceived usefulness. Obtain user feedback without claiming clinical causality.
 
 ---
+
+
+## Local Looking Back boundary
+
+MemoryPort exposes bounded local retrieval and intentional card operations.
+Journal-core owns source validation and current quotations; native IPC and the
+renderer remain adapters. Reading search and source-backed excerpts share the
+same disposable FTS implementation. Cards retain pointers and chosen titles,
+with no source-text copy or provider dependency. See [Looking Back](looking-back.md)
+and [ADR 0012](adr/0012-keep-pinned-memories-linked-to-current-sources.md).
+
+
+## Ask My Journal boundary
+
+QuestionPort owns explicit question preview, single-use sending and independently
+retained answers; MemoryPort supplies the existing bounded local retrieval.
+Journal rebuilds current source context and owns source-free answer persistence.
+Ai reuses its one provider session, request coordinator, evaluation gate and
+metadata-only request records. Model output contains only bounded interpretation
+kinds and original passage IDs; the app supplies English framing and exact dated
+citations. A scope fingerprint invalidates older answers after permitted entry
+changes. See [Ask My Journal](ask-my-journal.md) and ADR 0013. No Personal Patterns,
+embeddings or additional source type is delivered by this boundary.

@@ -7,9 +7,13 @@ import {
   type ReactNode,
 } from "react";
 import type { JournalApi } from "./contracts";
+import type { MemoryPort, QuestionPort, PatternsPort } from "@through-the-days/contracts";
 
 // Compatibility exports for existing renderer callers. Adapters import the leaf modules directly.
 export type {
+  ExplorationPort,
+  KeywordPort,
+  GoalPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalApi,
@@ -19,6 +23,9 @@ export type {
   ReadingPort,
 } from "./contracts";
 import type {
+  ExplorationPort,
+  KeywordPort,
+  GoalPort,
   AiAssistancePort,
   DesktopLifecyclePort,
   JournalPort,
@@ -47,8 +54,13 @@ export function ApiProvider({
   children?: ReactNode;
 }) {
   const observable = useMemo(() => {
+    const semanticMutations = new Set(["saveSemanticTopics", "reviewSemanticMatch", "deleteSemanticRun"]);
     const mutations = new Set([
       "saveEntry",
+      "changeTags",
+      "saveKeyword",
+      "deleteKeyword",
+      "approveKeywordTag",
       "trashEntry",
       "restoreEntry",
       "deleteEntryPermanently",
@@ -82,11 +94,24 @@ export function ApiProvider({
     return new Proxy(api, {
       get(target, property) {
         const original = Reflect.get(target, property);
-        if (typeof original !== "function" || !mutations.has(String(property)))
+        if (
+          typeof original !== "function" ||
+          (!mutations.has(String(property)) &&
+            !semanticMutations.has(String(property)) &&
+            !["changeGoal", "deleteGoal"].includes(String(property)))
+        )
           return original;
         return async (...args: unknown[]) => {
           const result = await original.apply(target, args);
-          window.dispatchEvent(new Event("journal-changed"));
+          window.dispatchEvent(
+            new Event(
+              semanticMutations.has(String(property))
+                ? "semantic-topics-changed"
+                : ["changeGoal", "deleteGoal"].includes(String(property))
+                ? "goals-changed"
+                : "journal-changed",
+            ),
+          );
           return result;
         };
       },
@@ -101,7 +126,9 @@ export function useApi(): JournalApi {
   return api;
 }
 
-export function useApiPort<const K extends keyof JournalApi>(_: readonly K[]): Pick<JournalApi, K> {
+export function useApiPort<const K extends keyof JournalApi>(
+  _: readonly K[],
+): Pick<JournalApi, K> {
   return useApi();
 }
 
@@ -110,6 +137,12 @@ export function useJournalPort(): JournalPort {
 }
 
 export function useReadingPort(): ReadingPort {
+  return useApi();
+}
+export function useMemoryPort(): MemoryPort {
+  return useApi();
+}
+export function useQuestionPort(): QuestionPort {
   return useApi();
 }
 
@@ -128,3 +161,20 @@ export function useAiPort(): AiAssistancePort {
 export function useDesktopPort(): DesktopLifecyclePort {
   return useApi();
 }
+
+export function useExplorationPort(): ExplorationPort {
+  return useApi();
+}
+
+export function useKeywordPort(): KeywordPort {
+  return useApi();
+}
+
+export function useGoalPort(): GoalPort {
+  return useApi();
+}
+
+export function useSemanticTopicPort(): import("@through-the-days/contracts").SemanticTopicPort {return useApi();}
+
+export function usePatternsPort(): PatternsPort { return useApi(); }
+export function useTopicRecallPort(): import("@through-the-days/contracts").TopicRecallPort { return useApi(); }

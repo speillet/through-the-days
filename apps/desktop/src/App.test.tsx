@@ -133,8 +133,6 @@ describe('application shell', () => {
     const later = screen.getByRole('list', { name: 'Coming later' });
     const items = within(later).getAllByRole('listitem');
     expect(items.map((item) => item.querySelector('.rail__label')?.textContent)).toEqual([
-      'Keywords & Tags',
-      'Goals & Counters',
       'ChatGPT',
     ]);
     for (const item of items) {
@@ -183,7 +181,7 @@ describe('application shell', () => {
       screen.getByRole('link', { name: 'Skip to content' }),
       screen.getByRole('button', { name: 'Collapse sidebar' }),
       screen.getByRole('button', { name: 'Today' }),
-      ...['Calendar','My Journal','Book View','Trends','Weekly Review','The Path So Far','CBT & ACT Exercises'].map((name)=>screen.getByRole('button',{name})),
+      ...['Calendar','My Journal','Book View','Trends','Weekly Review','The Path So Far','CBT & ACT Exercises','Goals & Counters','Keywords & Tags','Looking Back','Ask My Journal','Personal Patterns'].map((name)=>screen.getByRole('button',{name})),
       screen.getByRole('button', { name: 'Trash' }),
       screen.getByRole('button', { name: 'Settings' }),
       screen.getByRole('button', { name: 'Set up backups' }),

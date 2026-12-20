@@ -14,7 +14,10 @@
 //! without being wiped. Reading them requires access to the app's memory, which also exposes the
 //! unencrypted live journal (D-004).
 
+mod goals;
+pub use goals::*;
 mod ai;
+mod exploration;
 mod journal;
 mod lifecycle;
 mod practice;
@@ -22,6 +25,7 @@ mod preservation;
 mod reading;
 
 pub use ai::*;
+pub use exploration::*;
 pub use journal::*;
 pub use lifecycle::*;
 pub use practice::*;
@@ -160,3 +164,15 @@ mod lifecycle_tests;
 #[allow(clippy::unwrap_used, reason = "a failed unwrap is a failed test")]
 #[path = "contract_tests.rs"]
 mod tests;
+
+mod semantic;
+pub use semantic::*;
+mod memories;
+mod questions;
+pub use memories::*;
+pub use questions::*;
+
+mod patterns;
+pub use patterns::*;
+mod topic_recall;
+pub use topic_recall::*;

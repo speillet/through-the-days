@@ -141,5 +141,30 @@ A dated passage linked to an authorised saved source and its particular revision
 **Pinned memory**:
 A local card the person explicitly pins to a source excerpt; it does not become memory held by an external model.
 
+**Journal question**:
+A question the person asks about explicitly chosen passages from their journal.
+
+**Saved journal answer**:
+Selected interpretations the person explicitly keeps with a chosen title and links to the original writing. It is separate from the original entries and from a pinned memory.
+
 **Derived insight**:
 A count, summary, or interpretation calculated from selected source records, distinct from the person's own original words.
+
+**Recorded comparison**:
+A descriptive comparison of what the person recorded in two chosen groups, with its dates, available observations and missing information. It does not explain what caused a difference.
+
+
+## Semantic exploration
+
+**Selected topic**:
+A word or phrase the person chooses as the focus of an optional exploration of their writing.
+
+**Semantic association**:
+A proposed connection between a selected topic and a passage, which the person can accept or reject as relevant.
+_Avoid_: Confirmed episode, diagnosis, literal match.
+
+**Semantic run**:
+The results of one exploration of a chosen set of passages, kept separately from earlier explorations and their review choices.
+
+**Reviewed-topic retrieval**:
+Finding original passages through topic associations the person explicitly accepted in saved analyses. It describes selected evidence rather than all of the person's writing or experience.

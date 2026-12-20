@@ -1,3 +1,6 @@
+import { GoalSummary } from "../goals/GoalSummary";
+import { AnalyseSelection } from "../keywords/AnalyseSelection";
+import { EntryTags } from "../tags/EntryTags";
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useReadingPort } from '../../api/client';
 import type { SearchRequest } from '../../api/types';
@@ -17,6 +20,10 @@ const RETURN_LABELS = {
   journal: 'My Journal',
   weekly: 'Weekly Review',
   path: 'The Path So Far',
+  keywords: 'Keywords & Tags',
+  lookingBack: 'Looking Back',
+  questions: 'Ask My Journal',
+  patterns: 'Personal Patterns',
 };
 
 export function BookView() {
@@ -162,8 +169,12 @@ export function BookView() {
                 </p>
                 <EntryValues entry={entry} />
               </header>
-              <JournalDocument document={entry.document} />
-              <CheckInReading entry={entry} />
+              <AnalyseSelection key={`selection:${entry.id}`}>
+                <JournalDocument document={entry.document} />
+                <CheckInReading entry={entry} />
+              </AnalyseSelection>
+              <GoalSummary surface="book" date={entry.date} />
+              <EntryTags key={`tags:${entry.id}`} entryId={entry.id} date={entry.date} />
             </article>
           </div>
           <footer className="reading-row">

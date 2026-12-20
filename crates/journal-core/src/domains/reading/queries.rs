@@ -3,7 +3,6 @@
 use crate::model::parse_date;
 use crate::{Entry, Error, Journal, Slot, document_text};
 use chrono::{Days, NaiveDate};
-use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -74,6 +73,7 @@ impl ScoreMetric {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct SearchRequest {
     pub text: String,
+    pub tag_id: Option<String>,
     pub from: Option<String>,
     pub to: Option<String>,
     pub slot: Option<Slot>,
@@ -174,73 +174,7 @@ impl Journal {
                 })
             })
             .collect();
-        let measure = |metric: ScoreMetric| {
-            let scores: Vec<_> = entries
-                .iter()
-                .filter_map(|entry| metric.value(entry))
-                .collect();
-            Measure {
-                observations: scores.len(),
-                recorded_days: entries
-                    .iter()
-                    .filter(|entry| metric.value(entry).is_some())
-                    .map(|entry| &entry.date)
-                    .collect::<HashSet<_>>()
-                    .len(),
-                mean: if scores.is_empty() {
-                    None
-                } else {
-                    Some(scores.iter().map(|v| f64::from(*v)).sum::<f64>() / scores.len() as f64)
-                },
-            }
-        };
-        // Grouped once, so a long range costs one pass over its days and one over its entries.
-        let mut by_date: HashMap<&str, Vec<&Entry>> = HashMap::new();
-        for entry in &entries {
-            by_date.entry(entry.date.as_str()).or_default().push(entry);
-        }
-        let mut days = Vec::with_capacity(count as usize);
-        for offset in 0..count {
-            let date = start
-                .checked_add_days(Days::new(offset as u64))
-                .ok_or(Error::Date)?
-                .to_string();
-            // `list` orders Morning before Evening on a date, and the filters keep that order.
-            let observations: Vec<_> = by_date
-                .get(date.as_str())
-                .into_iter()
-                .flatten()
-                .map(|e| Observation {
-                    id: e.id.clone(),
-                    slot: e.slot,
-                    mood: e.mood,
-                    energy: e.energy,
-                    pride: e.pride,
-                    progress: e.progress,
-                })
-                .collect();
-            days.push(DayObservations { date, observations });
-        }
-        let wins: HashSet<_> = entries
-            .iter()
-            .flat_map(|e| &e.wins)
-            .filter(|w| w.include_in_insights)
-            .map(|w| &w.id)
-            .collect();
-        let report = ReadingReport {
-            from: start.to_string(),
-            to: end.to_string(),
-            calendar_days: count as usize,
-            recorded_days: days.iter().filter(|d| !d.observations.is_empty()).count(),
-            entries: entries.len(),
-            wins: wins.len(),
-            actions: entries.iter().map(|e| e.actions.len()).sum(),
-            mood: measure(ScoreMetric::Mood),
-            energy: measure(ScoreMetric::Energy),
-            pride: measure(ScoreMetric::Pride),
-            progress: measure(ScoreMetric::Progress),
-            days,
-        };
+        let report = report_entries(&entries, start, end)?;
         Ok((report, entries))
     }
 
@@ -258,43 +192,32 @@ impl Journal {
     /// `search`, reading only the wins included in insights when `insights` is set.
     fn find(&self, request: &SearchRequest, insights: bool) -> Result<Vec<Entry>, Error> {
         let dates = request.validate()?;
+        let tags = request
+            .tag_id
+            .as_ref()
+            .map(|_| crate::domains::ports::TagReader::tag_library(self))
+            .transpose()?;
         let entries: Vec<_> = self
             .list()?
             .into_iter()
             .filter(|entry| request.matches(entry, dates))
+            .filter(|entry| {
+                request.tag_id.as_ref().is_none_or(|id| {
+                    tags.as_ref()
+                        .is_some_and(|tags| tags.matches(id, &entry.id, &entry.date))
+                })
+            })
             .collect();
         if request.text.trim().is_empty() {
             return Ok(entries);
         }
-        let index = Connection::open_in_memory()?;
-        index.execute_batch(&format!("PRAGMA temp_store=MEMORY; CREATE VIRTUAL TABLE source_text USING fts5(id UNINDEXED, text, tokenize='unicode61 remove_diacritics 2 tokenchars {THAI_MARKS}');"))?;
-        {
-            let mut insert = index.prepare("INSERT INTO source_text(id,text) VALUES(?1,?2)")?;
-            for entry in &entries {
-                insert.execute(params![
-                    entry.id,
-                    separate_unspaced_characters(&searchable_text(entry, insights))
-                ])?;
-            }
-        }
-        // Quotes make every user token a literal phrase; input never supplies MATCH operators or SQL.
-        // An implicit AND (a space) drops a phrase the tokenizer leaves empty, such as "?" or "🌿",
-        // whereas an explicit AND keeps it and then matches nothing. A query of empty phrases alone
-        // still matches nothing. The spaces that separate Han, kana, Hangul and Thai characters are
-        // added inside the quotes, so those characters still match only consecutive and in order.
-        let query = request
-            .text
-            .split_whitespace()
-            .map(|word| {
-                let phrase = separate_unspaced_characters(word);
-                format!("\"{}\"", phrase.replace('"', "\"\""))
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        let mut select = index.prepare("SELECT id FROM source_text WHERE source_text MATCH ?1")?;
-        let matches: HashSet<String> = select
-            .query_map([query], |row| row.get(0))?
-            .collect::<Result<_, _>>()?;
+        let index = super::full_text::TextIndex::new(
+            entries
+                .iter()
+                .map(|entry| (entry.id.clone(), searchable_text(entry, insights)))
+                .collect(),
+        )?;
+        let matches = index.matching_ids(&request.text)?;
         Ok(entries
             .into_iter()
             .filter(|entry| matches.contains(&entry.id))
@@ -335,58 +258,82 @@ fn searchable_text(entry: &Entry, insights: bool) -> String {
     text
 }
 
-/// Thai vowel and tone marks written above or below a letter. unicode61 treats these combining
-/// marks as separators, which would drop them from Thai words; the index declares them token
-/// characters, and `separate_unspaced_characters` keeps each one with the letter before it.
-/// `apps/desktop/src/api/reading-preview.ts` mirrors this list.
-const THAI_MARKS: &str = "\u{0E31}\u{0E34}\u{0E35}\u{0E36}\u{0E37}\u{0E38}\u{0E39}\u{0E3A}\
-                          \u{0E47}\u{0E48}\u{0E49}\u{0E4A}\u{0E4B}\u{0E4C}\u{0E4D}\u{0E4E}";
-
-/// Characters of the scripts written without spaces between words: Thai letters and Han, kana and
-/// Hangul blocks. The ranges also hold punctuation, such as `・`, and Japanese combining sound
-/// marks, which the tokenizer ignores anyway. `apps/desktop/src/api/reading-preview.ts` mirrors
-/// these ranges.
-fn is_unspaced(character: char) -> bool {
-    matches!(character,
-        // Thai letters and the vowels written beside them; digits keep their number words.
-        '\u{0E01}'..='\u{0E30}' | '\u{0E32}'..='\u{0E33}' | '\u{0E40}'..='\u{0E46}'
-        // Hangul Jamo, then the ideographic iteration and number marks such as 々, 〆 and 〇.
-        | '\u{1100}'..='\u{11FF}'
-        | '\u{3005}'..='\u{3007}' | '\u{3021}'..='\u{3029}' | '\u{3038}'..='\u{303B}'
-        // Hiragana, Katakana with ー, Hangul compatibility jamo and Katakana extensions.
-        | '\u{3041}'..='\u{30FF}' | '\u{3131}'..='\u{318E}' | '\u{31F0}'..='\u{31FF}'
-        // CJK Unified Ideographs and Extension A.
-        | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}'
-        // Hangul Jamo Extended-A, Hangul syllables and Jamo Extended-B.
-        | '\u{A960}'..='\u{A97F}' | '\u{AC00}'..='\u{D7FF}'
-        // CJK Compatibility Ideographs, then halfwidth Katakana and Hangul.
-        | '\u{F900}'..='\u{FAFF}' | '\u{FF66}'..='\u{FFDC}'
-        // Historic kana, then the ideograph extensions in planes 2 and 3.
-        | '\u{1AFF0}'..='\u{1B16F}' | '\u{20000}'..='\u{3FFFF}'
-    )
-}
-
-/// Puts a space before each Han, kana, Hangul or Thai character and after it, past the Thai marks
-/// that follow it, so that unicode61 makes each one a word of its own. These scripts do not
-/// separate words with spaces, so a whole run would otherwise be one word, and a word inside it
-/// could never be found. Search applies this to the indexed text and inside each quoted query
-/// part alike: `散歩` becomes the phrase `"散 歩"`, which still needs both characters consecutive.
-/// Hangul is split by syllable too, so `학교` finds `학교에`, and also `대학교`. Other text is
-/// unchanged.
-fn separate_unspaced_characters(text: &str) -> String {
-    let mut separated = String::with_capacity(text.len());
-    let mut after_unspaced = false;
-    for character in text.chars() {
-        if THAI_MARKS.contains(character) {
-            separated.push(character);
-            continue;
-        }
-        let unspaced = is_unspaced(character);
-        if unspaced || after_unspaced {
-            separated.push(' ');
-        }
-        separated.push(character);
-        after_unspaced = unspaced;
+/// The established reading calculation, shared with read-only comparisons.
+pub(super) fn report_entries(
+    entries: &[Entry],
+    start: NaiveDate,
+    end: NaiveDate,
+) -> Result<ReadingReport, Error> {
+    let count = end.signed_duration_since(start).num_days() + 1;
+    if !(1..=36600).contains(&count) {
+        return Err(Error::Date);
     }
-    separated
+    let measure = |metric: ScoreMetric| {
+        let scores: Vec<_> = entries
+            .iter()
+            .filter_map(|entry| metric.value(entry))
+            .collect();
+        Measure {
+            observations: scores.len(),
+            recorded_days: entries
+                .iter()
+                .filter(|entry| metric.value(entry).is_some())
+                .map(|entry| &entry.date)
+                .collect::<HashSet<_>>()
+                .len(),
+            mean: if scores.is_empty() {
+                None
+            } else {
+                Some(scores.iter().map(|v| f64::from(*v)).sum::<f64>() / scores.len() as f64)
+            },
+        }
+    };
+    // Grouped once, so a long range costs one pass over its days and one over its entries.
+    let mut by_date: HashMap<&str, Vec<&Entry>> = HashMap::new();
+    for entry in entries {
+        by_date.entry(entry.date.as_str()).or_default().push(entry);
+    }
+    let mut days = Vec::with_capacity(count as usize);
+    for offset in 0..count {
+        let date = start
+            .checked_add_days(Days::new(offset as u64))
+            .ok_or(Error::Date)?
+            .to_string();
+        // `list` orders Morning before Evening on a date, and the filters keep that order.
+        let observations: Vec<_> = by_date
+            .get(date.as_str())
+            .into_iter()
+            .flatten()
+            .map(|e| Observation {
+                id: e.id.clone(),
+                slot: e.slot,
+                mood: e.mood,
+                energy: e.energy,
+                pride: e.pride,
+                progress: e.progress,
+            })
+            .collect();
+        days.push(DayObservations { date, observations });
+    }
+    let wins: HashSet<_> = entries
+        .iter()
+        .flat_map(|e| &e.wins)
+        .filter(|w| w.include_in_insights)
+        .map(|w| &w.id)
+        .collect();
+    let report = ReadingReport {
+        from: start.to_string(),
+        to: end.to_string(),
+        calendar_days: count as usize,
+        recorded_days: days.iter().filter(|d| !d.observations.is_empty()).count(),
+        entries: entries.len(),
+        wins: wins.len(),
+        actions: entries.iter().map(|e| e.actions.len()).sum(),
+        mood: measure(ScoreMetric::Mood),
+        energy: measure(ScoreMetric::Energy),
+        pride: measure(ScoreMetric::Pride),
+        progress: measure(ScoreMetric::Progress),
+        days,
+    };
+    Ok(report)
 }

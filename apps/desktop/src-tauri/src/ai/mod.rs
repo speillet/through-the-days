@@ -19,9 +19,13 @@ mod cbt;
 mod journal_act;
 #[cfg(test)]
 mod journal_act_tests;
-pub use application::journal_analysis;
+pub use application::{journal_analysis, journal_questions, semantic_topics};
 #[cfg(test)]
 mod journal_analysis_tests;
+#[cfg(test)]
+mod question_tests;
+#[cfg(test)]
+mod semantic_tests;
 pub use cbt::{CbtRequest, CbtResult};
 /// Distinct Tauri state for the OpenAI connection.
 pub struct OpenAi(pub Ai);
@@ -87,11 +91,13 @@ pub struct AiStatus {
     pub ready: bool,
 }
 
-/// Where a correction request comes from. Only Today's writing so far.
+/// The single authored field explicitly consented to for mechanical corrections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum CorrectionSurface {
     TodayWriting,
+    WeeklyNotes,
+    CbtAnswer,
 }
 
 /// A correction request the person consented to, as `CorrectionRequest` in `types.ts`.
@@ -101,8 +107,7 @@ pub struct CorrectionRequest {
     pub surface: CorrectionSurface,
     /// The model the preview named; the request is refused if it is no longer the chosen one.
     pub model: String,
-    /// The field's plain text, one segment per paragraph, list item or quote line, exactly as
-    /// the preview showed it.
+    /// Exact previewed text: journal textblocks, or one complete plain notes/worksheet-answer field.
     pub segments: Vec<String>,
 }
 
@@ -156,6 +161,11 @@ pub struct Ai {
     completed_analyses: Mutex<HashSet<String>>,
     act_analysis_tested: bool,
     analysis_tested: bool,
+    semantic: Mutex<Option<semantic_topics::Operation>>,
+    semantic_tested: bool,
+    question: Mutex<Option<journal_questions::Operation>>,
+    question_tested: bool,
+    completed_questions: Mutex<HashSet<String>>,
 }
 
 /// What a key check found.

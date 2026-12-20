@@ -31,7 +31,108 @@ describe('native journal commands', () => {
     const guided = newGuidedExercise(ACT_TEMPLATES[0], '2026-11-22');
     const action = { guidedId: guided.id, revision: 1, operationId: crypto.randomUUID(), step: 'A synthetic chosen action.' };
     const practice = { id: entry.id, revision: 1, target: 'Synthetic practice target.', targetOrigin: 'person' as const, exercise: 'thoughtRecord' as const, notes: '', status: 'active' as const, reviewLocalTime: '', reviewTimeZone: 'UTC', reviewAt: null, createdAt: 1, updatedAt: 1, finishedAt: null, analysis: null };
+    const memoryQuery = { text: 'synthetic', from: entry.date, to: entry.date, slot: null };
+    const memorySource = { entryId: entry.id, entryRevision: 1, field: 'writing', startOffset: 0, endOffset: 9, fingerprint: 'a'.repeat(64) };
+    const patternRequest = {grouping:{kind:"periods" as const,first:{from:"2026-10-01",to:"2026-10-14"},second:{from:"2026-11-01",to:"2026-11-14"}},keyword:null,goal:null};
     const invocations: Array<[keyof JournalApi, () => Promise<unknown>, string, unknown]> = [
+      ['topicRecallOptions',()=>api.topicRecallOptions(),'topic_recall_options',{}],
+      ['recallTopic',()=>api.recallTopic({keywordId:entry.id,from:entry.date,to:entry.date,slot:null}),'recall_topic',{query:{keywordId:entry.id,from:entry.date,to:entry.date,slot:null}}],
+      ['patternOptions',()=>api.patternOptions(),'personal_pattern_options',{}],
+      ['personalPatterns',()=>api.personalPatterns(patternRequest),'personal_patterns',{request:patternRequest}],
+      ['journalQuestionStatus', () => api.journalQuestionStatus(), 'journal_question_status', {}],
+      ['prepareJournalQuestion', () => api.prepareJournalQuestion('synthetic-model','A synthetic question?',memoryQuery,[memorySource]), 'prepare_journal_question', {model:'synthetic-model',question:'A synthetic question?',query:memoryQuery,chosen:[memorySource]}],
+      ['sendJournalQuestion', () => api.sendJournalQuestion('synthetic-preview'), 'send_journal_question', {id:'synthetic-preview'}],
+      ['saveQuestionAnswer', () => api.saveQuestionAnswer('synthetic-preview',entry.id,'A chosen title',[{index:0,review:'unreviewed'}]), 'save_question_answer', {id:'synthetic-preview',operationId:entry.id,title:'A chosen title',keep:[{index:0,review:'unreviewed'}]}],
+      ['getQuestionAnswers', () => api.getQuestionAnswers(), 'get_question_answers', {}],
+      ['reviewQuestionInterpretation', () => api.reviewQuestionInterpretation(entry.id,1,0,'hidden'), 'review_question_interpretation', {id:entry.id,revision:1,index:0,review:'hidden'}],
+      ['deleteQuestionAnswer', () => api.deleteQuestionAnswer(entry.id,1), 'delete_question_answer', {id:entry.id,revision:1}],
+      ['cancelJournalQuestion', () => api.cancelJournalQuestion(), 'cancel_openai_request', {}],
+      ['lookingBack', () => api.lookingBack(memoryQuery), 'looking_back', { query: memoryQuery }],
+      ['pinMemory', () => api.pinMemory(entry.id, 'A synthetic moment', memorySource), 'pin_memory', { id: entry.id, title: 'A synthetic moment', source: memorySource }],
+      ['getMemoryCards', () => api.getMemoryCards(false), 'get_memory_cards', { includeHidden: false }],
+      ['updateMemoryCard', () => api.updateMemoryCard(entry.id, 1, 'Chosen title', true), 'update_memory_card', { id: entry.id, revision: 1, title: 'Chosen title', hidden: true }],
+      ['deleteMemoryCard', () => api.deleteMemoryCard(entry.id, 2), 'delete_memory_card', { id: entry.id, revision: 2 }],
+      [
+        "semanticTopicStatus",
+        () => api.semanticTopicStatus(),
+        "semantic_topic_status",
+        {},
+      ],
+      [
+        "semanticTopicSources",
+        () => api.semanticTopicSources(entry.date, entry.date),
+        "semantic_topic_sources",
+        { from: entry.date, to: entry.date },
+      ],
+      [
+        "prepareSemanticTopics",
+        () =>
+          api.prepareSemanticTopics("synthetic-model", {
+            keywordId: entry.id,
+            keywordRevision: 1,
+            from: entry.date,
+            to: entry.date,
+            fields: [],
+          }),
+        "prepare_semantic_topics",
+        {
+          model: "synthetic-model",
+          selection: {
+            keywordId: entry.id,
+            keywordRevision: 1,
+            from: entry.date,
+            to: entry.date,
+            fields: [],
+          },
+        },
+      ],
+      [
+        "sendSemanticTopics",
+        () => api.sendSemanticTopics("synthetic-operation"),
+        "send_semantic_topics",
+        { id: "synthetic-operation" },
+      ],
+      [
+        "saveSemanticTopics",
+        () => api.saveSemanticTopics("synthetic-operation", entry.id),
+        "save_semantic_topics",
+        { id: "synthetic-operation", operationId: entry.id },
+      ],
+      [
+        "getSemanticRuns",
+        () => api.getSemanticRuns(entry.id),
+        "get_semantic_runs",
+        { keywordId: entry.id },
+      ],
+      [
+        "reviewSemanticMatch",
+        () => api.reviewSemanticMatch(entry.id, 1, "passage-1", "accepted"),
+        "review_semantic_match",
+        {
+          id: entry.id,
+          revision: 1,
+          passageId: "passage-1",
+          review: "accepted",
+        },
+      ],
+      [
+        "deleteSemanticRun",
+        () => api.deleteSemanticRun(entry.id, 1),
+        "delete_semantic_run",
+        { id: entry.id, revision: 1 },
+      ],
+      ['getGoals', () => api.getGoals(), 'get_goals', {}],
+      ['goalReports', () => api.goalReports('calendar', '2026-12-11'), 'goal_reports', {surface: 'calendar', date: '2026-12-11'}],
+      ['goalReports', () => api.goalReports('export'), 'goal_reports', {surface: 'export', date: null}],
+      ['changeGoal', () => api.changeGoal({action: 'dismissReminder', goalId: 'synthetic-id', revision: 1}), 'change_goal', {change: {action: 'dismissReminder', goalId: 'synthetic-id', revision: 1}}],
+      ['deleteGoal', () => api.deleteGoal('synthetic-id', 1), 'delete_goal', {id: 'synthetic-id', revision: 1}],
+      ['getKeywordLibrary', () => api.getKeywordLibrary(), 'get_keyword_library', {}],
+      ['saveKeyword', () => api.saveKeyword({ id: entry.id, revision: 0, term: 'walk', forms: [], caseSensitive: false, hidden: false, tagId: null }, 0), 'save_keyword', { keyword: { id: entry.id, revision: 0, term: 'walk', forms: [], caseSensitive: false, hidden: false, tagId: null }, revision: 0 }],
+      ['deleteKeyword', () => api.deleteKeyword(entry.id, 1), 'delete_keyword', { id: entry.id, revision: 1 }],
+      ['analyseKeywords', () => api.analyseKeywords({ from: entry.date, to: entry.date, selection: { kind: 'text', term: 'walk', caseSensitive: false } }), 'analyse_keywords', { request: { from: entry.date, to: entry.date, selection: { kind: 'text', term: 'walk', caseSensitive: false } } }],
+      ['approveKeywordTag', () => api.approveKeywordTag({ keywordId: entry.id, keywordRevision: 1, method: 'exact', tagId: entry.id, passage: { entryId: entry.id, entryRevision: 1, date: entry.date, slot: entry.slot, field: 'writing', label: 'Writing', startOffset: 0, endOffset: 4, quote: 'walk', excerpt: 'walk', excerptStartOffset: 0, term: 'walk' } }, 1), 'approve_keyword_tag', { suggestion: { keywordId: entry.id, keywordRevision: 1, method: 'exact', tagId: entry.id, passage: { entryId: entry.id, entryRevision: 1, date: entry.date, slot: entry.slot, field: 'writing', label: 'Writing', startOffset: 0, endOffset: 4, quote: 'walk', excerpt: 'walk', excerptStartOffset: 0, term: 'walk' } }, revision: 1 }],
+      ['getTags', () => api.getTags(), 'get_tags', {}],
+      ['changeTags', () => api.changeTags({ action: 'merge', fromId: 'old', intoId: 'new' }, 1), 'change_tags', { change: { action: 'merge', fromId: 'old', intoId: 'new' }, revision: 1 }],
       ['guidedExercises', () => api.guidedExercises(), 'guided_exercises', {}],
       ['guidedExercise', () => api.guidedExercise(guided.id), 'guided_exercise', { id: guided.id }],
       ['saveGuidedExercise', () => api.saveGuidedExercise(guided), 'save_guided_exercise', { exercise: guided }],

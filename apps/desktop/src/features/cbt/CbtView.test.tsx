@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { App } from '../../App';
@@ -129,14 +129,17 @@ it('offers a due opt-in reminder once at a check-in and Skip records no outcome'
   const { newActionPlan } = await import('../../domain/cbt');
   await api.saveCbtActionPlan({ ...newActionPlan('2026-11-21', 'activation', 'Europe/Paris'), step: 'A fictional five-minute walk.', reviewLocalTime: '2026-11-21T09:00', reminderEnabled: true });
   const user = userEvent.setup();
-  const first = render(<App api={api} />);
-  await screen.findByRole('heading', { name: 'Did you try that small step?' });
+  // Settle startup's immediate reads and React commits rather than spending the
+  // query's one-second polling budget on whole-App startup on a busy runner.
+  let first!: ReturnType<typeof render>;
+  await act(async () => { first = render(<App api={api} />); });
+  expect(screen.getByRole('heading', { name: 'Did you try that small step?' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Skip review' }));
   expect((await api.cbtActionPlans())[0].outcome).toBeNull();
   expect((await api.cbtActionPlans())[0].reminderConsumedAt).not.toBeNull();
   first.unmount();
-  render(<App api={createTestApi({ storage })} />);
-  await screen.findByRole('heading', { name: /Morning journal/ });
+  await act(async () => { render(<App api={createTestApi({ storage })} />); });
+  expect(screen.getByRole('heading', { name: /Morning journal/ })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Did you try that small step?' })).not.toBeInTheDocument();
 });
 

@@ -1,3 +1,4 @@
+import type { Goal, KeywordLibrary, TagLibrary, MemoryCard, QuestionAnswer } from "@through-the-days/contracts";
 // Shared end-to-end fixtures: a fixed starting time, a guard that blocks and fails
 // any request leaving this machine, and helpers that seed the browser preview's
 // synthetic journal. Every record here is fictional.
@@ -75,6 +76,14 @@ export function entry(date: string, slot: Slot, text: string, changes: Partial<E
 }
 
 export interface Seed {
+  goals?: Goal[];
+  questionAnswers?: QuestionAnswer[];
+  questionIds?: Record<string, string>;
+  memoryCards?: MemoryCard[];
+  memoryIds?: Record<string, string>;
+  keywords?: KeywordLibrary;
+  semanticRuns?:import("@through-the-days/contracts").SemanticRun[];
+  semanticIds?:string[];
   active?: Entry[];
   /** Entries in the trash, deleted at the test's starting time unless given. */
   trashed?: { entry: Entry; deletedAt?: number }[];
@@ -94,6 +103,14 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
         ...(seed.trashed ?? []).map((item) => ({ entry: item.entry, trashedAt: item.deletedAt ?? TEST_NOW_SECONDS })),
       ],
       preferences: { ...DEFAULT_PREFERENCES, ...seed.preferences },
+      memoryCards: seed.memoryCards,
+      memoryIds: seed.memoryIds,
+      questionAnswers: seed.questionAnswers,
+      questionIds: seed.questionIds,
+      keywords: seed.keywords,
+      goals: seed.goals,
+      semanticRuns:seed.semanticRuns,
+      semanticIds:seed.semanticIds,
     },
     plan: {
       folderChosen: seed.folderChosen ?? false,
@@ -113,7 +130,7 @@ export async function seedJournal(page: Page, seed: Seed): Promise<void> {
 }
 
 interface StoredJournal {
-  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences };
+  journal: { entries: { entry: Entry; trashedAt: number | null }[]; preferences: Preferences; keywords?: KeywordLibrary; tags?: TagLibrary; goals?: Goal[]; memoryCards?: MemoryCard[]; questionAnswers?: QuestionAnswer[]; semanticRuns?:import("@through-the-days/contracts").SemanticRun[] };
   folder: { name: string }[];
 }
 
@@ -125,7 +142,7 @@ export async function storedJournal(page: Page): Promise<StoredJournal> {
 }
 
 /** Opens a view from the navigation rail. */
-export async function openView(page: Page, name: 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
+export async function openView(page: Page, name: 'Personal Patterns' | 'Ask My Journal' | 'Looking Back' | 'Keywords & Tags' | 'Goals & Counters' | 'CBT & ACT Exercises' | 'Today' | 'Trash' | 'Settings' | 'Calendar' | 'My Journal' | 'Book View' | 'Trends' | 'Weekly Review' | 'The Path So Far'): Promise<void> {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click();
 }
 

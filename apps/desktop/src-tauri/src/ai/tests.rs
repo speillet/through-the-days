@@ -629,6 +629,75 @@ const TWO_FIXES: &str = r#"{"corrections": [
     {"segment": 1, "start": 11, "original": "teh", "replacement": "the"}
 ]}"#;
 
+#[test]
+fn weekly_corrections_preserve_exact_field_scope_and_surface_only_metadata() {
+    let fixture = Fixture::new();
+    let ai = connected(&fixture);
+    let notes = "I recieved teh parcel.\n\nUne note 日本語 🌿";
+    let request: CorrectionRequest = serde_json::from_value(json!({
+        "surface": "weeklyNotes", "model": OPUS, "segments": [notes]
+    }))
+    .unwrap();
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    let result = ai.request_corrections(request, now()).unwrap();
+    assert_eq!(result.corrections.len(), 2);
+    let sent = posts(&fixture);
+    assert_eq!(sent.len(), 1);
+    let body: serde_json::Value = serde_json::from_str(sent[0].body.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        body["messages"][0]["content"],
+        format!("Journal text to correct:\n\n<segment number=\"1\">{notes}</segment>")
+    );
+    let record = fixture.records().pop().unwrap();
+    assert_eq!(serde_json::to_value(record.surface).unwrap(), "weeklyNotes");
+    assert_eq!(record.prompt_version.as_deref(), Some("corrections-1"));
+    assert_eq!(record.corrections_offered, Some(2));
+    ai.finish_corrections(&result.request_id, 1);
+    assert_eq!(
+        fixture.records().pop().unwrap().corrections_accepted,
+        Some(1)
+    );
+    let raw = fs::read_to_string(fixture.data.path().join("ai-requests.jsonl")).unwrap();
+    assert!(!raw.contains(notes) && !raw.contains("recieved") && !raw.contains(KEY));
+}
+
+#[test]
+fn thought_record_corrections_send_one_answer_and_keep_only_surface_metadata() {
+    let fixture = Fixture::new();
+    let ai = connected(&fixture);
+    // Deliberate multilingual fixture preserves the complete authored answer.
+    let text = "I recieved teh parcel.\n\nUne pensée 日本語 🌿";
+    let mut payload = json!({"surface":"cbtAnswer", "model":OPUS, "segments":[text]});
+    payload["otherAnswers"] = json!(["Must never be sent implicitly."]);
+    assert!(serde_json::from_value::<CorrectionRequest>(payload.clone()).is_err());
+    payload.as_object_mut().unwrap().remove("otherAnswers");
+    let request = serde_json::from_value::<CorrectionRequest>(payload).unwrap();
+    fixture
+        .transport
+        .answer(200, &answer("end_turn", TWO_FIXES));
+    let result = ai.request_corrections(request, now()).unwrap();
+    assert_eq!(result.corrections.len(), 2);
+    let sent = posts(&fixture);
+    assert_eq!(sent.len(), 1);
+    let body: serde_json::Value = serde_json::from_str(sent[0].body.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        body["messages"][0]["content"],
+        format!("Journal text to correct:\n\n<segment number=\"1\">{text}</segment>")
+    );
+    let record = fixture.records().pop().unwrap();
+    assert_eq!(serde_json::to_value(record.surface).unwrap(), "cbtAnswer");
+    assert_eq!(record.prompt_version.as_deref(), Some("corrections-1"));
+    ai.finish_corrections(&result.request_id, 2);
+    assert_eq!(
+        fixture.records().pop().unwrap().corrections_accepted,
+        Some(2)
+    );
+    let raw = fs::read_to_string(fixture.data.path().join("ai-requests.jsonl")).unwrap();
+    assert!(!raw.contains("recieved") && !raw.contains("received") && !raw.contains(KEY));
+}
+
 /// Connected and checked in this session, with Opus chosen.
 fn connected(fixture: &Fixture) -> Ai {
     fixture.lists(&[OPUS, SONNET]);

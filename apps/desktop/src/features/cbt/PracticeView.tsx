@@ -4,7 +4,7 @@ import type { CbtExercise, CbtPractice, CbtPracticeAttempt } from '../../api/pra
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { TextArea, TextField } from '../../components/TextField';
-import { guidedTemplate } from '../../domain/guided';
+import { guidedTemplate, guidedApproach } from '../../domain/guided';
 import { EXERCISES } from '../../domain/practice';
 import { outcomeLabel } from '../../domain/cbt';
 import { useToday } from '../../state/clock';
@@ -243,10 +243,10 @@ export function PracticeView({
               <li key={record.id}>
                 <div>
                   <h4>
-                    {attempt.session ? 'Thought record' : attempt.guided ? guidedTemplate(attempt.guided.templateId)?.title ?? 'ACT reflection' : attempt.plan!.step || 'Small action plan'}
+                    {attempt.session ? 'Thought record' : attempt.guided ? guidedTemplate(attempt.guided.templateId)?.title ?? 'Unsupported reflection' : attempt.plan!.step || 'Small action plan'}
                   </h4>
                   <p className="reading-meta">
-                    {attempt.guided ? 'ACT reflection · ' : ''}{record.date} ·{' '}
+                    {attempt.guided ? `${guidedApproach(attempt.guided.templateId)} reflection · ` : ''}{record.date} ·{' '}
                     {(attempt.session || attempt.guided)
                       ? (attempt.session ?? attempt.guided)!.status === 'completed'
                         ? 'Completed'

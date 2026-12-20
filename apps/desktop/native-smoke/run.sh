@@ -78,6 +78,45 @@ launch_act "relaunch and continue ACT without a provider" act-recover.js
 launch_act "native manual ACT and encrypted recovery" act.js
 launch_act "relaunch after encrypted ACT recovery" act-recover.js
 
+act_data="$data/cbt-library-journal"
+mkdir -p "$act_data" "$data/cbt-library-backups"
+python3 - "$act_data" "$data/cbt-library-backups" <<'PY'
+import json
+from pathlib import Path
+import sys
+Path(sys.argv[1], "backup-plan.json").write_text(json.dumps({"folder": sys.argv[2], "remember": False}))
+PY
+launch_act "native extended CBT library and encrypted recovery" cbt-library.js
+launch_act "relaunch extended CBT records and dated attempts" cbt-library-recover.js
+
+# Semantic IPC shares the same guarded in-memory provider, in its own empty journal.
+act_data="$data/semantic-journal"
+mkdir -p "$act_data"
+launch_act "native semantic consent, review and source invalidation" semantic.js
+
+# Local memories use another disposable journal, with the guarded in-memory secret
+# stores; these scenarios never connect a provider or make an AI request.
+act_data="$data/memory-journal"
+mkdir -p "$act_data"
+launch_act "native local memory search, explicit pins and deletion" memories.js
+launch_act "relaunch memory recovery and source revocation" memories-recover.js
+
+# Questions share the guarded synthetic transport in a separate disposable journal.
+act_data="$data/question-journal"
+mkdir -p "$act_data"
+launch_act "native question consent, explicit retention and feedback" questions.js
+launch_act "relaunch saved question and revoke source" questions-recover.js
+
+# Personal Patterns is a read-only local surface, with no connected provider.
+act_data="$data/pattern-journal"
+mkdir -p "$act_data"
+launch_act "native local comparisons and permission recheck" patterns.js
+
+# Reviewed-topic recall uses saved synthetic history, then disconnects before reading.
+act_data="$data/topic-recall-journal"
+mkdir -p "$act_data"
+launch_act "native local reviewed-topic retrieval without a connected provider" topic-recall.js
+
 if [ -f "$data/journal.sqlite" ]; then
   echo "== journal folder: $(ls "$data" | tr '\n' ' ')"
 fi

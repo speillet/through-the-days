@@ -20,9 +20,15 @@ pub enum Surface {
     KeyCheck,
     /// Corrections of Today's writing.
     TodayWriting,
+    /// Corrections of one weekly reflection's notes, without its generated summary or sources.
+    WeeklyNotes,
+    /// Corrections of one seven-stage thought-record answer.
+    CbtAnswer,
     CbtSuggestions,
     CbtJournalAnalysis,
     ActJournalAnalysis,
+    SemanticTopics,
+    JournalQuestions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

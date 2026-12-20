@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider, isCommandError, isTauri, toCommandError, UNKNOWN_ERROR_MESSAGE, useApi } from './client';
 import { createTestApi } from '../test/render';
 
@@ -35,6 +36,24 @@ describe('environment detection', () => {
 });
 
 describe('ApiProvider', () => {
+  it('notifies local semantic readers only after a saved analysis deletion succeeds', async () => {
+    const api=createTestApi(),user=userEvent.setup();
+    let finish!:()=>void;
+    const deletion=vi.spyOn(api,'deleteSemanticRun').mockImplementationOnce(()=>new Promise<void>(resolve=>{finish=resolve;})).mockRejectedValueOnce({code:'storage',message:'Synthetic failed deletion.'});
+    const changed=vi.fn();window.addEventListener('semantic-topics-changed',changed);
+    function DeleteProbe(){const port=useApi();return <><button onClick={()=>void port.deleteSemanticRun('synthetic-id',1).catch(()=>{})}>Delete saved analysis</button><button onClick={()=>void port.topicRecallOptions()}>Read saved topics</button></>;}
+    try {
+      render(<ApiProvider api={api}><DeleteProbe/></ApiProvider>);
+      await user.click(screen.getByRole('button',{name:'Read saved topics'}));
+      expect(changed).not.toHaveBeenCalled();
+      await user.click(screen.getByRole('button',{name:'Delete saved analysis'}));
+      expect(changed).not.toHaveBeenCalled();
+      await act(async()=>{finish();});
+      expect(changed).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByRole('button',{name:'Delete saved analysis'}));
+      expect(deletion).toHaveBeenCalledTimes(2);expect(changed).toHaveBeenCalledTimes(1);
+    } finally {window.removeEventListener('semantic-topics-changed',changed);}
+  });
   function Probe() {
     const api = useApi();
     return <p>{typeof api.saveEntry === 'function' ? 'Journal available' : 'Missing'}</p>;

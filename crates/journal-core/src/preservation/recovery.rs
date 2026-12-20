@@ -460,6 +460,36 @@ fn check_structure(connection: &Connection) -> Result<(), Error> {
             ("table", "guided_plan_operations", "guided_plan_operations"),
         ]);
     }
+    if schema::user_version(connection)? >= 8 {
+        expected.push(("table", "tag_library", "tag_library"));
+    }
+    if schema::user_version(connection)? >= 9 {
+        expected.push(("table", "keyword_library", "keyword_library"));
+    }
+    if schema::user_version(connection)? >= 10 {
+        expected.extend([
+            ("table", "goal_ids", "goal_ids"),
+            ("table", "goals", "goals"),
+        ]);
+    }
+    if schema::user_version(connection)? >= 11 {
+        expected.extend([
+            ("table", "semantic_ids", "semantic_ids"),
+            ("table", "semantic_runs", "semantic_runs"),
+        ]);
+    }
+    if schema::user_version(connection)? >= 13 {
+        expected.extend([
+            ("table", "question_ids", "question_ids"),
+            ("table", "question_answers", "question_answers"),
+        ]);
+    }
+    if schema::user_version(connection)? >= 12 {
+        expected.extend([
+            ("table", "memory_ids", "memory_ids"),
+            ("table", "memory_cards", "memory_cards"),
+        ]);
+    }
     expected.sort_unstable();
     let matches = objects
         .iter()
@@ -484,6 +514,12 @@ fn canonical_copy(staged: &Connection) -> Result<Connection, Error> {
     copy_entries(staged, &transaction)?;
     copy_preferences(staged, &transaction)?;
     copy_reading_records(staged, &transaction)?;
+    crate::domains::exploration::storage::copy_records(staged, &transaction)?;
+    crate::domains::exploration::keyword_storage::copy_records(staged, &transaction)?;
+    crate::domains::goals::storage::copy_records(staged, &transaction)?;
+    crate::domains::exploration::semantic::retention::copy_records(staged, &transaction)?;
+    crate::domains::reading::memory_cards::copy_records(staged, &transaction)?;
+    crate::domains::reading::question_answers::copy_records(staged, &transaction)?;
     crate::cbt::copy_records(staged, &transaction)?;
     crate::guided::copy_records(staged, &transaction)?;
     crate::action_plans::copy_records(staged, &transaction)?;

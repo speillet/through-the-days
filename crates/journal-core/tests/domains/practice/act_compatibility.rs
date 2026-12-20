@@ -13,6 +13,74 @@ fn frozen(path: &Path) {
         .execute_batch(include_str!("../../common/schema-v6.sql"))
         .unwrap();
 }
+
+#[test]
+fn schema13_cbt_library_upgrade_preserves_every_record_and_verified_old_backup() {
+    let data = tempfile::tempdir().unwrap();
+    let path = data.path().join("schema13.sqlite");
+    let folder = data.path().join("backups");
+    fs::create_dir(&folder).unwrap();
+    common::execute(&path, include_str!("../../common/schema-v13.sql"));
+    let original = rows(&path);
+    let before = fs::read(&path).unwrap();
+    assert_eq!(Journal::open(&path).err(), Some(Error::MigrationRequired));
+    assert_eq!(
+        Journal::migrate_with_backup(&path, &folder, "short", NOW).err(),
+        Some(Error::Passphrase)
+    );
+    assert_eq!(fs::read(&path).unwrap(), before);
+    let journal = Journal::migrate_with_backup(&path, &folder, PASSPHRASE, NOW).unwrap();
+    assert_eq!(schema_version(&path).unwrap(), Some(14));
+    assert_eq!(rows(&path), original);
+    let older = journal.guided_exercises().unwrap().remove(0);
+    assert_eq!(older.template_id, "act.values-action.v1");
+    for template in ["cbt.coping-estimate.v1", "cbt.positive-evidence.v1"] {
+        let exercise = journal_core::guided_catalog()
+            .template(template)
+            .unwrap()
+            .exercise;
+        let request = journal_core::CbtPracticeStart {
+            operation_id: uuid::Uuid::new_v4().to_string(),
+            target: "A fictional concern to return to.".into(),
+            date: "2026-12-17".into(),
+            exercise,
+            analysis: None,
+        };
+        let created = journal
+            .create_cbt_practice(request.clone(), NOW + 1)
+            .unwrap();
+        assert_eq!(
+            created.attempt.guided.as_ref().unwrap().template_id,
+            template
+        );
+        assert_eq!(
+            journal.create_cbt_practice(request, NOW + 2).unwrap(),
+            created
+        );
+        let later = journal
+            .create_cbt_practice_attempt(
+                &created.practice.id,
+                created.practice.revision,
+                "2026-12-18",
+                exercise,
+                &uuid::Uuid::new_v4().to_string(),
+                NOW + 3,
+            )
+            .unwrap();
+        assert_ne!(later.guided.unwrap().id, created.attempt.guided.unwrap().id);
+    }
+    assert_eq!(journal.guided_exercise(&older.id).unwrap(), older);
+    let backup = folder.join(&list_backups(&folder).unwrap()[0].name);
+    verify_backup(&backup, PASSPHRASE).unwrap();
+    let plain = decrypt(&backup, PASSPHRASE);
+    assert_eq!(image_user_version(&plain[BACKUP_MAGIC.len() + 1..]), 13);
+    let restored_path = data.path().join("restored.sqlite");
+    let mut restored = Journal::open(&restored_path).unwrap();
+    restored.restore_from(&backup, PASSPHRASE).unwrap();
+    assert_eq!(schema_version(&restored_path).unwrap(), Some(14));
+    assert_eq!(rows(&restored_path), original);
+    assert_eq!(restored.guided_exercise(&older.id).unwrap(), older);
+}
 fn rows(path: &Path) -> BTreeMap<String, Vec<Vec<Value>>> {
     let connection = Connection::open(path).unwrap();
     let tables: Vec<String> = connection
@@ -81,7 +149,7 @@ fn frozen_schema_six_requires_protected_upgrade_and_keeps_all_existing_rows() {
     assert_eq!(fs::read(&path).unwrap(), before);
     fs::remove_file(folder.join(REGISTRY_FILE)).unwrap();
     let journal = Journal::migrate_with_backup(&path, &folder, PASSPHRASE, NOW).unwrap();
-    assert_eq!(schema_version(&path).unwrap(), Some(7));
+    assert_eq!(schema_version(&path).unwrap(), Some(14));
     let upgraded = rows(&path);
     for (table, values) in &original {
         assert_eq!(upgraded.get(table), Some(values), "legacy table {table}");
@@ -112,7 +180,7 @@ fn frozen_schema_six_requires_protected_upgrade_and_keeps_all_existing_rows() {
     restored.restore_from(&backup, PASSPHRASE).unwrap();
     assert_eq!(
         schema_version(&directory.path().join("restored.sqlite")).unwrap(),
-        Some(7)
+        Some(14)
     );
     let after_restore = rows(&directory.path().join("restored.sqlite"));
     for (table, values) in &original {

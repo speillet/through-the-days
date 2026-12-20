@@ -4,9 +4,38 @@
 
 Retrieve dated, authorised passages and chosen memory cards so the person can revisit what they actually recorded without invented history.
 
-Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4); shared product-guardrails and llm-assistance apply.
+Sources: appendix INT-04/07/08 (§§6, 9–10, 13.4), README §§8, 15–16, 18.5 and D-017/D-040/D-042; shared product-guardrails and llm-assistance apply.
 
 ## ADDED Requirements
+
+### Requirement: Local reviewed-topic retrieval
+
+Looking Back SHALL optionally retrieve currently permitted passages from explicitly accepted associations in saved topic analyses, with chosen topic, dates and slot. It SHALL preserve each analysis's method/review provenance, distinguish this selected evidence from a complete journal scan, and make no provider request, write or embedding installation.
+
+#### Scenario: Accepted nonliteral association
+
+- **WHEN** a current saved analysis associates an original-language passage with a topic and the person accepted that association
+- **THEN** a local topic query can retrieve it without a literal term match or an API key, while rejected and unreviewed associations contribute no result.
+
+#### Scenario: Several analyses of one passage
+
+- **WHEN** different saved analyses contain the same accepted source span
+- **THEN** that original span is displayed once with separate analysis identities, method versions and review provenance, without merging review choices or presenting it as several observations.
+
+#### Scenario: Changed or removed evidence
+
+- **WHEN** a selected source or topic changes, is excluded, hidden or removed, or its saved analysis is deleted
+- **THEN** its old quotation cannot reappear through local retrieval and original journal records remain unchanged.
+
+#### Scenario: Honest bounded coverage
+
+- **WHEN** a topic query finds matches in saved analyses
+- **THEN** at most five dated original spans are shown with coverage limited to the analyses' selected fields; an oversized analysis scope is refused rather than silently sampled, and Gentle view hides optional counts.
+
+#### Scenario: No reviewed evidence
+
+- **WHEN** no current accepted association falls within the chosen dates and slot
+- **THEN** the app says no reviewed passage is available in these saved analyses rather than claiming the topic was absent from the person's life or journal.
 
 ### Requirement: Verified dated evidence
 
@@ -41,16 +70,40 @@ The person SHALL be able to explicitly pin, edit the title of, hide, or remove a
 - **WHEN** a pinned card's source is deleted, trashed, or excluded from insights
 - **THEN** the old excerpt is not available through that card or retrieval, and no permanent external model memory is created.
 
-### Requirement: Individual interpretation feedback
+### Requirement: Bounded local field retrieval
 
-Looking Back SHALL let the person reject or hide an individual generated interpretation, independently of pinning, source visibility, or the global Gentle view.
+Local Looking Back SHALL search only permitted active journal fields in an explicit date range, using the documented literal-token method, original-language excerpts and half-open UTF-16 offsets. It SHALL show at most five matching field excerpts with actual coverage, refuse oversized requests and keep other source types unavailable until separately delivered.
 
-#### Scenario: Reject one interpretation
+#### Scenario: Multilingual original source
 
-- **WHEN** the person chooses That's not how I see it or Hide this interpretation on one result
-- **THEN** that interpretation is dismissed without deleting original evidence or requiring the entire Looking Back view to be hidden.
+- **WHEN** a literal query matches an accented Latin word or supported unspaced script
+- **THEN** the excerpt preserves the exact original characters and resolves to its saved field and revision.
 
-#### Scenario: Continue exploring
+#### Scenario: Invalid request
 
-- **WHEN** the person rejects one interpretation and opens other results
-- **THEN** source-linked exploration remains usable and the rejected wording is not presented as a user-endorsed belief or saved win.
+- **WHEN** a query exceeds 256 UTF-8 bytes or the inclusive date range exceeds 36,600 days
+- **THEN** retrieval is refused without silently truncating the request.
+
+#### Scenario: Oversized source scope
+
+- **WHEN** a selected period contains more than 4,096 permitted nonblank fields or 8 MiB of their UTF-8 text
+- **THEN** retrieval asks for a smaller scope instead of searching a silent partial sample.
+
+#### Scenario: Long field
+
+- **WHEN** a matching field contains more text than one excerpt can display
+- **THEN** the original-language excerpt contains at most 384 Unicode scalars and the original source remains available to read.
+
+### Requirement: Recoverable source-linked pins
+
+Pinned memories SHALL retain source pointers without copied excerpts, use protected journal upgrades and canonical encrypted recovery, and preserve content-free creation/deletion identities. Corrupt derived metadata SHALL NOT block journal writing. Gentle view SHALL preserve authored pins and source reading while hiding optional coverage counts.
+
+#### Scenario: Deleted card creation retried
+
+- **WHEN** a delayed creation retry reuses a deleted card identity, including after encrypted recovery
+- **THEN** the card remains deleted and the original source is unchanged.
+
+#### Scenario: Source unavailable after recovery
+
+- **WHEN** a recovered card points to an edited or excluded source
+- **THEN** its title and method metadata remain local but no old excerpt is displayed.

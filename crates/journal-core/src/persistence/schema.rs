@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Transaction, TransactionBehavior};
 use std::{fs, io, path::Path};
 
 /// Version this build writes to `PRAGMA user_version`.
-pub(crate) const SCHEMA_VERSION: u32 = 7;
+pub(crate) const SCHEMA_VERSION: u32 = 14;
 /// Oldest schema this build can upgrade, after an encrypted pre-migration backup.
 pub(crate) const OLDEST_SUPPORTED_VERSION: u32 = 1;
 
@@ -35,9 +35,19 @@ const CREATE_CURRENT_SCHEMA: &str = "
 
     CREATE TABLE cbt_practice_paths (id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, payload TEXT NOT NULL CHECK(json_valid(payload)), trashed_at INTEGER NULL);
     CREATE TABLE cbt_practice_history (practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, revision INTEGER NOT NULL CHECK(revision>0), payload TEXT NOT NULL CHECK(json_valid(payload)), PRIMARY KEY(practice_id,revision));
-    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction')), attempt_date TEXT NOT NULL);
+    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction','copingEstimate','positiveEvidence')), attempt_date TEXT NOT NULL);
     CREATE TABLE cbt_practice_links (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, session_id TEXT UNIQUE REFERENCES cbt_sessions(id) ON DELETE CASCADE, plan_id TEXT UNIQUE REFERENCES cbt_action_plans(id) ON DELETE CASCADE, guided_id TEXT UNIQUE REFERENCES guided_exercises(id) ON DELETE CASCADE, CHECK((session_id IS NOT NULL)+(plan_id IS NOT NULL)+(guided_id IS NOT NULL)=1));
-    PRAGMA user_version=7;";
+    CREATE TABLE tag_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE keyword_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE goal_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE goals (id TEXT PRIMARY KEY REFERENCES goal_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE semantic_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE semantic_runs (id TEXT PRIMARY KEY REFERENCES semantic_ids(id), keyword_id TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE memory_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE memory_cards (id TEXT PRIMARY KEY REFERENCES memory_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    CREATE TABLE question_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE question_answers (id TEXT PRIMARY KEY REFERENCES question_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=14;";
 
 /// Version 1 kept trashed entries out of the schema and had no perceived-progress answer.
 const UPGRADE_1_TO_2: &str = "
@@ -86,6 +96,27 @@ const UPGRADE_6_TO_7: &str = "
     DROP TABLE old_cbt_practice_links;
     DROP TABLE old_cbt_practice_operations;
     PRAGMA user_version=7;";
+
+const UPGRADE_7_TO_8: &str = "
+    CREATE TABLE tag_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=8;";
+
+const UPGRADE_8_TO_9: &str = "
+    CREATE TABLE keyword_library (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=9;";
+
+const UPGRADE_9_TO_10: &str = "
+    CREATE TABLE goal_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE goals (id TEXT PRIMARY KEY REFERENCES goal_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=10;";
+
+/// New guided CBT meanings require a minimum-reader barrier, even without new columns.
+const UPGRADE_13_TO_14: &str = "
+    ALTER TABLE cbt_practice_operations RENAME TO old_cbt_practice_operations;
+    CREATE TABLE cbt_practice_operations (operation_id TEXT PRIMARY KEY, practice_id TEXT NOT NULL REFERENCES cbt_practice_paths(id) ON DELETE CASCADE, record_id TEXT NOT NULL, exercise TEXT NOT NULL CHECK(exercise IN ('thoughtRecord','smallAction','problemSolving','actDefusion','actPresentMoment','actAcceptance','actValuesAction','copingEstimate','positiveEvidence')), attempt_date TEXT NOT NULL);
+    INSERT INTO cbt_practice_operations SELECT * FROM old_cbt_practice_operations;
+    DROP TABLE old_cbt_practice_operations;
+    PRAGMA user_version=14;";
 
 /// What a journal path holds, determined without changing it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -189,6 +220,13 @@ pub(crate) fn upgrade(connection: &Connection, from: u32) -> Result<(), Error> {
             4 => UPGRADE_4_TO_5,
             5 => UPGRADE_5_TO_6,
             6 => UPGRADE_6_TO_7,
+            7 => UPGRADE_7_TO_8,
+            8 => UPGRADE_8_TO_9,
+            9 => UPGRADE_9_TO_10,
+            10 => UPGRADE_10_TO_11,
+            11 => UPGRADE_11_TO_12,
+            12 => UPGRADE_12_TO_13,
+            13 => UPGRADE_13_TO_14,
             _ => return Err(Error::Unsupported),
         };
         connection.execute_batch(step)?;
@@ -231,6 +269,45 @@ fn classify(connection: &Connection) -> Result<Stored, Error> {
             && (version < 7
                 || count(
                     "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('cbt_practice_creation_ids','guided_exercise_ids','guided_exercises','guided_exercise_history','guided_plan_operations')",
-                )? == 5),
+                )? == 5)
+            && (version < 8
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='tag_library'",
+                )? == 1)
+            && (version < 9
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='keyword_library'",
+                )? == 1)
+            && (version < 11
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('semantic_ids','semantic_runs')",
+                )? == 2)
+            && (version < 13
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('question_ids','question_answers')",
+                )? == 2)
+            && (version < 12
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('memory_ids','memory_cards')",
+                )? == 2)
+            && (version < 10
+                || count(
+                    "SELECT count(*) FROM sqlite_master WHERE type='table' AND name IN ('goal_ids','goals')",
+                )? == 2),
     })
 }
+
+const UPGRADE_10_TO_11: &str = "
+    CREATE TABLE semantic_ids (id TEXT PRIMARY KEY);
+    CREATE TABLE semantic_runs (id TEXT PRIMARY KEY REFERENCES semantic_ids(id), keyword_id TEXT NOT NULL, payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=11;";
+
+const UPGRADE_11_TO_12: &str = "
+    CREATE TABLE memory_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE memory_cards (id TEXT PRIMARY KEY REFERENCES memory_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=12;";
+
+const UPGRADE_12_TO_13: &str = "
+    CREATE TABLE question_ids (id TEXT PRIMARY KEY, creation_hash TEXT NOT NULL);
+    CREATE TABLE question_answers (id TEXT PRIMARY KEY REFERENCES question_ids(id), payload TEXT NOT NULL CHECK(json_valid(payload)));
+    PRAGMA user_version=13;";

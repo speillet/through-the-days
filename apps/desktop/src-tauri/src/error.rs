@@ -254,7 +254,11 @@ mod tests {
             Error::BackupFolder => Some(Error::Restore),
             Error::Restore => Some(Error::Passphrase),
             Error::Passphrase => Some(Error::Cbt),
-            Error::Cbt => None,
+            Error::Cbt => Some(Error::Goal),
+            Error::Goal => Some(Error::Semantic),
+            Error::Semantic => Some(Error::Memory),
+            Error::Memory => Some(Error::Question),
+            Error::Question => None,
         };
         std::iter::successors(Some(Error::Storage), next)
             .map(CommandError::from)

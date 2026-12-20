@@ -1,0 +1,146 @@
+.goals-view {
+  max-width: 64rem;
+}
+.goal-card {
+  border: 1px solid var(--color-divider);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem;
+  margin-block: 1rem;
+}
+.goal-card h2 {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 1.12rem;
+}
+.goal-card--sage,
+.goal-dot--sage {
+  --goal-colour: #658578;
+}
+.goal-card--iris,
+.goal-dot--iris {
+  --goal-colour: #8c82ae;
+}
+.goal-card--amber,
+.goal-dot--amber {
+  --goal-colour: #b99151;
+}
+.goal-card--rose,
+.goal-dot--rose {
+  --goal-colour: #b87e89;
+}
+.goal-card--slate,
+.goal-dot--slate {
+  --goal-colour: #7b8b9b;
+}
+.goal-card {
+  border-inline-start-color: var(--goal-colour);
+}
+.goal-actions,
+.goal-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0.7rem;
+}
+.goal-form,
+.goal-form fieldset {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.goal-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.goal-form fieldset fieldset {
+  border: 1px solid var(--color-divider);
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+}
+.goal-form label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.goal-form input:not([type="checkbox"]),
+.goal-form select,
+.goal-form textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-page);
+}
+.goal-form textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+.goal-form .goal-check,
+.goal-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.goal-form small,
+.goal-progress small {
+  color: var(--color-text-muted);
+}
+.goal-fields > label {
+  flex: 1 1 12rem;
+}
+.goal-progress {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 0.5rem;
+}
+.goal-history {
+  list-style: none;
+  padding: 0;
+}
+.goal-history li {
+  border-block-start: 1px solid var(--color-divider);
+  padding-block: 0.6rem;
+}
+.goal-history p,
+.goal-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.goal-summary {
+  margin-block: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+.goal-summary summary {
+  cursor: pointer;
+}
+.goal-summary details {
+  padding-block: 0.25rem;
+}
+.goal-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--goal-colour);
+  border-radius: 50%;
+  margin-inline-end: 0.4rem;
+}
+@media (forced-colors: active) {
+  .goal-card {
+    border-color: CanvasText;
+  }
+  .goal-dot {
+    border: 1px solid CanvasText;
+  }
+}
+
+.goal-card h2,
+.goal-summary summary {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

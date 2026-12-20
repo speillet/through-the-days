@@ -3,6 +3,10 @@ import type { CommandError, ErrorCode } from './types';
 
 const ERROR_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   'cbt',
+  'goal',
+  'semantic',
+  'memory',
+  'question',
   'storage',
   'conflict',
   'occupied',

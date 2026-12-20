@@ -1,3 +1,4 @@
+import { scrubTagSources } from "../tags-preview";
 import { DEFAULT_PREFERENCES } from "../../domain/preferences";
 import { normalizeGuidedSnapshot } from "../guided-preview";
 import { MEMORY_STORAGE_KEY } from "../memory-key";
@@ -103,6 +104,10 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     return undefined;
   }
   const journal: JournalSnapshot = {
+    questionAnswers: value.questionAnswers as JournalSnapshot["questionAnswers"],
+    questionIds: value.questionIds as JournalSnapshot["questionIds"],
+    memoryCards: value.memoryCards as JournalSnapshot["memoryCards"],
+    memoryIds: value.memoryIds as JournalSnapshot["memoryIds"],
     entries: value.entries.map(withEntryDefaults),
     preferences: {
       ...DEFAULT_PREFERENCES,
@@ -110,6 +115,12 @@ function readJournal(value: unknown): JournalSnapshot | undefined {
     } as Preferences,
     weeklyReviews: (value.weeklyReviews ??
       {}) as JournalSnapshot["weeklyReviews"],
+    tags: value.tags as JournalSnapshot["tags"],
+    goals: value.goals as JournalSnapshot["goals"],
+    goalIds: value.goalIds as JournalSnapshot["goalIds"],
+    semanticRuns:value.semanticRuns as JournalSnapshot["semanticRuns"],
+    semanticIds:value.semanticIds as JournalSnapshot["semanticIds"],
+    keywords: value.keywords as JournalSnapshot["keywords"],
     milestones: (value.milestones ?? []) as JournalSnapshot["milestones"],
     cbtSessions: (value.cbtSessions ?? []) as JournalSnapshot["cbtSessions"],
     cbtPlans: (value.cbtPlans ?? []) as JournalSnapshot["cbtPlans"],
@@ -224,6 +235,7 @@ export function createMemoryStore(
 
   const commit = (loaded: Loaded): void => {
     if (loaded.state.journal) {
+      scrubTagSources(loaded.state.journal);
       scrubPracticeSources(
         loaded.state.journal,
         new Set(entriesOf(loaded.state, failure).map((row) => row.entry.id)),

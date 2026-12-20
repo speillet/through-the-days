@@ -1,6 +1,21 @@
 # Development roadmap
 
-Milestones 1–2, the CBT companion and journal-led CBT/ACT have code in the development branch, with passing automated checks. The original journal, reading and CBT changes retain incomplete native acceptance; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
+Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with passing automated checks. The original journal, reading and CBT changes retain incomplete native acceptance; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
+
+## Status on December 18, 2026
+
+| Phase | Delivered software | Remaining work |
+| --- | --- | --- |
+| 0–2 | Offline journal, 72 emotions, reading/search, timelines, Weekly Review, encrypted backup/recovery | Original physical Mac/VoiceOver/offline-drive acceptance; implementation does not close it |
+| 3 / 3a | Offline thought records/experiments, evaluated CBT assistance, provider boundary and gated Today/Weekly-note/thought-record-answer correction workflows | Shared interpreting-assistant closure, correction-model live evaluation and further correction providers remain open |
+| 3b / 3c | Requested journal-led CBT/ACT, flexible dated attempts and four offline ACT templates | Original manual native acceptance; no background scan or inferred success |
+| 4 | Local manual tags, lexical counts/families and independent goals | The additional trends row remains unchecked; imported-source acceptance waits for phase 5 |
+| 4.1 | Looking Back, pinned memories, local Personal Patterns, evaluated semantic topics, accepted-topic retrieval and extended offline CBT library | Ask My Journal's independent live evaluation (source-backed insights: 9/10), semantic native acceptance; embeddings are a separate optional extension |
+| Terminal | Shared journal/ownership, writing/check-in/reading and backup in `diary` | Terminal.app/iTerm2 manual acceptance and final spec closure |
+| 5 | Planning artifacts | Supported ChatGPT export formats/sizes (O-008), then import and auditable cross-source analysis |
+| 6 | Existing local encrypted protection, advanced to phase 1 | Distribution targets/signing (O-007), selected private round trips (O-011), approved Hugo aggregates |
+
+The current product continuation completes **3a task 3.3: seven-stage thought-record answer corrections** (9/13 provider/correction tasks), using the existing evaluation gate. It does not activate a model, complete phase 3a, or advance phases 5–6. D-044 resolves O-005: mechanical corrections only, with local human-support resources opened on request. The two recent DDD refactors improve Practice ownership without constituting another product milestone. See [development status](development-status.md) for actual checks and [thought-record correction use](worksheet-answer-corrections.md) for scope.
 
 Original section numbering is retained for source references.
 
@@ -50,24 +65,24 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 - [x] Test with synthetic material, including high-distress and repetitive-rumination scenarios.
 - [x] Validate **English CBT questions and English LLM responses**; corrected text keeps its own language.
 
-The CBT companion includes Weekly Review counts/outcomes and its optional timeline layer. Its remaining native manual acceptance is tracked in task 5.1. The separate provider/corrections change 3a still retains OpenRouter and correction-surface work; completed CBT work does not close those tasks.
+The CBT companion includes Weekly Review counts/outcomes and its optional timeline layer. Its remaining native manual acceptance is tracked in task 5.1. All three mechanical correction-surface workflows are implemented and verified with synthetic providers. The separate provider/corrections change 3a still retains shared interpreting-assistant closure, live correction evaluation and OpenAI/OpenRouter correction adapters; completed CBT work does not close those tasks.
 
 **Acceptance:** Worksheets and writing work offline without a provider; the LLM never rewrites journal entries or changes scores automatically, and a correction changes text only when the person accepts it.
 
 ### Phase 3b — Journal-led CBT and flexible practice (development preview)
 
-The 30 November clarification (D-023–D-025) makes this the verified software; manual native checks remain open. Existing one-answer suggestions do not already implement it.
+The 30 November clarification (D-023–D-025) is implemented and software-verified on main; manual native checks remain open. The journal-led flow is distinct from the original one-answer worksheet suggestions.
 
-- [ ] Analyse the current saved Morning/Evening writing or individually selected journal inputs over several days, on request and with exact per-send consent.
-- [ ] Present at most two tentative thinking-cycle hypotheses with verified dated quotes, counterexamples and missing information, then let the person correct or reject them and choose a relevant delivered exercise.
-- [ ] Save an explicitly approved practice path linking separate dated worksheets/small-action attempts, optional review, observations and lessons; retain prior attempts rather than overwriting them.
-- [ ] Deliver offline continuation, source-deletion freshness, protected recovery and a separately evaluated small-model analysis gate.
+- [x] Analyse the current saved Morning/Evening writing or individually selected journal inputs over several days, on request and with exact per-send consent.
+- [x] Present at most two tentative thinking-cycle hypotheses with verified dated quotes, counterexamples and missing information, then let the person correct or reject them and choose a relevant delivered exercise.
+- [x] Save an explicitly approved practice path linking separate dated worksheets/small-action attempts, optional review, observations and lessons; retain prior attempts rather than overwriting them.
+- [x] Deliver offline continuation, source-deletion freshness, protected recovery and a separately evaluated small-model analysis gate.
 
 **Acceptance:** A fictional journal selection leads to a corrigible hypothesis and accepted exercise; another dated attempt preserves the first outcome and reopens offline. No background scan, fabricated recurrence, prescribed duration or automatically inferred success occurs. See [the proposal and acceptance tasks](../openspec/changes/add-journal-led-cbt-practice/proposal.md). This scope is independent of P2 statistical patterns and does not discharge earlier native acceptance.
 
 ### Check-in follow-up — Expanded emotions (software delivered)
 
-D-029 is implemented in [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md): 72 words, the original compact overview, local search and 18-word family focus with stable shapes. Schema 6 introduced the vocabulary v2 reader barrier and verified encrypted pre-upgrade backups from schemas 1–5. ACT now writes schema 7 while preserving that catalogue and compatibility protection; normal current-build recovery produces schema 7. The actual prior reader/recovery probes verify refusal and backup-based rollback. See [software evidence and usage](emotion-vocabulary.md) and [the accepted reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md). Original physical native acceptance remains open.
+D-029 is implemented in [expand-emotion-vocabulary](../openspec/changes/archive/2026-12-03-expand-emotion-vocabulary/proposal.md): 72 words, the original compact overview, local search and 18-word family focus with stable shapes. Schema 6 introduced the vocabulary v2 reader barrier and verified encrypted pre-upgrade backups from schemas 1–5. ACT introduced schema 7 while preserving that catalogue and compatibility protection; the current build writes/restores schema 14 after the later delivered capabilities. The actual prior reader/recovery probes verify refusal and backup-based rollback. See [software evidence and usage](emotion-vocabulary.md) and [the accepted reader-version decision](adr/0005-gate-expanded-records-with-a-reader-version.md). Original physical native acceptance remains open.
 
 ### Phase 3c — Journal-led ACT and offline practice (software delivered)
 
@@ -75,7 +90,7 @@ D-030 and D-031 are implemented in [journal-led ACT and offline reflections](act
 
 Flexible paths keep distinct dated typed attempts and optional review. Creating an ACT-origin action requires editable preview and explicit confirmation, then reuses the existing plan/outcome authority. Weekly Review and the optional timeline use appropriately labelled ACT sources with the existing permission rules and no inferred action, win or value achievement. [ADR 0006](adr/0006-keep-act-guided-exercises-distinct-from-legacy-thought-records.md) records the storage trade-off.
 
-Schema 7 follows the emotion schema-6 barrier. Supported schemas 1–6 require verified encrypted pre-upgrade backup; ordinary current-build restore produces schema 7. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The later P2 library remains separate and references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
+ACT introduced schema 7 after the emotion schema-6 barrier, with verified encrypted pre-upgrade backup for supported schemas 1–6. Later capabilities advance the current build to schema 14, which is also the normal current-build restore schema. Backup envelope version 1 and vocabulary version 2 stay unchanged. Software verification and older-reader recovery evidence are in the ACT delivery document; original physical native acceptance remains open. The independently delivered P2 library (D-043) references the immutable `act.values-action.v1` definition without duplicating it or reopening its approved content.
 
 ### Front-end follow-up — Terminal journal (implemented; manual acceptance pending)
 
@@ -98,19 +113,24 @@ It depends only on the delivered journal, reading views, ownership and backup fo
 
 ### Phase 4 — Tags, keywords and goal counters
 
-- [ ] Manual tags, aliases/synonyms, autocomplete, suggestion approval and filters.
-- [ ] Selected-term analysis: exact matches, approved morphological variants, distinct days and normalised frequency; 7/30/90-day filters.
-- [ ] Independent behaviour/goal counters, optional visibility, non-destructive history, milestones and manual confirmation of lapses.
+- [x] Manual entry/date tags, aliases, favourites, autocomplete, rename/merge and reading filters (task 1.1; [usage and evidence](manual-tags.md)).
+- [x] Local word-rule suggestion approval with retained explanation and origin.
+- [x] Local selected-term analysis: exact matches, approved related forms, distinct days and normalised frequency; 7/30/90-day and calendar/custom ranges ([contract](local-keyword-exploration.md)).
+- [ ] Conditional imported-corpus selection after phase 5 delivers import.
+- [x] Independent Avoid/Reduce/Build goals, per-surface visibility, retained history/milestones and explicitly confirmed lapses ([usage and evidence](independent-goals.md)).
 - [ ] Non-judgmental pride, activity and multiple-indicator trends.
 
 **Acceptance:** Counts match synthetic fixtures, time-zone changes do not corrupt counters, no automatic reset is triggered by text.
 
+Semantic AI topics follow local phase 4 in [add-semantic-topic-exploration](../openspec/changes/add-semantic-topic-exploration/proposal.md), as confirmed by D-039.
+
 ### Phase 4.1 — Source-backed exploration (P2)
 
-- [ ] Looking Back with verified dated excerpts, coverage and optional local pinned memories.
-- [ ] Ask My Journal with explicit scope, citations, limitations, insufficient-evidence answers and read-only behavior.
-- [ ] Personal Patterns reusing shared metrics, denominators, versioned methods and qualified associations.
-- [ ] Add the expanded offline CBT library after the original manual exercises work.
+- [x] Local Looking Back with verified dated excerpts, coverage and optional local pinned memories (D-040; [software evidence](looking-back.md)). Generated interpretation feedback follows the independently gated Ask My Journal continuation.
+- [ ] Ask My Journal: local scope/source reading, bounded answers, retention and feedback are implemented; independent live model evaluation and activation remain pending. See [software evidence and limits](ask-my-journal.md).
+- [x] Local Personal Patterns reusing shared metrics, denominators, current methods and qualified associations (D-041; [software evidence](personal-patterns.md)).
+- [x] Local retrieval of previously accepted topic associations, preserving distinct versioned analysis metadata and source permissions (D-042; [software evidence](reviewed-topic-retrieval.md)). Embeddings and semantic score comparisons remain separate extensions.
+- [x] Expanded offline CBT library: two reviewed versioned reflections, existing behavioural experiment and canonical ACT values/action reuse (D-043; [software evidence](cbt-exercise-library.md)).
 - [ ] Keep embeddings/model wording optional; verify source invalidation, untrusted-content handling, and per-request remote consent.
 
 **Acceptance:** Every quote resolves to an authorised saved revision or the app reports insufficient evidence. No query changes a journal, score, goal event, win, or experiment. This phase is not a prerequisite for the first usable journal.
@@ -148,7 +168,7 @@ It depends only on the delivered journal, reading views, ownership and backup fo
 | T | [add-terminal-journal](../openspec/changes/add-terminal-journal/proposal.md) (implemented; manual acceptance pending) | Full-screen `diary` terminal front end for the same journal, one program at a time: writing, check-in, reading and backup without AI |
 | 4 | [add-personal-exploration](../openspec/changes/add-personal-exploration/proposal.md) | Phase 4: tags, keyword statistics, independent goals |
 | 4.1a | [add-source-backed-insights](../openspec/changes/add-source-backed-insights/proposal.md) | P2: Looking Back, Ask My Journal, descriptive Personal Patterns |
-| 4.1b | [expand-cbt-exercise-library](../openspec/changes/expand-cbt-exercise-library/proposal.md) | P2: additional offline templates, independently archived from phase 3 |
+| 4.1b | [expand-cbt-exercise-library](../openspec/changes/archive/2026-12-17-expand-cbt-exercise-library/proposal.md) | P2: reviewed offline templates delivered and independently archived; original phase-3 acceptance remains open |
 | 5 | [add-chatgpt-analytics](../openspec/changes/add-chatgpt-analytics/proposal.md) | Phase 5: manual import and auditable analytics |
 | 6 | [ship-macos-and-approved-exports](../openspec/changes/ship-macos-and-approved-exports/proposal.md) | Phase 6: wider distribution, private portability and separately approved Hugo aggregates |
 

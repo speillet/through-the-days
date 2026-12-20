@@ -10,3 +10,15 @@ export * from './ports/journal';
 export * from './ports/practice';
 export * from './ports/preservation';
 export * from './ports/reading';
+export * from './tag-types';
+export * from './ports/exploration';
+export * from './keyword-types';
+export * from './ports/keywords';
+export * from './goal-types';
+export * from './ports/goals';
+export * from './semantic-types';
+export * from "./memory-types";
+export * from "./question-types";
+
+export * from "./pattern-types";
+export * from "./topic-recall-types";

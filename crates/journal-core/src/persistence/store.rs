@@ -301,6 +301,7 @@ impl Journal {
             return Err(Error::NotFound);
         }
         crate::cbt_practice::scrub_missing_analysis(&transaction)?;
+        crate::domains::exploration::storage::scrub_missing_entries(&transaction)?;
         transaction.commit()?;
         self.checkpoint();
         Ok(())
@@ -332,6 +333,7 @@ impl Journal {
         )?;
         if purged > 0 {
             crate::cbt_practice::scrub_missing_analysis(&transaction)?;
+            crate::domains::exploration::storage::scrub_missing_entries(&transaction)?;
         }
         transaction.commit()?;
         if purged + exercises + plans + practices + guided > 0 {

@@ -1,3 +1,5 @@
+import { matchesTag, emptyTagLibrary } from "../../domain/tags";
+import type { SearchRequest } from "../types";
 import { addDays, isIsoDate, isoWeekStart } from "../../domain/dates";
 import type { ReadingPort } from "../ports/reading";
 import {
@@ -26,13 +28,17 @@ export function createMemoryReadingAdapter(
   context: MemoryReadingContext,
 ): ReadingPort {
   const { load, commit, requireReady, failure, activeEntries } = context;
+  const selected = (request: SearchRequest) => {
+    const state = load().state;
+    return activeEntries(state).filter((entry) => !request.tagId || matchesTag(state.journal.tags ?? emptyTagLibrary(), request.tagId, entry));
+  };
   return {
     async searchEntries(request) {
-      return filterPreviewEntries(activeEntries(load().state), request);
+      return filterPreviewEntries(selected(request), request);
     },
 
     async readingReport(request) {
-      return previewReport(activeEntries(load().state), request);
+      return previewReport(selected(request), request);
     },
 
     async weeklyReview(date) {

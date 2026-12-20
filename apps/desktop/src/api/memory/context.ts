@@ -11,6 +11,16 @@ export interface StoredEntry {
 }
 
 export interface JournalSnapshot extends CbtSnapshot {
+  questionAnswers?: import("@through-the-days/contracts").QuestionAnswer[];
+  questionIds?: Record<string, string>;
+  memoryCards?: import("@through-the-days/contracts").MemoryCard[];
+  memoryIds?: Record<string, string>;
+  semanticRuns?: import("@through-the-days/contracts").SemanticRun[];
+  semanticIds?: string[];
+  goals?: import("@through-the-days/contracts").Goal[];
+  goalIds?: string[];
+  keywords?: import("@through-the-days/contracts").KeywordLibrary;
+  tags?: import("@through-the-days/contracts").TagLibrary;
   entries: StoredEntry[];
   preferences: Preferences;
   weeklyReviews?: Record<string, PreviewReview>;

@@ -1,9 +1,18 @@
+import { PatternsView } from "./features/patterns/PatternsView";
+import type { PatternRequest } from "@through-the-days/contracts";
+import type { TopicRecallQuery } from "@through-the-days/contracts";
+import { GoalsView } from "./features/goals/GoalsView";
+import { LookingBack } from "./features/memory/LookingBack";
+import { QuestionsView, type QuestionLocation } from "./features/questions/QuestionsView";
+import type { MemoryQuery } from "@through-the-days/contracts";
+import { KeywordsView } from "./features/keywords/KeywordsView";
+import type { KeywordRequest } from "@through-the-days/contracts";
 // Application shell: the startup gate until the journal is open, then the
 // workspace (navigation rail, status area and the current view). A view that fails
 // while rendering is replaced by a recoverable message; the rest stays mounted.
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiProvider, isTauri, useDesktopPort, type JournalApi } from './api/client';
 import { Button } from './components/Button';
 import { NavigationRail } from './components/NavigationRail';
@@ -79,7 +88,12 @@ function Shell() {
   const { view, target, requestId, navigate } = useNavigation();
   const { focusMode, setFocusMode } = useFocusMode();
   const { notice, noticeTone, showNotice, dismissNotice } = useStartup();
-  const { setDate: setReadingDate } = useReading();
+  const { setDate: setReadingDate, setBookRequest, setBookId, setReturnView } = useReading();
+  const [keywordLocation, setKeywordLocation] = useState<KeywordRequest | undefined>(undefined);
+  const [memoryLocation, setMemoryLocation] = useState<MemoryQuery | undefined>(undefined);
+  const [memoryTopicLocation,setMemoryTopicLocation]=useState<TopicRecallQuery|undefined>(undefined);
+  const [patternLocation,setPatternLocation]=useState<PatternRequest|undefined>(undefined);
+  const [questionLocation, setQuestionLocation] = useState<QuestionLocation | undefined>(undefined);
   const mainRef = useRef<HTMLElement>(null);
   useTextSizeShortcuts();
 
@@ -143,6 +157,32 @@ function Shell() {
           {view === 'cbt' ? (
             <CbtView key={requestId} initialPracticeId={target?.practiceId} initialSessionId={target?.sessionId} initialPlanId={target?.planId} initialGuidedId={target?.guidedId}
               sourceEntryId={target?.sourceEntryId} initialDate={target?.date} />
+          ) : view === 'goals' ? (
+            <GoalsView />
+          ) : view === 'keywords' ? (
+            <KeywordsView key={requestId} initialRequest={keywordLocation} initialTerm={target?.keywordText}
+              onOpenSource={(match, request) => {
+                setKeywordLocation(request); setReadingDate(match.date); setBookId(match.entryId);
+                setBookRequest({ from: match.date, to: match.date }); setReturnView('keywords'); navigate('book');
+              }} />
+          ) : view === 'lookingBack' ? (
+            <LookingBack key={requestId} initialQuery={memoryLocation} initialTopicQuery={memoryTopicLocation} onOpenTopic={(excerpt,query)=>{
+              setMemoryTopicLocation(query);setReadingDate(excerpt.date);setBookId(excerpt.source.entryId);
+              setBookRequest({from:excerpt.date,to:excerpt.date});setReturnView('lookingBack');navigate('book');
+            }} onOpen={(excerpt, query) => {
+              setMemoryTopicLocation(undefined);setMemoryLocation(query); setReadingDate(excerpt.date); setBookId(excerpt.source.entryId);
+              setBookRequest({from:excerpt.date,to:excerpt.date}); setReturnView('lookingBack'); navigate('book');
+            }} />
+          ) : view === 'questions' ? (
+            <QuestionsView key={requestId} initialLocation={questionLocation} onOpen={(excerpt,location)=>{
+              setQuestionLocation(location);setReadingDate(excerpt.date);setBookId(excerpt.source.entryId);
+              setBookRequest({from:excerpt.date,to:excerpt.date});setReturnView('questions');navigate('book');
+            }}/>
+          ) : view === 'patterns' ? (
+            <PatternsView key={requestId} initialRequest={patternLocation} onOpen={(range,slot,source,request)=>{
+              setPatternLocation(request);setReadingDate(source?.date??range.from);setBookId(source?.id??null);
+              setBookRequest({...range,slot});setReturnView('patterns');navigate('book');
+            }}/>
           ) : view === 'today' ? (
             <TodayView key={requestId} initialDate={target?.date} initialSlot={target?.slot} />
           ) : view === 'trash' ? (

@@ -258,6 +258,12 @@ impl Core {
         Ok(!journal.list()?.is_empty()
             || !journal.trash_items()?.is_empty()
             || journal.holds_reading_records()?
+            || journal.holds_tag_records()?
+            || journal.holds_keyword_records()?
+            || journal.holds_goal_records()?
+            || journal.holds_semantic_records()?
+            || journal.holds_memory_records()?
+            || journal.holds_question_records()?
             || journal.holds_cbt_records()?)
     }
 

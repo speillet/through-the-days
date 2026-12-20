@@ -1,3 +1,4 @@
+import { GoalSummary } from "../goals/GoalSummary";
 import { useCallback, useState } from 'react';
 import { useReadingPort } from '../../api/client';
 import { Button } from '../../components/Button';
@@ -42,6 +43,7 @@ export function CalendarView({ journal = false }: { journal?: boolean }) {
           Today
         </Button>
       </header>
+      {!journal ? <GoalSummary surface="calendar" date={selected} /> : null}
       <Filters />
       {error ? (
         <Notice tone="error" actions={<Button onClick={reload}>Try again</Button>}>

@@ -14,6 +14,7 @@ serde_json = "1"
 thiserror = "2"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
+unicode-segmentation = "=1.13.3"
 uuid = { version = "1", features = ["v4", "serde"] }
 age = { version = "0.12", default-features = false }
 tempfile = "3"
@@ -88,5 +89,37 @@ path = "tests/domains/preservation/schema.rs"
 name = "files"
 path = "tests/domains/preservation/files.rs"
 
+[[test]]
+name = "tags"
+path = "tests/domains/exploration/tags.rs"
+
+[[test]]
+name = "keywords"
+path = "tests/domains/exploration/keywords.rs"
+
+[[test]]
+name = "goals"
+path = "tests/domains/goals.rs"
+
 [lints]
 workspace = true
+
+[[test]]
+name = "semantic"
+path = "tests/domains/exploration/semantic.rs"
+
+[[test]]
+name = "memory"
+path = "tests/domains/reading/memory.rs"
+
+[[test]]
+name = "questions"
+path = "tests/domains/reading/questions.rs"
+
+[[test]]
+name = "patterns"
+path = "tests/domains/reading/patterns.rs"
+
+[[test]]
+name = "topic_recall"
+path = "tests/domains/reading/topic_recall.rs"

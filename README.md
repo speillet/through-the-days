@@ -12,9 +12,15 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 - **Name how you feel.** Below your writing, use compact 0–10 mood and energy strips and a compact four-quadrant cloud with 72 coloured geometric emotions: the familiar 36-word overview, 18-word family exploration and local search. Pride and perceived progress from 1 to 10 remain optional.
 - **Notice what you did.** Note activities, small wins, what helped, what you learned, a difficulty, and a next small step. Every question is optional.
 - **Keep your own words.** Entries save as you type, with a clear *Saving…*, *Saved*, or *Couldn't save*. You can view any entry as Markdown.
-- **Keep things simple.** Gentle view hides scores and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
+- **Keep things simple.** Gentle view hides scores, goal counters, keyword statistics and tracking prompts without deleting anything. Missing days stay neutral. Text size is adjustable.
 - **Revisit your days.** Browse the calendar, search saved writing, or read one full entry at a time in Book View. Explore trends, write weekly notes, and add private milestones to your timeline.
-- **Reflect and return later.** Use a seven-step CBT thought record or one of four offline ACT reflections: noticing thoughts, attention to the present, making room for feelings and personally chosen values/actions. Pause and resume, or explicitly plan a small action and record what happened later. Optionally analyse selected journal text with CBT, ACT or Both, inspect a tentative interpretation and follow a chosen target through separate dated attempts. Every AI send needs an exact preview and consent.
+- **Keep chosen memories.** Looking Back finds dated passages locally, with original-language quotations and links to your writing. **Find by reviewed topic** also retrieves associations you previously accepted in saved analyses, without another AI request. Explicitly pin a literal passage with your own title, then rename, hide or remove its card. Changed or excluded sources stop displaying their old quotations. See [reviewed-topic retrieval](docs/reviewed-topic-retrieval.md).
+- **Ask from selected writing.** Ask My Journal reuses local passage search, with explicit sources and optional source-linked answers. AI sending remains disabled until its independent small-model evaluation passes; saved source reading works offline. See [current limits](docs/ask-my-journal.md).
+- **Compare recorded patterns.** Personal Patterns compares periods or reported activities locally, keeping Morning and Evening separate and missing data visible. Optional keywords, chosen goal snapshots and plan follow-up reuse their existing definitions. See [methods and limits](docs/personal-patterns.md).
+- **Organise your journal.** Add manual tags to an entry or date from Today or Book View. Keep aliases and favourites, rename or merge tags, and use the Tag filter to reopen associated sources.
+- **Explore your words locally.** In Keywords & Tags, analyse a word or phrase over chosen dates, inspect exact source passages, or approve your own related forms. Counts, coverage and versions stay separate; optional tag suggestions need your approval.
+- **Follow your own goals.** Track elapsed time, reported occurrences or activity days in Goals & Counters. Record lapses explicitly, undo mistakes without losing history, and choose where each goal appears.
+- **Reflect and return later.** Use a seven-step CBT thought record, Coping estimate, Positive evidence journal or one of four offline ACT reflections: noticing thoughts, attention to the present, making room for feelings and personally chosen values/actions. Preview the offline exercise library, pause and resume, or explicitly plan a behavioural experiment/small action and record what happened later. Optionally analyse selected journal text with CBT, ACT or Both, inspect a tentative interpretation and follow a chosen target through separate dated attempts. Every AI send needs an exact preview and consent.
 - **Recover from mistakes.** Deleted entries stay in Trash for 30 days. Encrypted backups run daily while the app is open, into a folder you choose, and can be restored on another Mac with your backup passphrase.
 
 ## How to use it
@@ -26,22 +32,26 @@ A personal journal for macOS, designed to help you remember your days, notice yo
 5. Use **Calendar** or **My Journal** to find an entry, then open it in **Book View**. Long entries scroll within their page. **Weekly Review** keeps your notes separate from optional local summaries.
 6. Explore **The Path So Far** by date range, with optional private milestones. Clear an entry's **Include in insights and timelines** checkbox to omit it from analyses while keeping the original available to read.
 7. Open **CBT & ACT Exercises** for manual offline reflection. **Explore with CBT or ACT** on a saved journal entry opens source selection and an approach choice; nothing is sent until you approve the exact preview. A practice path keeps separate dated attempts and optional review without prescribing a daily programme.
+8. Use **Looking Back** to search words in a chosen period. **Pin this moment** keeps a local source-linked card only after you confirm its title. **Read original source** opens the entry in Book View. See [Looking Back](docs/looking-back.md) for source permissions and limits.
+9. **Ask My Journal** finds passages first, then accepts a separate question. When enabled, preview the exact input before **Send once**. Receiving an answer does not save it; **Save selected answer** keeps only the choices you explicitly retain.
 
 The interface is in **English**. Your journal can be written in **any language**, without automatic translation.
 
 ## Coming later
 
-- **Explore:** tags, keyword trends, independent goals, and optional private ChatGPT analytics.
+- **Explore:** broader semantic comparisons and private ChatGPT analytics.
 
-These views appear in the sidebar as *Not available yet* until they are delivered.
+The ChatGPT import appears in the sidebar as *Not available yet*. Local comparisons work offline; Ask My Journal model activation awaits its own evaluation.
 
 A [terminal journal](openspec/changes/add-terminal-journal/proposal.md), `diary`, lets you write, check in, reread and back up the same journal from a full-screen terminal window, with no AI, while the desktop app is closed. It is a development preview: every part of its first version is implemented and tested automatically, and its manual acceptance in Terminal.app and iTerm2 is still to be recorded.
 
 ## Privacy and AI
 
-The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 7 requires a protected upgrade from earlier journals, retaining the expanded-emotion compatibility barrier and adding ACT records. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
+The app works locally and offline. It has no app account and sends no journal content automatically. Optional AI requests send only the saved fields you preview and approve. The live journal is stored in `~/Library/Application Support/com.throughthedays.app` and relies on your macOS account and disk protections; the app does not encrypt it. Backups are encrypted with your backup passphrase. The current schema 14 requires a protected upgrade from earlier journals, retaining prior reader barriers, source-linked memories, saved journal answers and the protected extended CBT library. Older apps need their pre-upgrade backup to return to their format. See [emotion discovery and compatibility](docs/emotion-vocabulary.md), the [backup format](docs/backup-format.md) and the [privacy and storage requirements](docs/technical-design.md#103-data-location-and-security).
 
-Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Journal analysis has a separately evaluated ACT/Both configuration. Suggestions remain separate from your answers and are temporary unless you explicitly save one; values remain your own words. Weekly Review separates exercises and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT and ACT layer. ChatGPT imports remain pending. These are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md), [journal-led practice and its limits](docs/cbt-journal-practice.md) and [ACT reflections and follow-up](docs/act-practices.md).
+Optional OpenAI reflection is available for one CBT answer or explicitly selected journal writing/reflection fields, with your own API key in macOS Keychain and an evaluated small model chosen in Settings. Journal analysis has a separately evaluated ACT/Both configuration. Suggestions remain separate from your answers and are temporary unless you explicitly save one; values remain your own words. Weekly Review separates exercises and action-plan outcomes from journal actions and wins; The Path So Far offers an optional CBT and ACT layer. ChatGPT imports remain pending. These are self-reflection tools, not a replacement for professional care. See the [CBT preview](docs/cbt-development.md), [journal-led practice and its limits](docs/cbt-journal-practice.md) and [ACT reflections and follow-up](docs/act-practices.md) and [the offline CBT library](docs/cbt-exercise-library.md).
+
+Requested spelling and grammar review covers Today's writing, Weekly Review notes and seven-stage thought-record answers, with exact consent and accepted changes only. It has a separate model evaluation gate; no correction model is enabled yet. Human-support resources remain available locally on request. See [weekly-note correction use](docs/weekly-note-corrections.md) and [thought-record correction use](docs/worksheet-answer-corrections.md).
 
 ## Build and run
 
@@ -106,3 +116,8 @@ A development build reads `TTD_DATA_DIR` when it is set, or the `com.throughthed
 | Develop or contribute to the project | [OpenSpec workflow and tooling](docs/specification-workflow.md) |
 
 See also the [license](LICENSE).
+
+Semantic topic review has an independently evaluated small-model configuration.
+Connect OpenAI, choose the tested model and preview selected journal fields before
+each request. Local keywords, tags, goals and journal use work offline.
+See [semantic topics](docs/semantic-topics.md).

@@ -1,24 +1,363 @@
 # Development status
 
+## Thought-record answer corrections on December 18, 2026
+
+This continuation starts from merged main `fbc924b` (PR #203) and resumes phase 3a task 3.3. Each of D-013's seven **Your answer** fields now reuses the requested mechanical correction flow with fresh exact consent. The draft remains the only worksheet save authority; other answers, intensities, optional next steps, retained prompts and source journal are outside the request. Guided CBT/ACT reflections remain distinct. The extracted plain-text target/keyboard history also serves Weekly Review without a dependency from Practice to Reading.
+
+Fifteen App cases pass, including all seven stages, completed-record provenance, failed stage saves, late replies and both explicit conflict choices. A failing same-visible-text conflict regression proves that an explicit loaded replacement must reset local undo independently of ordinary save revisions. All 95 synthetic native AI cases pass; the full locked Rust workspace passes 662 cases with six independent live-only evaluations ignored. TypeScript, strict Clippy and the 95-case focused interface set pass. Four new journeys pass in both compiled WebKit and Chromium, alongside the existing weekly-note cases. The managed clean-commit push guard passes 21 hook cases, all 854 interface cases and 316 compiled browser cases without retries. The rebuilt debug bundle signs/verifies and all 23 isolated native scenarios pass, including answer undo/redo and the unevaluated-model gate before and after restart. Separate standards and spec reviews report no actionable findings. No assertions, deadlines or retries were relaxed. Task 3.3 is complete (9/13 tasks); only verified writing-corrections behavior is synchronised into main specs, and the broader change stays active.
+
+No prompt, exercise content, model evaluation or schema changes. The correction gate remains closed until its independent live evaluation passes; no paid request or personal records are used. See [field scope and evidence](worksheet-answer-corrections.md). The broader provider/corrections change stays active; original physical Mac acceptance and phases 5–6 remain open.
+
+## Weekly-note corrections on December 18, 2026
+
+This continuation starts from merged main `b836583` (PR #202) and resumes phase 3a task 3.2. Weekly Review now reuses the correction consent/review through a narrow text-target interface, with a separate plain-notes adapter and the existing ordered notes saves, optimistic revisions and conflict choices. One accepted batch is one local undo step; another week or loaded external version cannot reuse that history. A notes conflict or week/view change disposes correction work and ignores late replies. D-044 resolves O-005: corrections remain purely mechanical, with the existing France human-support disclosure available locally on request, including without a provider.
+
+Eight new App cases and the existing rich-editor/notes/reading/privacy/architecture cases pass; the 63-case focused run includes the original midnight-focus regression. The first notes test fails before integration, and the native test fails before correcting the previous fixed `todayWriting` metadata label. All 94 synthetic native AI cases then pass with six independent live-only evaluations ignored. TypeScript, strict workspace Clippy and six new compiled WebKit/Chromium cases pass, including accessibility, multiline language fidelity, saved notes, unchanged journal sources and batch undo/redo. The full locked Rust workspace passes 661 cases with six live-only evaluations ignored. The debug bundle builds/signs/verifies and all 23 isolated native scenarios pass, including the additional notes undo/redo, requested local support, unevaluated-model gate and fresh history after restart. Managed clean-commit verification passes 21 hook cases, all 839 interface cases and 308 compiled browser cases without retries, after correcting explicit support tab stops and multilingual fixture labels. A native diagnostic isolated a reading probe that re-queried a textarea label after its default text changed; the same captured field is now checked without changing assertions or deadlines.
+
+Task 3.2 is complete and the provider/corrections change now has 8/13 completed tasks. Only the verified writing-corrections requirements are synchronised into main specs; the broader llm-assistance proposal and five unfinished provider/correction tasks stay active. No model, prompt, schema or exercise content changes. The committed correction-model evaluation remains empty, so native correction actions stay gated; Ask My Journal still needs its separate live evaluation. No paid request or personal records are used. [Usage and evidence](weekly-note-corrections.md) records limits; [roadmap status](roadmap.md#status-on-december-18-2026) separates delivered software, manual acceptance and phases 5–6.
+
+## Reflection domain models on December 18, 2026
+
+This continuation starts from merged main `8b6c482` (PR #201) and continues the user-authorised DDD maintenance. Thought records and guided reflections now own their state, validation and acknowledged-update policies in separate storage-free Practice model modules. Their shared status and immutable reviewed catalogue are independent of either record and SQLite. Journal retains source checks, identity/deletion ledgers, transactional writes, histories, links and recovery. The legacy seven-answer worksheet and versioned keyed guided answers remain distinct. [Domain ownership](domain-boundaries.md#thought-records-and-guided-reflections) records the dependency boundaries.
+
+All 39 existing public worksheet/path/guided/compatibility cases pass before extraction. A new public characterization also passes on the original implementation, covering admission error precedence, failed-source rollback, exact lost replies and permanent-deletion identity reservation; the extracted implementation passes all 40 cases. The new ownership guard fails before extraction and the fourteen-case architecture suite passes afterwards. The eight moved public declarations retain exact field order and serde attributes. The full locked Rust workspace passes 660 cases with six live-only evaluations ignored. After the final Clippy condition simplification, all 40 focused public cases pass again; strict workspace Clippy and formatting pass. The managed clean-commit push guard passes TypeScript, 21 hook cases, 831 interface cases and 302 compiled WebKit/Chromium cases. The final debug macOS bundle builds and its ad-hoc signature verifies; all 23 isolated native scenarios pass against that rebuilt bundle, including real IPC/SQLite, histories, source permission, Trash, registered encryption/safety recovery and restart. No assertions, deadlines or retries were relaxed.
+
+This is a technical change with `skip_specs: true`: product behavior, schema 14, reviewed content, prompts, command names and TypeScript contracts remain unchanged. The independent [technical change](../openspec/changes/archive/2026-12-18-decouple-reflection-domain-models/tasks.md) completes 6/6 tasks and is archived on December 18. Strict active/main and archived OpenSpec validation pass. Original physical native acceptance and the independent Ask My Journal live evaluation remain with their owning changes. No personal journal or paid model request is used.
+
+## Practice domain models on December 18, 2026
+
+This continuation starts from merged main `5a5ed67` (PR #200). The user authorises continued implementation or a DDD refactor. The independent Ask My Journal live evaluation and import/portability decisions remain with their existing changes; this slice removes a concrete Practice coupling instead of changing product scope.
+
+Action-plan and practice-path fields, validation and acknowledged-update policies now live in `domains/practice/model/`. Their civil-time policy is independent of either aggregate: paths no longer ask the action-plan aggregate to interpret a review time. Journal keeps source lookup, revision admission, transactions, histories, links, retry identities and recovery. Public exports and all nine record/enum declarations retain exact serde attributes/field order. Source layout guidance and two architecture guards protect the separation. The orchestration files shrink from 571→326 and 958→777 lines; [domain ownership](domain-boundaries.md#practice-aggregate-models) records the real dependency change rather than treating line count as the goal.
+
+All 38 existing public Practice characterization cases pass before and after extraction. A new public Journal regression preserves conflict/source-error precedence over invalid schedule input and verifies rejected writes leave records/history unchanged. The full Rust workspace passes 659 cases with six live-only evaluations ignored; strict workspace Clippy, formatting and TypeScript pass. The clean-commit push guard passes 21 hook cases, 830 interface cases and 302 compiled WebKit/Chromium cases. The signed debug macOS bundle builds. All 23 isolated native scenarios pass against that build, including real IPC/SQLite, typed attempts, explicit plan outcomes, source permissions, Trash, registered encryption/safety recovery and restart. The independent [technical change](../openspec/changes/archive/2026-12-18-decouple-practice-domain-models/tasks.md) completes 6/6 tasks and is archived on December 18.
+
+This is source-only maintenance with `skip_specs: true`: product behavior, schema 14, backup envelope, reviewed content, prompts, command names and TypeScript contracts remain unchanged. No main product specification needs rewriting for the internal layout. Physical native acceptance and model-activation gates remain open under their owning changes. No personal journal or paid model request is used.
+
+## Extended offline CBT library on December 17, 2026
+
+This continuation starts from merged main `e0d7a46` (PR #199). D-043 confirms the remaining O-012 contents: **Coping estimate**, **Positive evidence journal** and the existing behavioural-experiment presentation. **CBT & ACT Exercises → Exercise library** previews every optional question without creating a record or contacting a model. The two new versioned CBT records reuse the guided authority, histories, Trash, flexible dated attempts and explicit plan ownership. Values-to-action opens the unchanged canonical `act.values-action.v1`; the original seven-answer worksheet and manual plans remain available. Reading excerpts and source return identify the actual CBT template.
+
+Schema 14 is the protected minimum-reader barrier. The frozen schema-13 fixture proves exact row preservation, verified encrypted pre-upgrade backup and restoration through the same upgrade. The actual previous reader refuses the new live journal without changing database bytes/WAL content and restores its compatible old backup separately. No new CRUD IPC, duplicate plan store, automatic outcome or journal-completion change is introduced. New manual choices do not expand the evaluated AI suggestion vocabulary; CI now includes its shared `practice-models` test.
+
+The full Rust workspace passes 656 cases with six live-only evaluations ignored; final focused guided (14 cases) and shared-vocabulary (one case) suites include the two additional boundaries. Strict workspace Clippy, formatting and TypeScript pass. Five App library, eighteen guided-preview, five reading and six new compiled browser cases pass. The signed debug macOS bundle builds; twenty-one existing and two new isolated native scenarios pass across the full and corrected focused runs. The clean-commit push guard checks the complete interface/browser suites before publication. [Library use and evidence](cbt-exercise-library.md) records limits and the smoke-script corrections.
+
+The independent library change completes 5/5 tasks, synchronizes its verified main spec and is archived on December 17. Original physical native acceptance remains with its owning changes. Ask My Journal still awaits its independent live model evaluation; no paid API request or personal journal is used in this continuation.
+
+## Reviewed-topic retrieval on December 15, 2026
+
+The continuation starts from merged main `8fc1a48` (PR #169). D-042 adds
+**Looking Back → Find by reviewed topic**: select saved topic/date/slot and
+retrieve only associations explicitly accepted in current saved analyses.
+Unreviewed/rejected interpretations contribute no result. One original span
+appears once while supporting run/method/review versions remain separate. This
+works offline with no provider connection, new model request or embedding store.
+
+Six public temporary-SQLite cases and adapter/App/privacy journeys verify
+nonliteral multilingual evidence, selected-analysis coverage, current permissions,
+independent run deletion, late responses and Book return. The full Rust workspace
+passes 654 cases with six live-only evaluations ignored; strict workspace Clippy,
+formatting and TypeScript pass. Fourteen new compiled Chromium/WebKit cases and
+the existing four semantic cases pass, including Gentle view and smaller-window
+light/dark accessibility. The debug app builds and its signature verifies. The
+existing twenty native scenarios pass; the additional native recall scenario
+passes actual IPC/SQLite and interface checks with the provider disconnected
+before recall. Its initial synthetic-marker mismatch was corrected in the smoke
+script without changing the guarded simulator or production rules. The managed
+push guard verifies the full UI/browser suites on the clean published commit.
+
+Schema 13 is unchanged. No query/result, source copy, keyword run, journal edit,
+goal event or review choice is created by recall. Source/review changes invalidate
+temporary results. Main personal-memory specs add local reviewed-topic retrieval;
+personal-patterns reconciles consumption of existing versioned semantic runs.
+Source-backed-insights now completes 9/10 tasks and stays active: Ask My Journal's
+independent live evaluation remains task 2.2. Embeddings and semantic score
+comparisons remain separate extensions; original manual Mac acceptance stays open.
+See [methods and evidence](reviewed-topic-retrieval.md) and ADR 0015.
+
+The earlier summary incorrectly described the semantic-topic evaluation as
+pending. Its eight synthetic live cases already passed on December 12, 2026,
+for the exact recorded configuration. That evaluation enables semantic topics
+with a connected provider; it does not approve Ask My Journal. No paid request
+or personal journal was used in this continuation.
+
+## Local Personal Patterns on December 14, 2026
+
+This continuation starts from merged main `9ec7938` (PR #168). Personal Patterns
+now compares two non-overlapping date periods or reported activity groups,
+keeping Morning and Evening separate. D-041 requires fourteen distinct recorded
+dates for each measurement in both groups before showing a descriptive
+difference. Missing values remain missing. Optional keywords, explicitly chosen
+goal snapshots and current plan outcomes reuse their owners' calculations and
+permissions. Comparisons are temporary and read-only; schema 13 is unchanged.
+
+Nine public SQLite cases and adapter/App journeys cover sparse observations,
+unequal word volume, missing outcomes, actual goal windows, exclusions, hidden
+metrics, Gentle view and obsolete responses. The complete Rust workspace passes
+648 cases with six live-only evaluations ignored; strict workspace Clippy and
+formatting pass. Fourteen new compiled Chromium/WebKit cases pass, including
+light/dark smaller-window accessibility. The debug app builds, its ad-hoc
+signature verifies and all twenty isolated native launches pass. Native
+comparison coverage includes inert instructions, unchanged originals/no saved
+keyword run and source revocation without a provider. The managed push guard
+checks the complete interface/browser suites on the clean published commit.
+
+The first hosted run exposed an existing CBT reminder test that spent its
+one-second query budget on whole-App startup. Its initial and reopened renders
+now await immediate startup reads/React commits with async `act`, matching the
+existing reminder reliability test. Assertions still verify one offer, Skip
+without an outcome and no second offer after reopening; no timeout, retry or
+production behavior changes. The focused reminder suites pass, and the managed
+guard verifies the corrected clean commit before publishing.
+
+The `add-source-backed-insights` change now completes 8/10 tasks. Main specs
+reconcile only deterministic patterns and current-method/display privacy;
+semantic retrieval and versioned semantic rescanning remain task 3.2. The
+independent eight-case real-model question evaluation remains task 2.2, so remote
+Ask My Journal sending is still disabled. No paid request or personal journal
+was used. See [Personal Patterns](personal-patterns.md) and ADR 0014.
+
+### Current application inventory
+
+| Area | Actual state | Remaining acceptance or scope |
+|---|---|---|
+| Offline journal and protection | Writing, check-ins, 72 emotions, Trash, encrypted backup/recovery implemented | Original manual Mac, VoiceOver, external-drive and sleep/midnight acceptance |
+| Reading and reviews | Calendar, Book, Trends, Weekly Review, timeline implemented | Original manual native acceptance |
+| CBT and ACT | Manual exercises, journal-led consent/analysis, dated flexible attempts and plan outcomes implemented | Manual acceptance; expanded CBT library remains a separate proposal |
+| Local exploration | Tags, exact/approved-family keywords, goals, Looking Back, Personal Patterns and accepted-topic recall implemented | Embeddings and semantic score comparisons remain separate extensions |
+| AI exploration | Evaluated CBT/ACT configurations and the independently evaluated semantic-topic configuration available; bounded question software implemented | Ask My Journal's independent live evaluation remains pending and its sending gate stays closed. Semantic topics passed eight synthetic live cases on December 12; native/manual acceptance remains open. |
+| Terminal | `diary` development preview implemented and automatically tested | Terminal.app/iTerm2 manual evidence, including separate open PR #159 |
+| Imports and distribution | Specifications prepared | ChatGPT import/analytics, approved exports and public distribution not delivered |
+
+The sections below are dated historical snapshots, not the current inventory.
+
+## Gated Ask My Journal on December 14, 2026
+
+The continuation starts from merged main 9e3f95c (PR #167). It adds explicit
+journal-only passage selection, a separate question, exact per-request consent,
+bounded source-backed interpretations, individual rejection/hiding and optional
+source-free saved answers. Original journal, exercise, goal and review records
+remain independent. Changed permitted scopes invalidate old interpretations and
+quotes. Gentle view keeps chosen titles and source reading while hiding counts.
+
+Schema 13 adds independent answer and content-free retry/deletion identities.
+Seven public core question cases verify multilingual evidence, unsupported
+output, review-summary exclusion, retention/feedback/restart, scope invalidation,
+encrypted recovery, malformed replacement refusal and frozen-schema-12 protected
+upgrade. Native state verifies ledger-only safety recovery. The full locked Rust
+workspace passes 639 cases, with six live-only evaluations ignored. Strict
+workspace Clippy, formatting and TypeScript pass. Four focused native question
+cases pass after final lint edits. The debug app builds and its ad-hoc signature
+verifies. All nineteen isolated native launches pass, including actual question
+consent, single-use sending, explicit save, feedback, retry/deletion, SQLite
+restart, source navigation and permission revocation.
+
+App and synthetic adapter tests verify consent, selection, temporary versus
+retained answers, individual feedback, stale late replies and focused human
+support. Fourteen new compiled Chromium/WebKit cases cover offline fallback,
+retention/reload, source return, exclusions, Gentle view and smaller-window
+light/dark accessibility. The managed push guard performs the complete final
+interface/browser verification on the published clean commit.
+
+The independent eight-case real-model evaluation remains pending: neither the
+process environment nor the development Keychain exposes a credential. The
+committed result file approves no run, so remote questions remain disabled even
+with a connected provider. No paid request or personal journal is used. Local
+search and saved-source reading remain available. Task 2.2 stays unchecked;
+source-backed-insights completes 6/10 tasks and stays active. Main specs reconcile
+four journal-questions requirements describing conditional gated behavior;
+individual feedback moves to that owner rather than local memory retrieval.
+Personal Patterns and original manual native acceptance remain open. Strict
+OpenSpec passes 39 items and all six archived changes. See
+[Ask My Journal](ask-my-journal.md) and ADR 0013.
+
+
+## Local Looking Back on December 13, 2026
+
+The continuation starts from merged main 1ff8421 (PR #166). D-040 selects local
+Looking Back before questions and comparisons. The feature adds journal-only
+literal retrieval with exact original-language quotations, coverage, dated source
+navigation and explicit source-linked pins with person-chosen titles. Cards can
+be renamed, hidden, shown or removed without changing the source. Changed,
+excluded or deleted sources publish no old quotations. Gentle view hides optional
+coverage counts while keeping chosen memories and source reading.
+
+The shared reading search remains the only local retrieval implementation.
+MemoryPort, native commands and the browser preview remain thin boundaries;
+source validation and persistence belong to journal-core. Schema 12 introduces
+independent cards and retry/deletion identities. Frozen schema-11 migration,
+canonical encrypted recovery, corrupted metadata isolation and card/identity-only
+native safety protection pass synthetic verification.
+
+The locked Rust workspace passes 625 cases, with five live-only evaluations
+ignored. Two additional field/byte-budget cases pass in the final 12-case memory
+suite, for 627 distinct verified Rust cases. Strict workspace Clippy and formatting
+pass. Ten new compiled Chromium/WebKit cases cover explicit retention/reload,
+title/visibility/removal, excluded-source fallback and light/dark accessibility.
+The debug bundle builds; its local ad-hoc signature verifies. All seventeen
+isolated native smoke launches pass, including actual memory IPC, restart,
+source navigation and revocation without a provider. The managed push guard
+performs the final full interface verification on the published commit.
+
+Four verified personal-memory requirements are reconciled into main specs;
+add-source-backed-insights completes 3/10 tasks and stays active. Questions,
+generated-interpretation feedback and Personal Patterns remain unchecked.
+Strict OpenSpec passes 38 items and all six archived changes. Original manual
+VoiceOver, physical keys, native dialogs/Keychain, OS-disabled networking, exFAT
+and sleep-across-midnight acceptance stays open. No personal journal or paid API
+request is used. See [Looking Back](looking-back.md) and ADR 0012.
+
+## Gated semantic-topic continuation on December 12, 2026
+
+The continuation starts from merged main `f41621b` (Gentle correction PR #165).
+The branch `feat/semantic-topic-exploration` adds bounded source selection for a
+saved keyword, exact preview and per-request consent, native OpenAI protocol,
+original passage-ID validation, separate relation/confidence/review labels and
+optional source-free retained runs. A small renderer session owns invalidation
+and cancellation separately from presentation. Semantic associations never become
+literal matches or reported goal events.
+
+Schema 11 introduces semantic metadata and content-free retry/deletion identities.
+Frozen schema-10 migration, encrypted canonical recovery, corrupt-metadata writing
+isolation and native ledger-only safety protection have synthetic test coverage.
+The new component journeys and compiled Chromium/WebKit review/Gentle/source
+invalidation cases pass. Rust verification covers 614 cases (five live-only cases
+ignored), with strict workspace Clippy. The debug bundle builds and verifies its
+ad-hoc signature; all 15 isolated native smoke launches pass, including semantic
+consent, explicit retention/review, source revocation and deletion through actual
+IPC and SQLite with the guarded synthetic transport. The managed push
+guard runs full UI verification on the exact published commit. Main semantic
+requirements describe these conditional software contracts; model approval is
+recorded separately in the versioned evaluation.
+
+A failed or concurrent semantic send consumes its preview authorization. Native
+and component regressions verify no duplicate provider request and a fresh exact
+preview/consent before retrying. All 204 native cases pass after this fix.
+
+Eight authorised synthetic real-model cases pass on December 12, 2026, using
+4,360 input and 641 output tokens. The versioned evaluation enables only
+`gpt-5.4-mini-2026-03-17` / `semantic-topics-1` / `semantic-topics-schema-1`.
+Low reasoning and the 2,048-output-token limit remain part of the approval;
+ordinary CI ignores the live driver. CBT/ACT approval cannot enable this surface.
+Task 1.2 is complete; task 3.1 remains open for manual native/assistive-technology
+acceptance. The change stays active; imported conversation sources remain a later milestone.
+See [semantic topics](semantic-topics.md) and ADR 0011.
+
+
+## Verification and Gentle-view correction on December 11, 2026
+
+The merged main baseline (`a106248`) passes all seven GitHub checks. A fresh
+local verification passes 599 locked Rust workspace cases (four live-only
+provider evaluations ignored), the shared UI route, TypeScript, 21 push-hook
+cases, strict OpenSpec and six archived changes. All data is synthetic.
+
+An additional real-browser pass reproduced an integration gap: Gentle view left
+pinned goal counters visible despite stating that tracking was hidden. Current
+and historical keyword metrics also ignored the shared setting. New public
+interface regressions failed before the correction. The display overlay now
+hides counters, goal event/reminder prompts, keyword statistics, date-strip counts
+and total-match pagination, while retaining authored reasons, manual tags,
+source passages/navigation and explicit configuration. Turning it off preserves
+all goal revisions/events, pending reminders, keyword definitions/runs and
+individual surface visibility. There is no schema, provider or clinical-content
+change.
+
+The correction passes its component regressions and both compiled Chromium/WebKit
+journeys. The debug macOS bundle builds and verifies its ad-hoc signature; all
+14 isolated native smoke launches pass, now including actual Gentle preference
+persistence and counter/prompt suppression/restoration. Full final interface
+verification runs on the published commit through the managed push guard.
+The goal-counters and keyword-analysis main specs are reconciled for these tested
+rules. add-personal-exploration completes 8/9 tasks; conditional phase-5 import
+acceptance remains open. Original VoiceOver, physical keys, native dialogs/real
+Keychain, OS-disabled networking, exFAT and sleep-across-midnight acceptance stays
+unchecked. No personal journal, personal credential or paid API request is used.
+
+
+## Independent local goals on December 11, 2026
+
+The local phase-4 continuation adds Goals & Counters with independent Avoid,
+Reduce and Build modes, explicit dated events, confirmed lapses, retained periods,
+correction/undo audit and optional in-app reminders. D-038 defaults elapsed time
+to completed 24-hour intervals; local calendar days remain distinct. Today,
+selected Calendar dates and Book View use compact permitted summaries. Export
+permission gates a data projection; export tools remain a later milestone.
+
+Schema 10 adds per-goal optimistic revisions and content-free creation/deletion
+identities. Canonical encrypted recovery validates histories; a goal-only journal
+receives native safety protection. Journal writing and content analysis do not
+read or mutate goal history. See [independent goals](independent-goals.md) and
+ADR 0010 for usage, retry, time-zone and privacy boundaries.
+
+Tags are merged in PR #162 and local keywords in PR #163, each after seven green
+GitHub checks. The local change now completes seven of eight tasks. Conditional
+conversation-import keyword acceptance and countdown non-mutation remain in 5.1;
+the change stays active and semantic AI stays separate (D-039). Original physical
+Mac acceptance is unchanged.
+
+Verification uses synthetic records: the locked Rust workspace passes 596 tests
+with four live-only cases ignored; all eight current goal core cases, schema
+refusal checks and the additional native goal-only safety case pass. Strict
+workspace Clippy passes. The shared UI route passes, alongside focused current
+preview/component cases and compiled Chromium/WebKit goal journeys. The debug
+macOS bundle builds, verifies its ad-hoc signature and passes all fourteen
+isolated native smoke launches, including goal/urge creation and recovery after
+restart. No real journal, personal Keychain item or paid model call is used.
+
+
+The first PR #164 Linux core run caught an accidentally changed crash-test
+expectation: signal 9 had been treated as a schema literal. The assertion now
+uses `libc::SIGKILL`, making its purpose explicit and keeping future reader-version
+changes separate. Public persistence/core tests are rerun before the corrective
+push; this is a test-only correction with no product or main-spec delta.
+
+## Local keyword exploration on December 11, 2026
+
+The next local phase-4 slice implements exact words/phrases, explicitly approved word families, separate denominators and actual 7/30/90-day/calendar/custom coverage. Book View selection becomes an explicit input; current passages open their exact sources. Optional local rules propose tags without applying them; explicit approval rechecks source/definition evidence and retains a readable origin.
+
+Schema 9 adds a separate optimistic keyword aggregate. Run histories retain versions and content-free source identity metadata, without source passages. Published historical counts are missing for hidden keywords or changed/revoked sources. Journal writing does not read or update this aggregate. ADR 0009 and [the local keyword contract](local-keyword-exploration.md) record normalization, multilingual counted units, UTF-16 offsets, backup/recovery and the future personal-pattern calculation contract.
+
+The local slices now complete five tasks in add-personal-exploration. Independent goals remain next (D-038). Imported-source selection stays explicitly unchecked until phase 5; semantic AI stays in add-semantic-topic-exploration (D-039). Neither unsupported corpus selection nor the original native/manual acceptance is claimed as delivered.
+
+Verification uses synthetic fixtures and fake host/provider transports. The locked Rust workspace passes 590 tests with four live-only evaluations ignored; six keyword core cases and six compiled Chromium/WebKit cases cover counting, origins, source privacy and recovery. The debug macOS bundle builds and verifies its ad-hoc signature; all 14 isolated native smoke launches pass, including saved-family creation and exact rescan after restart. Strict OpenSpec validates 35 items and all six archived changes. Final integrated interface evidence is recorded in the PR. No personal journal or paid model call is used.
+
+## Manual tags: phase 4, first slice, on December 10, 2026
+
+Task 1.1 of [add-personal-exploration](../openspec/changes/add-personal-exploration/tasks.md) adds manual entry/date tags, optional types, aliases, favourites, autocomplete, rename/merge and combined reading filters. Today and Book View expose a compact Tags disclosure; Calendar/My Journal/Trends/Path filters reopen the associated journal sources. See [manual tags](manual-tags.md) for usage, verification and authority boundaries.
+
+Exploration owns the tag library behind its own renderer port. Reading uses a read port; journal entry revisions, provider consent and practice records retain their existing authorities. Schema 8 adds the library only after the existing verified encrypted pre-upgrade backup. Canonical recovery validates tags and source links; deletion scrubs entry annotations and retains independent date annotations. Tag-only records participate in native safety backups.
+
+Only the two verified manual-tag requirements are synchronized into the new main tags-and-search specification. The active phase-4 change is not archived: suggestion approval, keyword statistics/lexical families/semantic topics, counters and versioned rescans remain unchecked. D-038 resolves O-006 to completed 24-hour intervals; D-039 confirms local functions first and a separate semantic-AI milestone. Original native/manual acceptance and the terminal acceptance worktree remain separate and open.
+
+Verification on PR #162 passes TypeScript, 768 interface cases, 220 Chromium/WebKit cases, 21 push-hook cases, the locked Rust workspace (582 cases, four live-only evaluations ignored), all six current tag cases and architecture, strict workspace Clippy, 34 OpenSpec items and six archived changes. The debug macOS bundle builds, its ad-hoc signature verifies, and all 14 isolated native smoke launches pass, including actual IPC tag creation and recovery after restart. Tests use synthetic data and fake host/provider transports; no personal journal, real Keychain item or paid model call is used. Commands and boundaries are listed in manual-tags.md.
+
+## Refactor closure on December 10, 2026
+
+The refactoring requested for reduced coupling is merged in [PR #156](https://github.com/speillet/through-the-days/pull/156), followed by its ownership documentation in [PR #160](https://github.com/speillet/through-the-days/pull/160). All seven GitHub checks pass on the merged application at `f606b10`.
+
+The completed [domain-boundary change](../openspec/changes/archive/2026-12-10-establish-domain-boundaries/tasks.md) (19/19 tasks) and [workflow-hotspot change](../openspec/changes/archive/2026-12-10-reduce-domain-context/tasks.md) (24/24 tasks) are now archived. Their `skip_specs: true` metadata and planning/verification history are preserved. No main-spec synchronization is needed: this closure changes documentation and change locations only. Existing product milestones and terminal/manual native acceptance remain open.
+
+Closure verification passes TypeScript in both renderer workspaces, all 11 architecture checks, 32 strict OpenSpec items and six archived changes. Application code and dependencies are unchanged from CI-green `f606b10`, so its integrated application evidence remains applicable.
+
 ## Domain-context hotspot refactor on December 5, 2026
 
-The completed domain boundaries are now followed by workflow-local ownership inside the remaining context hotspots. Browser preview memory, Practice preview, startup recovery, The Path So Far and native AI application work are separated behind their existing public facades. `memory.ts` is 193 lines, the Practice preview index 9, StartupGate 34, PathView 232 and `ai/mod.rs` 207; no additional runtime package or authority was introduced.
+The completed domain boundaries are now followed by workflow-local ownership inside the remaining context hotspots. Browser preview memory, Practice preview, startup recovery, The Path So Far and native AI application work are separated behind their existing public facades. `memory.ts` is 193 lines, the Practice preview index 9, StartupGate 34, PathView 232 and `ai/mod.rs` 207; no additional runtime package or authority was introduced. This work is merged as [PR #156](https://github.com/speillet/through-the-days/pull/156), squashed onto `main` as `c9f450c`.
 
 Memory storage/validation/session, Practice sources/snapshot/attempts, startup/recovery/upgrade, Path range/data/layers/milestone and AI connection/coordination/corrections/CBT/journal-analysis modules preserve the existing public behavior and tests. Focused tests moved beside their workflows, while the architecture guard enforces composition budgets and narrow dependency directions.
 
-Verification passes the shared UI route with 726 interface cases, 218 WebKit/Chromium cases and 21 git-hook checks. The locked Rust workspace and strict Clippy pass, with 207 native tests and four authorised live-only tests ignored in the native suite. The debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. Active OpenSpec validation reports 33 passing items, archived validation reports four passing changes.
+Final merged-workspace verification passes the shared UI route with 762 interface cases, 218 WebKit/Chromium cases and 21 git-hook checks. The locked workspace includes the terminal journal and strict Clippy; its desktop suite passes 195 native cases with four authorised live-only tests ignored, while 161 terminal cases pass. The debug macOS bundle builds and all fourteen isolated synthetic native desktop smoke launches pass. Active OpenSpec validation reports 34 passing items, and archived validation reports four passing changes. All seven GitHub checks subsequently passed for PR #156 and for merged main `f606b10`, including the desktop, terminal, unit and compiled-browser jobs.
 
-This internal continuation has no spec-level behavior change (`skip_specs: true`): main specifications, schema/backup versions, provider/model gates, prompts, wording and personal-data policy remain unchanged.
+This internal continuation has no spec-level behavior change (`skip_specs: true`): main specifications, schema/backup versions, provider/model gates, prompts, wording and personal-data policy remain unchanged. Its completed maintenance change was archived on December 10, 2026 after verification of the merged implementation and all 24 completed tasks.
 
 ## Domain-boundary refactor on December 5, 2026
 
-The internal architecture is now grouped around explicit Journal, Reading, Practice, Preservation, AI Assistance and Desktop Platform boundaries. `journal-core` keeps the one SQLite/transaction authority and public `Journal` facade, but its source and domain tests are organised by context. Renderer contracts moved to the independent `@through-the-days/contracts` workspace, and features consume narrow hooks instead of the composed `JournalApi`.
+The internal architecture is now grouped around explicit Journal, Reading, Practice, Preservation, AI Assistance, Application Host and interface boundaries. `journal-core` keeps the one SQLite/transaction authority and public `Journal` facade, but its source and domain tests are organised by context. Renderer contracts moved to the independent `@through-the-days/contracts` workspace, and features consume narrow hooks instead of the composed `JournalApi`. `journal-host` is the shared, Tauri-free authority for application paths, development-folder rules, restore replacement, exclusive ownership and the backup Keychain item used by both the desktop and terminal programs.
 
 Native IPC commands are split by domain under `src-tauri/src/commands/`, with Journal/Reading/Preservation services retaining the existing lock ownership and backup coordination. The pure `practice-models`, `backup-format` and `ai-protocol` Rust workspaces isolate bounded models and byte/transport contracts; SQLite staging, encryption I/O, provider JSON and Tauri remain in their adapters. Tauri and memory adapters, tests and native command/argument parity guards continue through compatible facades.
 
-Verification passes the shared UI route with 722 interface cases and 218 WebKit/Chromium cases, plus all 21 git-hook checks. The Rust workspace passes 360 tests with four authorised live-only tests ignored. Strict workspace Clippy, TypeScript in both workspaces, 32 active/specification items and four archived changes pass. The final debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. No model, prompt, schema, backup-format version, product wording or journal data changed.
+The first-boundary slice passes the shared UI route with 722 interface cases and 218 WebKit/Chromium cases, plus all 21 git-hook checks. The Rust workspace passes 360 tests with four authorised live-only tests ignored. Strict workspace Clippy, TypeScript in both workspaces, 32 active/specification items and four archived changes pass. The final debug macOS bundle builds and all fourteen isolated synthetic native smoke launches pass. It is delivered together with the hotspot continuation in PR #156; no model, prompt, schema, backup-format version, product wording or journal data changed.
 
-This internal change has no spec-level behavior change (`skip_specs: true`), so main specs stay unchanged. Original milestone and physical native acceptance remain open.
+This internal change has no spec-level behavior change (`skip_specs: true`), so main specs stay unchanged. Its completed maintenance change was archived on December 10, 2026 after verification of the merged implementation and all 19 completed tasks. Original milestone and physical native acceptance remain open.
 
 ## Renderer decoupling on December 4, 2026
 

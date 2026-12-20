@@ -1,6 +1,6 @@
 # Acceptance coverage
 
-Every numbered case in the [product acceptance tests](acceptance-tests.md), linked from product-reference section 20, is assigned below. Milestone 1 is the first usable offline journal; later rows stay deferred until their milestone. These are verification plans, not executed application tests.
+Every numbered case in the [product acceptance tests](acceptance-tests.md), linked from product-reference section 20, is assigned below. Milestone 1 is the first usable offline journal; later rows stay deferred until their milestone. Rows with cited software evidence record executed coverage; other rows are verification plans, not completed acceptance claims.
 
 | README case | Observable behavior | Milestone | Capability and requirement |
 |---|---|---|---|
@@ -18,9 +18,9 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 12 | Migration, backup, and restore integrity | 1, advanced by D-005 | [local-data-protection](../openspec/changes/build-offline-journal/specs/local-data-protection/spec.md) — Safe restore |
 | 13 | Partial skippable check-in survives restart | 1 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — Skippable reflection |
 | 14 | Timeline ranges, both slots, gaps, navigation | 2 | [progress-insights](../openspec/changes/add-journal-reading/specs/progress-insights/spec.md) — Navigable progress timeline |
-| 15 | Tag rename/merge/filter and approved suggestions | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
+| 15 | Manual tags delivered: core tags tests, Tags.test.tsx and tags.spec.ts; local lexical suggestions verified by keywords.rs, Keywords.test.tsx and keywords.spec.ts | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
 | 16 | Auditable counts, denominators, methods, reindexing | 4 | [keyword-analysis](../openspec/changes/add-personal-exploration/specs/keyword-analysis/spec.md) — Separate denominators |
-| 17 | Independent goals, retained history, visibility, units | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
+| 17 | Local goals: goals.rs, Goals.test.tsx, goals.spec.ts and native goal-only safety recovery; imported countdown non-mutation remains conditional on phase 5 | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
 | 18 | Offline resumable manual thought record | 3, before AI | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Offline thought record |
 | 19 | Bounded requested AI without silent mutation | 3: corrections in 3a, CBT after manual worksheets | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — User control and bounded reflection |
 | 20 | Source identity, per-request consent, approved exports | 3, 5, and 6 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Per-request remote consent |
@@ -33,9 +33,9 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 27 | ISO-week counts, staleness, and preserved notes | 2 | [weekly-reviews](../openspec/changes/add-journal-reading/specs/weekly-reviews/spec.md) — Local weekly reflection; Authorship and source freshness |
 | 28 | Long-range layers, gaps, and reading context | 2; later layers as delivered | [personal-timeline](../openspec/changes/add-journal-reading/specs/personal-timeline/spec.md) — Long-range source navigation; Optional available layers |
 | 29 | Manual experiment prediction, review, and learning | 3 | [cbt-worksheets](../openspec/changes/add-cbt-companion/specs/cbt-worksheets/spec.md) — Prediction-to-learning experiments |
-| 30 | Verified personal evidence and read-only questions | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
-| 31 | Qualified descriptive patterns with coverage | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
-| 32 | Gentle view preserves data and integrity warnings | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
+| 30 | Verified personal evidence and independently gated read-only questions | 4.1 (P2) | [journal-questions](../openspec/changes/add-source-backed-insights/specs/journal-questions/spec.md) — Explicit source scope and answer evidence |
+| 31 | Local period/activity comparisons: patterns.rs, patterns.test.ts, PatternsView.test.tsx, patterns.spec.ts and native patterns smoke verify per-slot/measurement thresholds, lexical denominators, current goal snapshots, unknown outcomes and read-only permissions. Reviewed-topic retrieval is verified separately; semantic score comparisons remain outside this slice | 4.1 (P2) | [personal-patterns](../openspec/changes/add-source-backed-insights/specs/personal-patterns/spec.md) — Qualified associations |
+| 32 | Gentle view preserves data and integrity warnings; exploration regression covers pinned goals, reminders, keyword statistics and restored choices (Goals.test.tsx, Keywords.test.tsx, exploration-gentle.spec.ts and native reading smoke) | 1, then every delivered surface | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Gentle view |
 | 33 | Independent clearing and source-deletion propagation | 1, then each derivative feature | [product-guardrails](../openspec/changes/build-offline-journal/specs/product-guardrails/spec.md) — Independent derived-data control |
 | 34 | Selected private formats and idempotent round trip | 6 | [private-data-portability](../openspec/changes/ship-macos-and-approved-exports/specs/private-data-portability/spec.md) — Versioned identity-preserving round trip |
 | 35 | Untrusted source instructions and opt-in payload retention | 3; questions in 4.1 | [llm-assistance](../openspec/changes/add-ai-providers-and-corrections/specs/llm-assistance/spec.md) — Untrusted source content |
@@ -45,7 +45,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 ## Coverage requiring more than one capability
 
 - Completion integrity and score-range scenarios add validation beyond case 2; optional pride has its separate 1–10 range.
-- Case 7 includes goal-counters — Transparent time and visibility when goals are delivered.
+- Case 7 includes goal-counters — Transparent time and visibility with local goals delivered; export data projection is permission-gated, while export tools remain phase 6.
 - Case 12 also uses local-persistence — Safe migrations and local-data-protection — Encrypted local backups before real use.
 - Case 12 also uses desktop-shell — Stored display preferences: preferences that cannot be read are kept until an explicit reset, never stop a backup and travel unchanged with it (D-016), and a restored journal keeps its backup's display preferences.
 - Case 13 also uses local-persistence — Progressive autosave and errors.
@@ -75,7 +75,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 
 AI connection acceptance (cases 19, 20, 23, 35–37) is partial: ai::tests and keychain::tests verify key isolation, provider checks, model gating, cancellation and metadata-only records with synthetic providers and an in-memory secret store; AiSection.test.tsx and ai-settings.spec.ts cover Settings and the synthetic browser preview. PR #105's Application run 46246601694 passes core, native-shell and interface jobs, including WebKit and Chromium. No live key, model evaluation or native Keychain prompt was exercised. openspec/specs/ai-providers/ describes only this connection scope; add-ai-providers-and-corrections remains active.
 
-Today's correction request/review is also implemented behind the evaluation gate: WritingCorrections.test.tsx, editor/corrections.test.ts and ai-corrections.spec.ts cover exact consent, accepted/rejected edits, formatting, undo and stale passages; ai::corrections, ai::evaluation and ai::tests exercise validation, refusals without a model fallback (D-021), failures and synthetic evaluation verdicts. openspec/specs/writing-corrections/ records that gated contract. No live evaluation has passed; no native model or correction action is enabled. Weekly Review notes, worksheet answers, interpreting assistants and native manual acceptance remain unchecked.
+Today's correction request/review is also implemented behind the evaluation gate: WritingCorrections.test.tsx, editor/corrections.test.ts and ai-corrections.spec.ts cover exact consent, accepted/rejected edits, formatting, undo and stale passages; ai::corrections, ai::evaluation and ai::tests exercise validation, refusals without a model fallback (D-021), failures and synthetic evaluation verdicts. openspec/specs/writing-corrections/ records that gated contract. No live evaluation has passed; no native model or correction action is enabled. The December 18 continuations below verify Weekly Review notes and seven-stage thought-record answers with synthetic providers. Shared interpreting-assistant closure, correction-model live evaluation, further correction providers and original native manual acceptance remain unchecked.
 
 Keep tests at observable interfaces. Persistence and migration tests use real temporary databases; browser tests validate the React surface; native Mac checks cover the application shell, VoiceOver, and platform behavior that browser automation cannot establish.
 
@@ -200,7 +200,7 @@ All 72 family targets are independently clicked in each browser at desktop/light
 
 ## Delivered ACT software coverage (D-030–D-031)
 
-[ACT delivery](act-practices.md) records the verified journal-led and offline scope. D-031 approves the exact four immutable version-1 contents; O-012 remains open for later P2 library content. The new tests exercise ACT-specific boundaries rather than relying on earlier CBT totals.
+[ACT delivery](act-practices.md) records the verified journal-led and offline scope. D-031 approves the exact four immutable version-1 contents; D-043 subsequently approves the additional P2 library contents; its separate implementation evidence is below. The new tests exercise ACT-specific boundaries rather than relying on earlier CBT totals.
 
 | Delivered slice | Observable acceptance | Evidence boundary |
 |---|---|---|
@@ -253,3 +253,110 @@ The internal refactor in [renderer module structure](renderer-structure.md) keep
 | Backup and privacy | A due backup at quit is verified, registered and recorded once in the shared plan. A typed passphrase lasts for the session only. No journal text reaches scrollback, standard output, arguments, files, the clipboard or crash messages. | Backup (delivered): unit tests of the passphrase fields, the Keychain read and the backup stages; app and view tests at 80×24; integration tests on temporary journals with the in-memory Keychain that check a backup at quit with `verify_backup`, the plan recorded once and the desktop's due rule, a typed passphrase found in no file, a missing folder and an unreadable plan leaving the plan bytes unchanged, an unavailable folder leaving the plan and earlier backups intact, and the development Keychain item; and a pseudo-terminal test of the real binary that types the passphrase twice at quit and finds no passphrase in its output. Manual Terminal.app/iTerm2, input-method, Keychain-dialog and SSH acceptance remain (task 8.1). |
 
 These checks do not close any earlier milestone's native acceptance. VoiceOver support in a terminal is expected to be limited, and the desktop app remains the accessible path.
+
+## Refactor archival (December 10, 2026)
+
+The completed [domain boundaries](../openspec/changes/archive/2026-12-10-establish-domain-boundaries/tasks.md) and [workflow hotspots](../openspec/changes/archive/2026-12-10-reduce-domain-context/tasks.md) retain their 19/19 and 24/24 verified tasks in the archive. PR #156 and merged main `f606b10` have passing TypeScript, OpenSpec, journal-core, desktop, terminal, unit and browser checks. This administrative closure changes no implementation, test, dependency, product requirement or main spec; the preceding integrated verification remains applicable. Original physical/native and terminal acceptance stays open.
+
+
+## Semantic-topic continuation
+
+`add-semantic-topic-exploration` has bounded source selection and conditional
+provider/result/review contracts, independently gated from CBT/ACT. Public core
+semantic cases verify permissions, original Unicode/UTF-16 evidence, distinct
+review/count semantics, stale-source invalidation, creation/deletion retries,
+protected schema-10 upgrade and encrypted canonical recovery. Native fixtures
+verify shared cancellation, source-free request records and ledger-only safety
+backup. Component cases verify exact-preview consent, explicit retention, late
+reply suppression and Gentle view. `semantic-topics.spec.ts` verifies current,
+excluded and Gentle saved views in Chromium/WebKit with synthetic records.
+The fifteenth isolated native smoke launch, `native-smoke/semantic.js`, exercises
+the actual IPC/SQLite flow with the guarded synthetic transport: exact consent,
+one send, explicit retention/review, source revocation and deletion without
+resurrection. It uses no real Keychain item or paid request.
+Native and component regressions additionally verify that a failed or concurrent
+send consumes its preview authorization. The old preview cannot reach the
+provider again; retrying requires a fresh exact preview and explicit consent.
+
+The eight authorised synthetic live cases pass on December 12, 2026 (4,360 input
+and 641 output tokens), approving only the versioned semantic configuration in
+`ai-evaluations/openai-semantic-topics.json`. Task 1.2 is complete; ordinary CI
+keeps its live driver ignored and tests the committed gate without paid calls.
+Physical-key/VoiceOver/provider native acceptance remains open in task 3.1.
+Scripted answers establish software behavior; the real-model synthetic result
+does not establish clinical effectiveness. Conditional imported sources remain phase 5.
+
+
+## Local Looking Back (D-040)
+
+The first source-backed slice delivers journal-only literal retrieval and chosen
+memory cards. Core memory tests verify original multilingual spans, revisions,
+coverage/order, bounded requests, permissions and trash, creation retry identity,
+title/visibility, source invalidation, encrypted recovery and frozen-schema-11
+protected upgrade. Corrupt card metadata cannot block saving original writing.
+Native state tests cover card-only and identity-only safety recovery.
+
+App tests cover source navigation and search controls on return, explicit pins,
+Gentle view, title/visibility, failed read/write retry and stale refresh refusal.
+Five compiled journeys per engine cover these source-linked workflows and
+light/dark accessibility at a smaller window size. Native memory smoke checks
+actual commands and SQLite across separate launches. See [Looking Back](looking-back.md)
+for the exact method, bounds, recovery contract and remaining manual acceptance.
+
+The local slice reconciles personal-memory retrieval and pin requirements.
+The later gated question continuation below owns individual interpretation
+feedback. No model request, clinical content, diagnosis or metric engine is added
+by local Looking Back itself.
+
+
+## Ask My Journal continuation
+
+Tasks 2.1, 2.3 and 2.4 add bounded journal-only questions, exact evidence,
+source-free explicit retention and individual interpretation feedback. Seven
+public core cases verify multilingual evidence, weekly-review non-counting,
+output refusal, fresh source scopes, retention/review/restart, encrypted recovery,
+protected schema-12 upgrade and malformed-backup refusal. Native provider tests
+verify independent gating, single-use consent, failed/duplicate/cancelled sends,
+repetition and metadata-only request records; native state covers ledger-only
+safety protection. Adapter, App, compiled Chromium/WebKit and isolated native
+journeys exercise the public boundaries described in [Ask My Journal](ask-my-journal.md).
+
+The journal-questions main spec describes this conditional, evaluation-gated
+behavior. The independent eight-case real-model batch is pending credential
+availability; task 2.2 and model activation remain unchecked. Passing deterministic
+fixtures does not establish model stance or clinical effectiveness. Personal
+Patterns and original manual native acceptance remain open. No journal metric,
+authored note, goal, exercise or win is changed by a question or its feedback.
+
+Local Personal Patterns also covers case 32 through hidden-metric and Gentle-view App/browser journeys, and cases 10/19 through the read-only port and inert-instruction native journey. It makes no model request. Original manual macOS acceptance remains open. See [methods and evidence](personal-patterns.md).
+
+D-042 reviewed-topic retrieval extends case 30 with currently accepted nonliteral evidence and cases 31/32/35 with separate method/review provenance, Gentle view and read-only source handling. Evidence: topic_recall.rs, topic-recall.test.ts, TopicRecall.test.tsx, ApiProvider semantic notification tests, topic-recall.spec.ts and the isolated native recall script. See [methods and limits](reviewed-topic-retrieval.md). Embeddings and original manual Mac checks remain open.
+
+## Extended offline CBT library (D-043)
+
+[Library usage and verification](cbt-exercise-library.md) owns the independent P2 delivery, not phase-3 closure. Content review approves two immutable CBT definitions and the existing experiment presentation; canonical ACT values remains unchanged under D-031.
+
+| Requirement | Observable verification |
+| --- | --- |
+| Optional offline library and canonical reuse | `ExtendedLibrary.test.tsx`, `cbt-library.spec.ts`: all questions optional; preview creates nothing; multilingual pause/restart; one existing experiment plan; exact ACT values definition; unknown version uneditable; original thought record usable. |
+| Versioned answers and dated follow-up | Public `guided` and `act_compatibility` SQLite suites plus `guided-preview.test.ts`: six immutable reviewed templates, separate typed CBT attempts, stable retry identities, old answers/history preserved, no implicit plan or journal mutation. |
+| Source labels and permissions | Public guided evidence/provenance suites; `ReadingAct.test.tsx` verifies both new CBT labels and original-answer/collection return; existing transitive source-exclusion, deletion and generated-history scrubbing cases remain controlling. |
+| Protected schema 14 | Frozen schema-13 fixture; verified encrypted pre-upgrade backup, exact row preservation and current-build restore. `verify-emotion-reader.py --profile cbt-library` builds the actual schema-13 reader and verifies refusal without data writes plus both compatible recovery routes. |
+| Bounded optional assistance | Native shared hypothesis validator, typed synthetic output/refusal and existing analysis suites: new manual kinds are not added to evaluated model output; at most two suggestions, person-chosen exercise. |
+| Actual desktop persistence | `cbt-library.js` and `cbt-library-recover.js`: native forms, typed dated attempts, explicit plan retry, Trash, encrypted safety recovery and restart in an isolated development folder. Final run evidence is recorded in the library document. |
+
+This scope claims no clinical validation and does not complete the original physical native acceptance.
+
+## Weekly-note corrections (December 18, 2026; D-044)
+
+Phase 3a task 3.2 extends cases 19–20 and 35–37 to the plain Weekly Review notes field. Eight App cases verify notes-only preview/cancel, partial acceptance, batch undo/redo and current metadata, both optimistic conflict choices, old-week cancellation/late replies, current caret/outdated results, refusal and local support without a provider. The new native request regression fails on the previous fixed Today metadata label and then passes with exact multiline scope, unchanged prompt and metadata-only `weeklyNotes` records. All 94 synthetic native AI cases pass; real correction quality and model activation remain independently gated.
+
+Six compiled Chromium/WebKit cases verify saved multilingual whitespace, unchanged journal sources, undo/redo, separate weeks, no-provider support and accessibility. Strict workspace Clippy/formatting/TypeScript pass; the full Rust workspace passes 661 cases with six live-only evaluations ignored. The rebuilt/signed debug bundle passes all 23 isolated native scenarios, including added notes undo/redo, requested support, correction gate and restart history checks. No assertion, deadline or retry is relaxed; the managed full push guard passes 21 hook cases, all 839 interface cases and 308 compiled browser cases after explicit keyboard/fixture fixes. [Scope and limits](weekly-note-corrections.md) records the gated software boundary. Original physical native acceptance and other provider/correction tasks stay open.
+
+## Thought-record answer corrections (December 18, 2026; D-019/D-020)
+
+Task 3.3 applies only to the selected **Your answer** in D-013's seven-stage thought record. Fifteen App cases cover exact consent/cancel at every stage, unchanged other fields/source/provenance/completion, accepted-batch undo/redo, failed stage saves and late replies, both explicit conflict choices (including equal visible replacement text), active typing, refusal and one local support disclosure without a provider. The first field-integration case and the equal-text undo regression fail before their respective fixes.
+
+The native synthetic request test verifies one raw answer only, rejects implicit extra context and records only `cbtAnswer` metadata. All 95 native AI cases pass; the full locked Rust workspace passes 662 cases with six independent live-only evaluations ignored. Eight new compiled WebKit/Chromium cases verify exact multilingual text and offline reopen, history/stage isolation, independently edited intensity and next-step preservation, plus provider-free support/accessibility. Existing Weekly Review cases pass after shared adapter extraction. TypeScript, strict Clippy and the 95-case focused interface run pass. The managed clean-commit push guard passes 21 hook cases, all 854 interface cases and 316 compiled browser cases without retries. All 23 isolated native scenarios pass on the rebuilt/signed debug bundle, including fresh answer undo/redo history and the correction gate across restart. Separate standards/spec reviews find no actionable issues; assertions, deadlines and retries are unchanged.
+
+This supports acceptance cases 19, 20, 23, 35–37 without changing scores, status, exercise content, prompts, model gates or schema 14. It does not complete the shared-policy/live correction evaluation/further-provider tasks or the original physical native acceptance. See [usage and evidence](worksheet-answer-corrections.md).

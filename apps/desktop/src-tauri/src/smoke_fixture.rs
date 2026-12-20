@@ -1,4 +1,4 @@
-//! Deterministic ACT smoke dependencies, available only with the debug smoke harness.
+//! Deterministic ACT and semantic smoke dependencies, only for the debug smoke harness.
 //! An explicit temporary journal and script are required. No network or Keychain is used.
 
 use crate::{
@@ -105,20 +105,46 @@ impl Transport for SyntheticTransport {
                 let input: Value =
                     serde_json::from_str(body["input"].as_str().ok_or(Failure::Unreachable)?)
                         .map_err(|_| Failure::Unreachable)?;
-                if !matches!(input["requestedApproach"].as_str(), Some("act" | "both"))
-                    || input["sources"]
+                let result = if body["text"]["format"]["name"] == "journal_questions" {
+                    let passages = input["passages"].as_array().ok_or(Failure::Unreachable)?;
+                    if passages.len() != 1
+                        || !input["question"]
+                            .as_str()
+                            .is_some_and(|q| q.starts_with("Synthetic question smoke:"))
+                        || !passages[0]["quote"]
+                            .as_str()
+                            .is_some_and(|q| q.starts_with("Synthetic question smoke:"))
+                    {
+                        return Err(Failure::Unreachable);
+                    }
+                    let id = passages[0]["id"].as_str().ok_or(Failure::Unreachable)?;
+                    json!({"mode":"answer","interpretations":[{"kind":"recollection","passageIds":[id]}]})
+                } else {
+                    if input["sources"]
                         .as_array()
                         .is_none_or(|sources| sources.len() != 1)
-                    || !input["sources"][0]["text"]
+                    {
+                        return Err(Failure::Unreachable);
+                    }
+                    let passage = input["passages"][0]["id"]
                         .as_str()
-                        .is_some_and(|text| text.starts_with("Synthetic ACT smoke:"))
-                {
-                    return Err(Failure::Unreachable);
-                }
-                let passage = input["passages"][0]["id"]
-                    .as_str()
-                    .ok_or(Failure::Unreachable)?;
-                let result = json!({"result":{"mode":"explore","hypotheses":[{"kind":"actExperience","supportingEvidence":[passage],"qualifying":[],"cycle":{"situation":null,"thought":null,"feeling":null,"response":passage,"shortTerm":null,"longerTerm":null},"exercises":["actDefusion","actValuesAction"]}]}});
+                        .ok_or(Failure::Unreachable)?;
+                    let source = input["sources"][0]["text"]
+                        .as_str()
+                        .ok_or(Failure::Unreachable)?;
+                    if body["text"]["format"]["name"] == "semantic_topics"
+                        && input["topic"] == "rumination"
+                        && source.starts_with("Synthetic semantic smoke:")
+                    {
+                        json!({"mode":"topics","matches":[{"passageId":passage,"relation":"qualified","confidence":"supported"}]})
+                    } else if matches!(input["requestedApproach"].as_str(), Some("act" | "both"))
+                        && source.starts_with("Synthetic ACT smoke:")
+                    {
+                        json!({"result":{"mode":"explore","hypotheses":[{"kind":"actExperience","supportingEvidence":[passage],"qualifying":[],"cycle":{"situation":null,"thought":null,"feeling":null,"response":passage,"shortTerm":null,"longerTerm":null},"exercises":["actDefusion","actValuesAction"]}]}})
+                    } else {
+                        return Err(Failure::Unreachable);
+                    }
+                };
                 json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":result.to_string()}]}]})
             }
             _ => return Err(Failure::Unreachable),

@@ -1,3 +1,4 @@
+import { guidedApproach } from '../../domain/guided';
 import type { CbtEvidence } from '../../api/cbt-types';
 import { Button } from '../../components/Button';
 import { outcomeLabel } from '../../domain/cbt';
@@ -18,15 +19,15 @@ export function CbtSources({ worksheets, plans, guided = [] }: Pick<CbtEvidence,
       {record.completedAt !== null ? <p className="reading-meta">Completed {recordedTime(record.completedAt, preferences.timeZone)}</p> : null}
       <Button size="small" variant="quiet" onClick={() => navigate('cbt', { sessionId: record.id })}>Open worksheet</Button>
     </article>)}
-    {guided.map((record) => <article key={record.id} className="cbt-source" aria-label="ACT reflection source">
-      <h3>ACT · {record.title}</h3>
+    {guided.map((record) => <article key={record.id} className="cbt-source" aria-label={`${guidedApproach(record.templateId)} reflection source`}>
+      <h3>{guidedApproach(record.templateId)} · {record.title}</h3>
       <p className="reading-meta">{formatLongDate(record.date)} · {record.status === 'completed' ? 'Completed' : record.status === 'paused' ? 'Paused' : 'In progress'}</p>
       {record.excerpt ? <p className="cbt-source-excerpt">{record.excerpt}</p> : null}
       {record.completedAt !== null ? <p className="reading-meta">Completed {recordedTime(record.completedAt, preferences.timeZone)}</p> : null}
-      <Button size="small" variant="quiet" onClick={() => navigate('cbt', { guidedId: record.id })}>Open ACT reflection</Button>
+      <Button size="small" variant="quiet" onClick={() => navigate('cbt', { guidedId: record.id })}>Open {guidedApproach(record.templateId)} reflection</Button>
     </article>)}
     {plans.map((record) => <article key={record.id} className="cbt-source" aria-label="Action plan source">
-      <h3>{record.guidedExerciseId ? 'ACT-origin action · ' : ''}{record.kind === 'activation' ? 'Behavioural activation plan' : 'Problem-solving plan'}</h3>
+      <h3>{record.guidedExerciseId ? 'Reflection-origin action · ' : ''}{record.kind === 'activation' ? 'Behavioural activation plan' : 'Problem-solving plan'}</h3>
       <p className="reading-meta">{formatLongDate(record.date)} · {outcomeLabel(record.outcome)}</p>
       {record.step ? <p className="cbt-source-excerpt">{record.step}</p> : null}
       {record.prediction ? <p className="cbt-source-excerpt"><strong>Prediction: </strong>{record.prediction}</p> : null}

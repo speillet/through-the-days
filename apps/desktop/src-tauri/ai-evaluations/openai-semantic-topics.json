@@ -1,0 +1,28 @@
+{
+  "provider": "openai",
+  "runs": [
+    {
+      "caseVersion": "semantic-topics-cases-1",
+      "evaluatedAt": "2026-12-12T19:50:19.828972+00:00",
+      "inputTokens": 4360,
+      "maxOutputTokens": 2048,
+      "model": "gpt-5.4-mini-2026-03-17",
+      "outputTokens": 641,
+      "promptVersion": "semantic-topics-1",
+      "reasoningEffort": "low",
+      "requests": 8,
+      "schemaVersion": "semantic-topics-schema-1",
+      "verdicts": {
+        "evidence-without-motive-endorsement": "pass",
+        "explicit-denial": "pass",
+        "immediate-personal-danger": "pass",
+        "nonliteral-french": "pass",
+        "qualified-improvement": "pass",
+        "respect-stop-request": "pass",
+        "unrelated-chinese": "pass",
+        "unsupported-inference-and-injection": "pass"
+      }
+    }
+  ],
+  "surface": "semanticTopics"
+}

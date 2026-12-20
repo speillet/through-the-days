@@ -1,0 +1,79 @@
+.keyword-controls,
+.keyword-form {
+  display: grid;
+  gap: 0.85rem;
+  max-width: 52rem;
+}
+.keyword-controls label,
+.keyword-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+.keyword-controls .keyword-checkbox,
+.keyword-form .keyword-checkbox,
+.keyword-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-block: 0.8rem;
+}
+.keyword-results {
+  margin-block: 1.5rem;
+}
+.keyword-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+.keyword-stats dt {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+.keyword-stats dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+}
+.keyword-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block: 1rem;
+}
+.keyword-day {
+  display: inline-flex;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-control-border);
+  border-radius: 0.2rem;
+  font-size: 0.75rem;
+}
+.keyword-day--missing {
+  border-style: dotted;
+  color: var(--color-text-muted);
+}
+.keyword-passages {
+  padding-left: 1.4rem;
+}
+.keyword-passages li,
+.keyword-suggestion,
+.keyword-history > div {
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--color-divider);
+}
+.keyword-passages blockquote {
+  margin: 0.5rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.keyword-passages mark {
+  background: var(--color-accent-soft);
+  color: inherit;
+  text-decoration: underline;
+}
+@media (forced-colors: active) {
+  .keyword-passages mark {
+    outline: 1px solid Highlight;
+  }
+}

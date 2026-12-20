@@ -1,6 +1,6 @@
 # Tasks for AI providers and writing corrections
 
-Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections of Today's writing (1.1, 3.1) are delivered; no model is offered, so no correction action appears, until the owner's live evaluation (3.4) records a passing run. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Worksheet-answer corrections wait for add-cbt-companion's manual worksheets.
+Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections of Today's writing, Weekly Review notes and seven-stage thought-record answers (1.1, 3.1–3.3) are delivered; no model is offered, so no correction action appears, until the owner's live evaluation (3.4) records a passing run. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Task 3.3 is verified; the shared interpreting-assistant policy closure, live correction evaluation and further correction-provider tasks remain open (9/13 complete).
 
 ## 1. Shared policy and evaluation
 
@@ -21,8 +21,10 @@ Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections o
 
 - [x] 3.1 Today's writing: request, exact preview and consent, validated corrections, per-correction and accept-all review through the editor's normal save and undo; out-of-date corrections after edits; failures leave the text unchanged. Include slice tests and documentation.
   - Evidence: Vitest `WritingCorrections.test.tsx` (no action without a tested model; the preview names provider, model and length and shows exactly the segments sent; Cancel sends nothing; accept one, reject one, accept all, undo, out of date after an edit, nothing to correct, a refusal and a cancellation leave the text unchanged; consent asked for every request; no mark added) and `features/editor/corrections.test.ts` (segments, marks kept, punctuation inserted and deleted, Japanese and Thai text, out of date, relocation after an added paragraph, one undo for several corrections); Playwright `ai-corrections.spec.ts` in Chromium; `ai::tests` for the native request (only the consented segments are sent, the key only in its header, a check before the first request of a session, model gone, too long). The action is offered only once a model passed task 3.4.
-- [ ] 3.2 Weekly Review notes: the same flow through the notes save, including a notes conflict while corrections are open.
-- [ ] 3.3 CBT worksheet answers, once add-cbt-companion delivers the manual worksheets.
+- [x] 3.2 Weekly Review notes: the same flow through the notes save, including a notes conflict while corrections are open.
+  - Evidence: eight App cases in WeeklyCorrections.test.tsx, six compiled WebKit/Chromium cases, native exact-scope/metadata regression and all 94 synthetic native AI cases; full 661-case Rust workspace, strict Clippy/fmt/TypeScript, 839 interface cases, 308 browser cases, 21 hook cases and 23 rebuilt/signed isolated native scenarios pass. See docs/weekly-note-corrections.md. Existing model/live-evaluation gates stay unchanged.
+- [x] 3.3 CBT worksheet answers, once add-cbt-companion delivers the manual worksheets.
+  - Evidence: fifteen App cases, eight new compiled WebKit/Chromium cases, exact-scope/metadata regression and all 95 synthetic native AI cases; full 662-case Rust workspace, strict Clippy/fmt/TypeScript, 854 interface cases, 316 browser cases without retries, 21 hook cases and 23 rebuilt/signed isolated native scenarios pass. See docs/worksheet-answer-corrections.md. Model evaluation and activation gates remain unchanged.
 - [ ] 3.4 Run the correction cases for Claude Opus 5.5 and every other offered Claude model; record model and prompt versions and results before enabling them, and repeat for any changed version.
   - Ready for the owner: `ANTHROPIC_API_KEY=… npm run eval:corrections` (add `TTD_EVAL_MODEL=<model id>` for another model) appends the run to `src-tauri/ai-evaluations/claude.json`; commit that file to offer the models that passed. Not run here: it is billed to the owner's key.
 

@@ -1,0 +1,35 @@
+.question-section {
+  margin-block: var(--space-6);
+  max-width: 52rem;
+}
+.question-prompt label,
+.question-dialog {
+  display: grid;
+  gap: var(--space-3);
+}
+.question-prompt textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+.question-interpretations {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-4);
+  max-width: 68ch;
+}
+.question-saved {
+  margin-block: var(--space-5);
+  padding-block-start: var(--space-4);
+  border-top: 1px solid var(--color-divider);
+}
+.question-preview {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 45vh;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+}
+.question-view details {
+  margin-block: var(--space-3);
+}

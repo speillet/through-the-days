@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useApiPort, toCommandError } from '../../api/client';
 import { Button } from '../../components/Button';
-import { TAB_STOP } from '../../components/keyboard';
 import { Notice } from '../../components/Notice';
 import { pluralise } from '../../domain/copy';
 import { formatLongDate, isIsoDate, isoWeekStart, stepDays } from '../../domain/dates';
@@ -13,6 +12,7 @@ import { Coverage } from './Timeline';
 import { useReading, useReadingQuery } from './state';
 import { CbtSources } from './CbtSources';
 import { unsaved } from './notes';
+import { WeeklyNotesEditor } from './WeeklyNotesEditor';
 
 /** The Monday of a date's ISO week; a date the interface cannot read is kept for the journal to refuse. */
 function weekOf(date: string): string {
@@ -30,10 +30,6 @@ export function WeeklyView() {
   // the week shown are focused or not yet saved: a reflection stays with the week it is about.
   const [followed, setFollowed] = useState(today);
   const [writing, setWriting] = useState(false);
-  // A field removed while focused gets no blur event.
-  const notesField = useCallback((field: HTMLTextAreaElement | null) => {
-    if (!field) setWriting(false);
-  }, []);
   const selected = date ?? followed;
   const week = weekOf(selected);
   const { visibility } = usePreferences();
@@ -180,21 +176,9 @@ export function WeeklyView() {
       ) : null}
       {data || notes.has(weekKey) ? (
           <section className="weekly-notes" aria-label="Your weekly reflection">
-            <label className="reading-field">
-              Your notes
-              <textarea
-                ref={notesField}
-                tabIndex={TAB_STOP}
-                rows={7}
-                value={draft.value}
-                onFocus={() => setWriting(true)}
-                onBlur={() => setWriting(false)}
-                onChange={(event) => notes.change(weekKey, event.target.value)}
-                placeholder="What would you like to remember about this week?"
-              />
-            </label>
+            <WeeklyNotesEditor key={weekKey} week={weekKey} notes={notes} onWriting={setWriting} />
             <div className="reading-row">
-              <p role={draft.error ? 'alert' : 'status'}>
+              <p role={draft.error ? 'alert' : 'status'} aria-label="Notes save status">
                 {draft.error ?? (draft.conflict ? 'Not saved' : pending ? 'Saving…' : 'Saved')}
               </p>
               {draft.conflict ? null : (

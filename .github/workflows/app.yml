@@ -48,9 +48,9 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all --check
       - name: Lint
-        run: cargo clippy -p journal-core --all-targets --locked -- -D warnings
+        run: cargo clippy -p journal-core -p practice-models --all-targets --locked -- -D warnings
       - name: Test with synthetic journals
-        run: cargo test -p journal-core --locked
+        run: cargo test -p journal-core -p practice-models --locked
 
   desktop-shell:
     name: Desktop shell (macOS)

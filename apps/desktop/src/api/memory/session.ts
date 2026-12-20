@@ -30,8 +30,10 @@ const PREVIEW_DATA_LOCATION = "Browser preview storage (synthetic data only)";
 const ERASE_CONFIRMATION = "ERASE";
 
 export interface MemoryApiOptions {
+  journalQuestions?: import("./questions").QuestionFixture;
   /** Explicit synthetic journal-analysis transport for isolated browser tests only. */
   journalAnalysis?: JournalAnalysisFixture;
+  semanticTopics?: import("./semantic").SemanticFixture;
   /** Defaults to window.localStorage (or a private in-memory store when unavailable). */
   storage?: Storage;
   /** Clock for today, trash retention and backup times. */
@@ -278,6 +280,12 @@ export function createMemorySession(
     entriesOf(state).filter((item) => item.trashedAt === null).length;
 
   const holdsReadingRecords = (state: PersistedState): boolean =>
+    Object.keys(state.journal.memoryIds ?? {}).length > 0 ||
+    Object.keys(state.journal.questionIds ?? {}).length > 0 ||
+    (state.journal.goalIds?.length ?? 0) > 0 ||
+    (state.journal.semanticIds?.length ?? 0) > 0 ||
+    (state.journal.keywords?.keywords.length ?? 0) > 0 ||
+    (state.journal.tags?.tags.length ?? 0) > 0 ||
     (state.journal.milestones ?? []).length > 0 ||
     Object.values(state.journal.weeklyReviews ?? {}).some(
       (review) => review.notes !== "",

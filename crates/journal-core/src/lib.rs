@@ -8,6 +8,15 @@ mod domains;
 mod error;
 mod persistence;
 mod preservation;
+pub use domains::reading::memory::{
+    MEMORY_BYTES, MEMORY_EXCERPT, MEMORY_FIELDS, MEMORY_METHOD, MEMORY_OFFSETS, MemoryCoverage,
+    MemoryExcerpt, MemoryQuery, MemoryResult, MemorySourceRef,
+};
+pub use domains::reading::memory_cards::{MEMORY_CARD_METHOD, MemoryCard, MemoryCardView};
+pub use domains::reading::topic_recall::{
+    TopicRecallAnalysis, TopicRecallChoice, TopicRecallCoverage, TopicRecallExcerpt,
+    TopicRecallQuery, TopicRecallReport, TopicRecallSource,
+};
 
 pub(crate) use domains::journal::{emotions, model, preferences};
 pub(crate) use domains::practice::{
@@ -17,6 +26,14 @@ pub(crate) use domains::practice::{
 pub(crate) use domains::reading::{queries as reading, reviews};
 pub(crate) use persistence::{schema, store};
 pub(crate) use preservation::{files as fsutil, plan, recovery, registry};
+
+pub use domains::exploration::keywords::{
+    Keyword, KeywordCounts, KeywordDay, KeywordLibrary, KeywordMatch, KeywordMethod, KeywordReport,
+    KeywordRequest, KeywordRun, KeywordSelection, KeywordSourceRevision, KeywordTagSuggestion,
+};
+pub use domains::exploration::tags::{
+    KeywordTagProvenance, Tag, TagAnnotation, TagChange, TagKind, TagLibrary, TagOrigin, TagTarget,
+};
 
 pub use action_plans::{CbtActionPlan, CbtEffort, CbtOutcome, CbtPlanKind, CbtPlanTrashItem};
 pub use cbt::{CbtAnswer, CbtSession, CbtStatus, CbtTrashItem, RetainedCbtPrompt};
@@ -57,3 +74,42 @@ pub use store::{Journal, TrashItem, erase_journal_files};
 pub mod fs {
     pub use crate::fsutil::{TEMPORARY_PREFIX, sync_directory, write_file_atomically};
 }
+
+pub use domains::goals::calculation::{GoalPeriod, GoalReport};
+pub use domains::goals::model::{
+    Goal, GoalAudit, GoalChange, GoalColour, GoalDefinition, GoalEvent, GoalEventInput,
+    GoalEventKind, GoalMode, GoalSurface, GoalUnit, GoalVisibility,
+};
+
+pub use domains::exploration::semantic::model::{
+    SemanticFieldSelection, SemanticManifest, SemanticPassage, SemanticSelection, SemanticSource,
+    SemanticSourceChoice,
+};
+
+pub use domains::exploration::semantic::model::{
+    SemanticConfidence, SemanticMode, SemanticModelMatch, SemanticModelReply, SemanticRelation,
+    SemanticReview,
+};
+
+pub use domains::exploration::semantic::retention::{
+    SemanticCounts, SemanticMethod, SemanticReviewedMatch, SemanticRun, SemanticRunView,
+};
+
+pub use domains::exploration::semantic::model::{
+    SEMANTIC_BYTES, SEMANTIC_CATALOGUE, SEMANTIC_DATES, SEMANTIC_FIELDS, SEMANTIC_PASSAGES,
+};
+pub use domains::reading::question_answers::{
+    QuestionAnswer, QuestionAnswerView, QuestionMethod, QuestionRetention, QuestionReview,
+    QuestionReviewedInterpretation, QuestionSourcePointer,
+};
+pub use domains::reading::questions::{
+    QUESTION_CONTEXT_VERSION, QuestionInterpretation, QuestionKind, QuestionManifest, QuestionMode,
+    QuestionModelReply, QuestionPassage,
+};
+
+pub use domains::reading::patterns::{
+    PATTERN_METHOD, PATTERN_MINIMUM_DATES, PatternDifference, PatternGoalChoice, PatternGroup,
+    PatternGrouping, PatternKeywordChoice, PatternKeywordCounts, PatternKeywordMeta,
+    PatternKeywordSelection, PatternMetric, PatternOptions, PatternOutcomes, PatternRange,
+    PatternReport, PatternRequest, PatternSelection, PatternSlot, PatternSource,
+};

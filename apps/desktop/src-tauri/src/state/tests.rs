@@ -442,7 +442,7 @@ fn retry_after_the_owner_exits_protects_and_upgrades_a_schema_six_journal() {
     assert_eq!(blocked.retry_startup(noon()).state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(7)
+        Some(14)
     );
     assert_eq!(blocked.lock().list_entries().unwrap().len(), 2);
     let backups = blocked.list_backups().unwrap();
@@ -3417,7 +3417,7 @@ fn schema_five_waits_for_backup_then_enables_expanded_emotions_at_launch() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(7)
+        Some(14)
     );
     assert_eq!(list_backups(&fixture.folder()).unwrap().len(), 1);
     assert_eq!(app.lock().list_entries().unwrap()[0].emotion, "calm");
@@ -3482,7 +3482,7 @@ fn original_and_expanded_emotions_recover_through_native_state_and_restart() {
     assert_eq!(app.lock().list_trash().unwrap(), trash);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(7)
+        Some(14)
     );
     drop(app);
     let reopened = fixture.launch();
@@ -3514,7 +3514,7 @@ fn schema_six_waits_for_a_verified_backup_before_guided_act_writes() {
     assert_eq!(app.startup_status().state, StartupState::Ready);
     assert_eq!(
         journal_core::schema_version(&fixture.paths().journal).unwrap(),
-        Some(7)
+        Some(14)
     );
     let mut draft =
         journal_core::GuidedExercise::new("2026-12-03", "act.defusion.v1", None).unwrap();
@@ -3640,4 +3640,417 @@ fn guided_only_and_trash_only_data_get_native_safety_backup_and_recover_after_re
             vec![first, edited]
         );
     }
+}
+
+#[test]
+fn tag_only_records_get_a_safety_backup_and_recover_after_restart() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    let tags = app
+        .lock()
+        .journal()
+        .unwrap()
+        .change_tags(
+            journal_core::TagChange::CreateAndAssign {
+                tag: journal_core::Tag::new("Synthetic project"),
+                target: journal_core::TagTarget::Date {
+                    date: "2026-12-10".into(),
+                },
+            },
+            0,
+        )
+        .unwrap();
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(
+        app.lock()
+            .journal()
+            .unwrap()
+            .tags()
+            .unwrap()
+            .tags
+            .is_empty()
+    );
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|backup| backup.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert_eq!(
+        fixture.launch().lock().journal().unwrap().tags().unwrap(),
+        tags
+    );
+}
+
+#[test]
+fn keyword_only_records_get_a_safety_backup_with_method_versions() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    let keyword = journal_core::Keyword::new("Synthetic purpose");
+    app.lock()
+        .journal()
+        .unwrap()
+        .save_keyword(keyword.clone(), 0)
+        .unwrap();
+    app.lock()
+        .journal()
+        .unwrap()
+        .analyse_keywords(
+            &journal_core::KeywordRequest {
+                from: "2026-12-10".into(),
+                to: "2026-12-10".into(),
+                selection: journal_core::KeywordSelection::Saved {
+                    id: keyword.id,
+                    method: journal_core::KeywordMethod::Exact,
+                },
+            },
+            noon().timestamp(),
+        )
+        .unwrap();
+    let original = app.lock().journal().unwrap().keyword_library().unwrap();
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(
+        app.lock()
+            .journal()
+            .unwrap()
+            .keyword_library()
+            .unwrap()
+            .keywords
+            .is_empty()
+    );
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|backup| backup.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert_eq!(
+        fixture
+            .launch()
+            .lock()
+            .journal()
+            .unwrap()
+            .keyword_library()
+            .unwrap(),
+        original
+    );
+}
+
+#[test]
+fn goal_only_journal_requires_safety_backup_and_recovers_independent_history() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    let definition =
+        journal_core::GoalDefinition::new("Synthetic native goal", "2026-11-01T10:00", "UTC");
+    let goal = app
+        .lock()
+        .journal()
+        .unwrap()
+        .change_goal(
+            journal_core::GoalChange::Save {
+                definition,
+                revision: 0,
+            },
+            noon().timestamp(),
+        )
+        .unwrap();
+    app.lock()
+        .journal()
+        .unwrap()
+        .change_goal(
+            journal_core::GoalChange::Record {
+                goal_id: goal.definition.id,
+                revision: goal.revision,
+                event: journal_core::GoalEventInput::new(
+                    journal_core::GoalEventKind::Urge,
+                    "2026-11-20T10:00",
+                ),
+                confirmed_lapse: false,
+            },
+            noon().timestamp(),
+        )
+        .unwrap();
+    let original = app.lock().journal().unwrap().goals().unwrap();
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(app.lock().journal().unwrap().goals().unwrap().is_empty());
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|b| b.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert_eq!(
+        fixture.launch().lock().journal().unwrap().goals().unwrap(),
+        original
+    );
+}
+
+#[test]
+fn semantic_identity_only_journal_still_gets_a_safety_backup_before_replacement() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    // Content-free deletion/retry identities must receive the same safety protection.
+    rusqlite::Connection::open(&fixture.paths().journal)
+        .unwrap()
+        .execute(
+            "INSERT INTO semantic_ids(id) VALUES('550e8400-e29b-41d4-a716-446655440000')",
+            [],
+        )
+        .unwrap();
+    assert!(
+        app.lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
+    );
+    let outcome = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(outcome.safety_backup);
+    assert!(
+        !app.lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
+    );
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|b| b.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    assert!(
+        fixture
+            .launch()
+            .lock()
+            .journal()
+            .unwrap()
+            .holds_semantic_records()
+            .unwrap()
+    );
+}
+
+#[test]
+fn memory_cards_and_creation_identities_get_native_safety_recovery_without_an_entry() {
+    for keep_card in [false, true] {
+        let fixture = Fixture::new();
+        let app = ready_with_backups(&fixture);
+        app.backup_now(noon).unwrap();
+        let empty = app.list_backups().unwrap().remove(0);
+        let id = "550e8400-e29b-41d4-a716-446655440000";
+        let connection = rusqlite::Connection::open(&fixture.paths().journal).unwrap();
+        connection
+            .execute(
+                "INSERT INTO memory_ids(id,creation_hash) VALUES(?1,?2)",
+                rusqlite::params![id, "0".repeat(64)],
+            )
+            .unwrap();
+        if keep_card {
+            // A valid source-linked card after its original entry was permanently removed.
+            let card = json!({"id":id,"revision":1,"createdAt":noon().timestamp(),"title":"Synthetic chosen memory",
+                "hidden":false,"date":"2026-11-22","slot":"morning","method":"source-linked-memory-v1","offsets":"utf16-code-units-half-open-field-v1",
+                "source":{"entryId":"550e8400-e29b-41d4-a716-446655440001","entryRevision":1,"field":"writing","startOffset":0,"endOffset":2,"fingerprint":"1".repeat(64)}});
+            connection
+                .execute(
+                    "INSERT INTO memory_cards(id,payload) VALUES(?1,?2)",
+                    rusqlite::params![id, card.to_string()],
+                )
+                .unwrap();
+        }
+        drop(connection);
+        assert!(
+            app.lock()
+                .journal()
+                .unwrap()
+                .holds_memory_records()
+                .unwrap()
+        );
+        let outcome = app
+            .lock()
+            .restore_backup(
+                RestoreSource::Registered { name: empty.name },
+                PASSPHRASE,
+                false,
+                noon() + Duration::minutes(1),
+            )
+            .unwrap();
+        assert!(outcome.safety_backup);
+        assert!(
+            !app.lock()
+                .journal()
+                .unwrap()
+                .holds_memory_records()
+                .unwrap()
+        );
+        let safety = app
+            .list_backups()
+            .unwrap()
+            .into_iter()
+            .find(|b| b.created_at == noon().timestamp() + 60)
+            .unwrap();
+        app.lock()
+            .restore_backup(
+                RestoreSource::Registered { name: safety.name },
+                PASSPHRASE,
+                false,
+                noon() + Duration::minutes(2),
+            )
+            .unwrap();
+        drop(app);
+        let restarted = fixture.launch();
+        assert!(
+            restarted
+                .lock()
+                .journal()
+                .unwrap()
+                .holds_memory_records()
+                .unwrap()
+        );
+        let cards = restarted
+            .lock()
+            .journal()
+            .unwrap()
+            .memory_cards(true)
+            .unwrap();
+        assert_eq!(cards.len(), usize::from(keep_card));
+        if let Some(card) = cards.first() {
+            assert!(!card.current);
+            assert!(card.excerpt.is_none());
+        }
+    }
+}
+#[test]
+fn question_identity_only_journal_gets_native_safety_recovery_before_replacement() {
+    let fixture = Fixture::new();
+    let app = ready_with_backups(&fixture);
+    app.backup_now(noon).unwrap();
+    let empty = app.list_backups().unwrap().remove(0);
+    let connection = rusqlite::Connection::open(&fixture.paths().journal).unwrap();
+    connection
+        .execute(
+            "INSERT INTO question_ids(id,creation_hash) VALUES(?1,?2)",
+            rusqlite::params!["550e8400-e29b-41d4-a716-446655440000", "0".repeat(64)],
+        )
+        .unwrap();
+    drop(connection);
+    let result = app
+        .lock()
+        .restore_backup(
+            RestoreSource::Registered { name: empty.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(1),
+        )
+        .unwrap();
+    assert!(result.safety_backup);
+    assert!(
+        !app.lock()
+            .journal()
+            .unwrap()
+            .holds_question_records()
+            .unwrap()
+    );
+    let safety = app
+        .list_backups()
+        .unwrap()
+        .into_iter()
+        .find(|b| b.created_at == noon().timestamp() + 60)
+        .unwrap();
+    app.lock()
+        .restore_backup(
+            RestoreSource::Registered { name: safety.name },
+            PASSPHRASE,
+            false,
+            noon() + Duration::minutes(2),
+        )
+        .unwrap();
+    drop(app);
+    let restarted = fixture.launch();
+    assert!(
+        restarted
+            .lock()
+            .journal()
+            .unwrap()
+            .holds_question_records()
+            .unwrap()
+    );
 }
