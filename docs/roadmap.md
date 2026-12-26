@@ -15,7 +15,7 @@ Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with 
 | 5 | Planning artifacts | Supported ChatGPT export formats/sizes (O-008), then import and auditable cross-source analysis |
 | 6 | Existing local encrypted protection, advanced to phase 1 | Distribution targets/signing (O-007), selected private round trips (O-011), approved Hugo aggregates |
 
-The three mechanical correction workflows share consent and review. Live correction evaluations and OpenRouter remain open. See [the provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) for the current limits. D-044 keeps human-support resources local and available on request.
+The current product continuation completes **3a task 3.3: seven-stage thought-record answer corrections** (9/13 provider/correction tasks), using the existing evaluation gate. It does not activate a model, complete phase 3a, or advance phases 5–6. D-044 resolves O-005: mechanical corrections only, with local human-support resources opened on request. The two recent DDD refactors improve Practice ownership without constituting another product milestone. See [development status](development-status.md) for actual checks and [thought-record correction use](worksheet-answer-corrections.md) for scope.
 
 Original section numbering is retained for source references.
 
@@ -56,7 +56,7 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 
 ### Phase 3 — Deterministic CBT, then optional AI
 
-The five interpreting surfaces now require their own complete stance evidence under D-008. The Ask My Journal model remains gated until its independent evaluation passes.
+Phase 3a task 1.2 now requires separate evidence for the shared stance across all five interpreting surfaces (D-008). The [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) tracks progress since the task 3.3 milestone. The Ask My Journal model remains gated until its independent evaluation passes.
 
 - [x] Seven-step **thought record** available without AI and saved after each step.
 - [x] Extend behavioural activation/action plans into optional experiments: prediction, feasible step, optional single review reminder, observed outcome and lesson. No AI is necessary.
