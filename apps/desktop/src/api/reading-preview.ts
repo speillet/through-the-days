@@ -121,7 +121,9 @@ export function previewReport(entries: Entry[], request: SearchRequest): Reading
       observations: selected
         .filter((entry) => entry.date === date)
         .sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'morning' ? -1 : 1))
-        .map(({ id, slot, mood, energy, pride, progress }) => ({ id, slot, mood, energy, pride, progress })),
+        .map(({ id, slot, mood, energy, pride, progress, actions }) => ({
+          id, slot, mood, energy, pride, progress, activityCount: actions.length || null,
+        })),
     });
     if (date === to) break;
   }

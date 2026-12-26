@@ -10,6 +10,7 @@ import { quadrantFor } from '../../domain/emotions';
 import { useToday } from '../../state/clock';
 import { usePreferences } from '../../state/preferences';
 import { EntryPreview, Filters } from './shared';
+import { MiniTimeline } from './Timeline';
 import { useReading, useReadingQuery, useReadingSelection } from './state';
 
 export function CalendarView({ journal = false }: { journal?: boolean }) {
@@ -121,6 +122,7 @@ export function CalendarView({ journal = false }: { journal?: boolean }) {
           </section>
         </div>
       )}
+      {!journal ? <MiniTimeline date={selected} filters={filters} onSelect={setDate} /> : null}
     </div>
   );
 }

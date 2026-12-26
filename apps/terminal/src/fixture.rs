@@ -194,6 +194,7 @@ impl Entries for Fixture {
                         energy: entry.energy,
                         pride: entry.pride,
                         progress: entry.progress,
+                        activity_count: (!entry.actions.is_empty()).then_some(entry.actions.len()),
                     })
                     .collect(),
             })

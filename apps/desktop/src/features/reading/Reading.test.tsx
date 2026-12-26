@@ -40,7 +40,8 @@ it('opens both calendar slots and reads a complete long entry once in Book View'
   const user = userEvent.setup();
   expect(await screen.findByRole('heading', { name: 'Calendar' })).toBeInTheDocument();
   expect(await screen.findByText('Mood 5/10 (neutral)')).toBeInTheDocument();
-  expect(screen.getByText('Mood 7/10')).toBeInTheDocument();
+  const preview = within(screen.getByRole('region', { name: 'Selected date' }));
+  expect(preview.getByText('Mood 7/10')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Read Morning in Book View' }));
   const article = await screen.findByRole('article', { name: 'Morning journal entry' });
   expect(within(article).getByText('Synthetic passage 1.')).toBeInTheDocument();
@@ -174,6 +175,94 @@ it('finds a partly bold word by the whole word and shows its excerpt without add
   await user.paste('noon');
   expect(search).toHaveValue('afternoon');
   expect((await screen.findByText(excerpt)).textContent).toBe(excerpt);
+});
+
+it('keeps reported activities distinct from plans, wins and scores, and restores measures after focus', async () => {
+  const api = createMemoryApi({
+    storage: createMemoryStorage(),
+    now: () => new Date('2026-11-22T12:00:00Z'),
+  });
+  const morning = newDraft('2026-11-20', 'morning', 'Europe/Paris');
+  morning.mood = 2;
+  morning.pride = 8;
+  morning.actions = [
+    { id: 'synthetic-rest', text: 'Synthetic rest', category: 'rest' },
+    { id: 'synthetic-walk', text: 'Synthetic walk', category: 'other' },
+  ];
+  await api.saveEntry(morning);
+  const evening = newDraft('2026-11-20', 'evening', 'Europe/Paris');
+  evening.reflection.intention = 'Synthetic plan to read tomorrow.';
+  evening.reflection.proudOf = 'Synthetic pride.';
+  await api.saveEntry(promotePride(evening));
+  await api.saveEntry({
+    ...newDraft('2026-11-21', 'morning', 'Europe/Paris'),
+    actions: [{ id: 'synthetic-private', text: 'Synthetic activity', category: 'rest' }],
+    includeInInsights: false,
+  });
+  const user = userEvent.setup();
+  const mounted = render(<App api={api} initialView="trends" />);
+  const list = within(await screen.findByRole('list', { name: 'Recorded days and gaps' }));
+  const activities = screen.getByRole('checkbox', { name: 'Logged activities' });
+  expect(activities).not.toBeChecked();
+  await user.click(activities);
+  expect(await list.findByText('Activities 2')).toBeVisible();
+  expect(list.getByText('Activities —')).toBeVisible();
+  expect(list.getByText('Mood 2/10')).toBeVisible();
+  expect(list.getByText('Pride 8/10')).toBeVisible();
+  expect(screen.getByText('2 activities, n=1')).toBeVisible();
+  expect(list.getAllByText('No entry')).toHaveLength(13);
+  await user.click(screen.getByRole('checkbox', { name: 'Pride' }));
+  const focus = screen.getByRole('button', { name: 'See what moved forward' });
+  await user.click(focus);
+  expect(list.queryByText('Mood 2/10')).toBeNull();
+  expect(list.getByText('Pride 8/10')).toBeVisible();
+  await user.click(focus);
+  expect(list.queryByText('Pride 8/10')).toBeNull();
+  expect(list.getByText('Mood 2/10')).toBeVisible();
+  await waitFor(async () => expect((await api.getPreferences()).timelineMetrics).toContain('activities'));
+  mounted.unmount();
+  render(<App api={api} initialView="calendar" />);
+  const recent = within(await screen.findByRole('region', { name: 'Recent journal days' }));
+  expect(await recent.findByText('Activities 2')).toBeVisible();
+  await user.click(recent.getByRole('button', { name: /Friday 20 November 2026/ }));
+  expect(await screen.findByRole('heading', { name: 'Friday 20 November 2026' })).toBeVisible();
+});
+
+it('counts two activity slots on one date and recalculates totals for the chosen slot', async () => {
+  const api = createMemoryApi({
+    storage: createMemoryStorage(),
+    now: () => new Date('2026-11-22T12:00:00Z'),
+  });
+  await api.setPreferences({ ...(await api.getPreferences()), timelineMetrics: ['activities'] });
+  for (const slot of ['morning', 'evening'] as const) {
+    await api.saveEntry({
+      ...newDraft('2026-11-22', slot, 'Europe/Paris'),
+      actions: [{ id: `synthetic-rest-${slot}`, text: 'Synthetic rest', category: 'rest' }],
+    });
+  }
+  render(<App api={api} initialView="trends" />);
+  expect(await screen.findByText('2 activities, n=2')).toBeVisible();
+  expect(screen.getByText('1 recorded day of 14', { selector: 'span' })).toBeVisible();
+  expect(screen.getAllByText('Activities 1')).toHaveLength(2);
+  await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Slot filter' }), 'evening');
+  expect(await screen.findByText('1 activity, n=1')).toBeVisible();
+  const timeline = within(screen.getByRole('list', { name: 'Recorded days and gaps' }));
+  expect(timeline.getByText('Evening')).toBeVisible();
+  expect(timeline.queryByText('Morning')).toBeNull();
+  expect(timeline.getByText('Activities 1')).toBeVisible();
+});
+
+it.each([{ gentle: true }, { showScores: false }])('hides activity counts and focus with %o', async (setting) => {
+  const api = createMemoryApi({ storage: createMemoryStorage(), now: () => new Date('2026-11-22T12:00:00Z') });
+  await api.setPreferences({ ...(await api.getPreferences()), ...setting, timelineMetrics: ['activities'] });
+  await api.saveEntry({
+    ...newDraft('2026-11-22', 'morning', 'Europe/Paris'),
+    actions: [{ id: 'synthetic-rest', text: 'Synthetic rest', category: 'rest' }],
+  });
+  render(<App api={api} initialView="trends" />);
+  expect(await screen.findByText('Recorded')).toBeVisible();
+  expect(screen.queryByText(/Activities 1|Logged activities|See what moved forward|1 activity/i)).toBeNull();
+  expect((await api.getPreferences()).timelineMetrics).toEqual(['activities']);
 });
 
 it('keeps historical timeline ranges, slot values and gaps, and remembers every hidden series', async () => {
@@ -332,7 +421,7 @@ it('lists the sources of the week of 27 December 9999, which the journal ends on
         date,
         observations:
           date === saved.date
-            ? [{ id: saved.id, slot: saved.slot, mood: 6, energy: null, pride: null, progress: null }]
+            ? [{ id: saved.id, slot: saved.slot, mood: 6, energy: null, pride: null, progress: null, activityCount: null }]
             : [],
       })),
     },

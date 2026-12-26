@@ -2,6 +2,27 @@
 
 use journal_core::{Depth, Entry, Error, Journal, Preferences, Slot};
 
+#[test]
+fn activities_are_opt_in_and_can_be_the_only_saved_timeline_measure() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("journal.sqlite");
+    let journal = Journal::open(&path).unwrap();
+    let mut preferences = journal.preferences().unwrap();
+    assert!(
+        !preferences
+            .timeline_metrics
+            .iter()
+            .any(|metric| metric == "activities")
+    );
+    preferences.timeline_metrics = vec!["activities".into()];
+    journal.set_preferences(&preferences).unwrap();
+    drop(journal);
+    assert_eq!(
+        Journal::open(&path).unwrap().preferences().unwrap(),
+        preferences
+    );
+}
+
 /// journal-entries — Chosen civil date / Travel; product-guardrails — Gentle view preferences.
 #[test]
 fn time_zone_changes_only_new_defaults_and_gentle_view_preserves_preferences() {

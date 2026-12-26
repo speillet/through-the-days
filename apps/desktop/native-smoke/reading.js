@@ -73,6 +73,12 @@
       restoreGentle.click(); await waitFor(() => !restoreGentle.checked, 'restored display preference');
       await open('Trends');
       await waitFor(() => text(document.body).includes('Mean 2/10, n=1') && text(document.body).includes('Mean 3/10, n=1'), 'native descriptive report');
+      (await waitFor(() => field('Logged activities'), 'optional activity series')).click();
+      await waitFor(() => text(document.querySelector('.day-timeline')).includes('Activities —'), 'no reported action stays a gap');
+      button('See what moved forward').click();
+      await waitFor(() => text(document.querySelector('.day-timeline')).includes('Pride —') && !text(document.querySelector('.day-timeline')).includes('Mood 2/10'), 'temporary activity focus');
+      button('See what moved forward').click();
+      await waitFor(() => text(document.querySelector('.day-timeline')).includes('Mood 2/10'), 'restore saved measures');
       await open('Weekly Review');
       const weeklyNotes = await waitFor(() => field('Your notes'), 'weekly notes');
       fill(weeklyNotes, NOTES);

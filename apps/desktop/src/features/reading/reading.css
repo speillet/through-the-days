@@ -230,6 +230,7 @@
 }
 .series-controls {
   display: flex;
+  align-items: center;
   gap: 12px 24px;
   flex-wrap: wrap;
   border: 0;
@@ -295,6 +296,9 @@
 }
 .timeline-value[data-metric='pride'] {
   border-color: var(--family-unpleasant-low-strong);
+}
+.timeline-value[data-metric='activities'] {
+  border-color: var(--color-text-muted);
 }
 .mini-timeline {
   margin-top: 40px;

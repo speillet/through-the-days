@@ -331,6 +331,60 @@ fn deleting_a_milestone_removes_its_title_and_notes_from_the_open_journal_files(
 }
 
 #[test]
+fn logged_activity_is_a_nullable_count_of_reported_actions_in_each_eligible_slot() {
+    let directory = tempfile::tempdir().unwrap();
+    let journal = Journal::open(&directory.path().join("journal.sqlite")).unwrap();
+    let mut morning = Entry::draft("2026-11-22", Slot::Morning);
+    morning.mood = Some(2);
+    morning.pride = Some(8);
+    for (id, text) in [("rest", "Synthetic rest"), ("walk", "Synthetic walk")] {
+        morning.actions.push(Action {
+            id: id.into(),
+            text: text.into(),
+            category: "other".into(),
+        });
+    }
+    let mut morning = journal.save(morning).unwrap();
+    let mut evening = Entry::draft("2026-11-22", Slot::Evening);
+    evening.reflection.intention = "Synthetic plan to read tomorrow".into();
+    journal.save(evening).unwrap();
+    let request = SearchRequest {
+        from: Some("2026-11-21".into()),
+        to: Some("2026-11-22".into()),
+        ..Default::default()
+    };
+    let report = journal.reading_report(&request).unwrap();
+    assert!(report.days[0].observations.is_empty());
+    let slots = &report.days[1].observations;
+    assert_eq!(slots[0].id, morning.id);
+    assert_eq!((slots[0].mood, slots[0].pride), (Some(2), Some(8)));
+    assert_eq!(
+        (slots[0].activity_count, slots[1].activity_count),
+        (Some(2), None)
+    );
+    assert_eq!(report.actions, 2);
+    let evening_only = journal
+        .reading_report(&SearchRequest {
+            slot: Some(Slot::Evening),
+            ..request.clone()
+        })
+        .unwrap();
+    assert_eq!(evening_only.actions, 0);
+    assert_eq!(evening_only.days[1].observations[0].activity_count, None);
+    morning.actions.pop();
+    morning = journal.save(morning).unwrap();
+    assert_eq!(
+        journal.reading_report(&request).unwrap().days[1].observations[0].activity_count,
+        Some(1)
+    );
+    morning.include_in_insights = false;
+    journal.save(morning).unwrap();
+    let after = journal.reading_report(&request).unwrap();
+    assert_eq!((after.actions, after.entries), (0, 1));
+    assert_eq!(after.days[1].observations[0].activity_count, None);
+}
+
+#[test]
 fn reports_keep_slots_gaps_scored_drafts_and_per_metric_denominators() {
     let directory = tempfile::tempdir().unwrap();
     let journal = Journal::open(&directory.path().join("journal.sqlite")).unwrap();

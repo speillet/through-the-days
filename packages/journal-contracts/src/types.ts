@@ -81,7 +81,7 @@ export interface Preferences {
   /** Text size for the whole interface and the journal page; layout spacing is unchanged. */
   textScale: TextScale;
   timelineDays: 7 | 14 | 30;
-  timelineMetrics: ScoreMetric[];
+  timelineMetrics: TimelineMetric[];
 }
 
 export interface TrashItem {
@@ -237,6 +237,7 @@ export interface RestoreOutcome {
 }
 
 export type ScoreMetric = 'mood' | 'energy' | 'pride' | 'progress';
+export type TimelineMetric = ScoreMetric | 'activities';
 export interface SearchRequest {
   tagId?: string | null;
   text?: string;
@@ -261,6 +262,7 @@ export interface Observation {
   energy: number | null;
   pride: number | null;
   progress: number | null;
+  activityCount: number | null;
 }
 export interface DayObservations {
   date: string;

@@ -82,10 +82,12 @@ impl Preferences {
             return Err(Error::Document);
         }
         if ![7, 14, 30].contains(&self.timeline_days)
-            || self
-                .timeline_metrics
-                .iter()
-                .any(|m| !matches!(m.as_str(), "mood" | "energy" | "pride" | "progress"))
+            || self.timeline_metrics.iter().any(|m| {
+                !matches!(
+                    m.as_str(),
+                    "mood" | "energy" | "pride" | "progress" | "activities"
+                )
+            })
         {
             return Err(Error::Document);
         }

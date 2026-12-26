@@ -38,6 +38,10 @@ All reading views derive an effective selection from shared display preferences:
 
 Each derived metric carries its own observation count and distinct scored-date count, displayed against the shared civil-date span. Two slots on one day add two observations and one recorded date. An absent pride value contributes to neither denominator. This query contract does not alter the authoritative schema-3 backup format.
 
+### Phase 4 activity trends
+
+Use the existing report over filtered, eligible entries. Project only the number of reported actions per slot and leave it absent for an empty list. Count entries with activity and distinct dates separately from the activity total. Do not infer activity from notes, plans, wins or ratings. The new optional timeline measure uses the existing display preference list and stays out of numeric score filters and means. Existing settings and defaults remain unchanged. The temporary focus shows pride and activity together without persisting an override. The same 7/14/30-day timeline opens the chosen date from Trends, Today and Calendar.
+
 ### Weekly reviews and The Path So Far
 
 These are views over shared journal queries and provenance, not another editable journal or another metric engine. Reuse progress-insights aggregation rules and extend selectable measures with nullable perceived progress. Calendar/Book links carry the current range/filter context.

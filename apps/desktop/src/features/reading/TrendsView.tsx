@@ -7,7 +7,7 @@ import { useToday } from '../../state/clock';
 import { useNavigation } from '../../state/navigation';
 import { usePreferences } from '../../state/preferences';
 import { Filters } from './shared';
-import { Coverage, DayTimeline, RangeButtons, SeriesControls } from './Timeline';
+import { RangeButtons, Timeline } from './Timeline';
 import { useReading, useReadingQuery, useReadingSelection } from './state';
 
 export function TrendsView() {
@@ -44,7 +44,6 @@ export function TrendsView() {
       </header>
       <Filters includeDates={false} />
       <RangeButtons range={days} />
-      <SeriesControls />
       {error ? (
         <Notice tone="error">{error}</Notice>
       ) : data ? (
@@ -52,8 +51,7 @@ export function TrendsView() {
           <p className="reading-meta">
             {formatLongDate(data.from)} to {formatLongDate(data.to)}
           </p>
-          <Coverage report={data} />
-          <DayTimeline report={data} onSelect={(date) => navigate('today', { date })} />
+          <Timeline report={data} showCoverage onSelect={(date) => navigate('today', { date })} />
           <p className="reading-meta">
             Useful actions can coexist with difficult feelings. Intentions are never counted as completed
             actions. These observations do not establish cause or a mental-health grade.

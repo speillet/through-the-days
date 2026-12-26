@@ -17,7 +17,7 @@ Every numbered case in the [product acceptance tests](acceptance-tests.md), link
 | 11 | Idempotent import and distinct evidence kinds | 5 | [chatgpt-import](../openspec/changes/add-chatgpt-analytics/specs/chatgpt-import/spec.md) — Idempotent provenance |
 | 12 | Migration, backup, and restore integrity | 1, advanced by D-005 | [local-data-protection](../openspec/changes/build-offline-journal/specs/local-data-protection/spec.md) — Safe restore |
 | 13 | Partial skippable check-in survives restart | 1 | [daily-check-in](../openspec/changes/build-offline-journal/specs/daily-check-in/spec.md) — Skippable reflection |
-| 14 | Timeline ranges, both slots, gaps, navigation | 2 | [progress-insights](../openspec/changes/add-journal-reading/specs/progress-insights/spec.md) — Navigable progress timeline |
+| 14 | Timeline ranges, slots, gaps, activity coverage, temporary focus and navigation | 2 and 4 | [progress-insights](../openspec/changes/add-journal-reading/specs/progress-insights/spec.md) — Navigable progress timeline and Logged activities alongside self-reports |
 | 15 | Manual tags delivered: core tags tests, Tags.test.tsx and tags.spec.ts; local lexical suggestions verified by keywords.rs, Keywords.test.tsx and keywords.spec.ts | 4 | [tags-and-search](../openspec/changes/add-personal-exploration/specs/tags-and-search/spec.md) — Approved suggestions |
 | 16 | Auditable counts, denominators, methods, reindexing | 4 | [keyword-analysis](../openspec/changes/add-personal-exploration/specs/keyword-analysis/spec.md) — Separate denominators |
 | 17 | Local goals: goals.rs, Goals.test.tsx, goals.spec.ts and native goal-only safety recovery; imported countdown non-mutation remains conditional on phase 5 | 4 | [goal-counters](../openspec/changes/add-personal-exploration/specs/goal-counters/spec.md) — Explicit lapses and retained history |
@@ -286,6 +286,10 @@ Physical-key/VoiceOver/provider native acceptance remains open in task 3.1.
 Scripted answers establish software behavior; the real-model synthetic result
 does not establish clinical effectiveness. Conditional imported sources remain phase 5.
 
+
+## Activity trends (case 14, phase 4)
+
+The Rust reading and preferences tests verify eligible slot counts, edits, exclusions, persisted choices and gaps. Reading App tests distinguish two activities on one date from two eligible entries, check a slot filter, omit intentions and wins, and cover Gentle view, hidden scores and temporary focus. The compiled historical timeline journey exercises selection, reload, keyboard navigation to Today and separate Morning and Evening observations. Calendar reuses the saved selection. Manual VoiceOver, keyboard and trackpad checks remain open.
 
 ## Local Looking Back (D-040)
 
