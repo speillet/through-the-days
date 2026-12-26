@@ -10,7 +10,17 @@ Sources: D-019 and D-018 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. E
 
 ### Requirement: Requested corrections of supported fields
 
-The system SHALL offer a correction request for Today's writing, Weekly Review notes and CBT worksheet answers when a provider is connected, and SHALL never send or correct text automatically or in the background.
+The system SHALL offer requested mechanical corrections for Today's writing, Weekly Review notes and thought-record answers only when an independently tested correction model is available. It SHALL show the provider and model before each send and SHALL never send automatically.
+
+#### Scenario: Two eligible providers
+
+- **WHEN** both Claude and OpenAI have an available tested correction model
+- **THEN** the preview lets the person choose the provider, identifies its selected model and billing account and shows the exact field text and character count before any send.
+
+#### Scenario: Provider stays bound to consent
+
+- **WHEN** the person chooses OpenAI in the preview and confirms
+- **THEN** only that provider receives the approved segments. Cancellation and the final accepted count go to that same provider. A refusal leaves the text unchanged without fallback.
 
 #### Scenario: Writing without asking
 

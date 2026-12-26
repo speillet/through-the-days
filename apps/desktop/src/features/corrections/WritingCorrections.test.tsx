@@ -44,9 +44,84 @@ async function sendAndReview(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('Spelling and grammar corrections of Today’s writing', () => {
+  it('binds exact consent and review counts to the chosen provider when both are ready', async () => {
+    const user = userEvent.setup();
+    const api = await journalWith(WRITING);
+    await api.saveOpenaiKey('synthetic-openai-key');
+    const claude = vi.spyOn(api, 'requestCorrections');
+    const claudeFinish = vi.spyOn(api, 'finishCorrections');
+    const send = vi.spyOn(api, 'requestOpenaiCorrections');
+    const finish = vi.spyOn(api, 'finishOpenaiCorrections');
+    await renderToday(api);
+    const dialog = await openPreview(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Correction provider' }), 'openai');
+    expect(dialog).toHaveTextContent('GPT-5.4 mini');
+    expect(dialog).toHaveTextContent('gpt-5.4-mini-2026-03-17');
+    expect(dialog).toHaveTextContent('billed to your OpenAI account');
+    expect(within(dialog).getByLabelText('Text that will be sent').textContent).toBe(WRITING.join('\n\n'));
+    expect(send).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    const review = await screen.findByRole('region', { name: 'Suggested corrections' });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ surface: 'todayWriting', model: 'gpt-5.4-mini-2026-03-17', segments: WRITING });
+    await user.click(within(review).getByRole('button', { name: 'Accept all' }));
+    await user.click(within(review).getByRole('button', { name: 'Close review' }));
+    expect(finish).toHaveBeenCalledExactlyOnceWith('preview-openai-1', 2);
+    expect(claude).not.toHaveBeenCalled();
+    expect(claudeFinish).not.toHaveBeenCalled();
+    await waitForSaved();
+    expect(textOf(await onlyEntry(api))).toBe('I received the parcel this morning.\nIt was a calm day.');
+  });
   it('offers nothing until Claude is connected with a tested model', async () => {
     await renderToday(await journalWith(WRITING, {}, false));
     expect(screen.queryByRole('button', { name: 'Check spelling and grammar' })).not.toBeInTheDocument();
+  });
+
+  it('keeps writing offline when the OpenAI key has no independently evaluated correction model', async () => {
+    const api = await journalWith(WRITING, { ai: { openaiCorrectionModels: [] } }, false);
+    await api.saveOpenaiKey(KEY);
+    await renderToday(api);
+    expect(await api.openaiCorrectionStatus()).toMatchObject({ keySaved: true, ready: false });
+    expect(screen.queryByRole('button', { name: 'Check spelling and grammar' })).not.toBeInTheDocument();
+    expect(journalEditor()).toHaveTextContent(WRITING[0]);
+  });
+
+  it('cancels only the previewed OpenAI request and ignores its late success even while Claude is ready', async () => {
+    const api = await journalWith(WRITING);
+    await api.saveOpenaiKey(KEY);
+    const user = userEvent.setup();
+    const cancel = vi.spyOn(api, 'cancelOpenaiRequest');
+    const otherCancel = vi.spyOn(api, 'cancelAiRequest');
+    const fallback = vi.spyOn(api, 'requestCorrections');
+    let answer!: (result: Awaited<ReturnType<JournalApi['requestOpenaiCorrections']>>) => void;
+    vi.spyOn(api, 'requestOpenaiCorrections').mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+    await renderToday(api);
+    const dialog = await openPreview(user);
+    await user.selectOptions(within(dialog).getByRole('combobox'), 'openai');
+    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel request' }));
+    await act(async () => answer({ requestId: 'late', corrections: [] }));
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(otherCancel).not.toHaveBeenCalled();
+    expect(fallback).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Suggested corrections' })).not.toBeInTheDocument();
+    expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
+  });
+
+  it('does not retry a refusal with another provider and needs fresh consent for a new request', async () => {
+    const api = await journalWith(WRITING);
+    await api.saveOpenaiKey(KEY);
+    const user = userEvent.setup();
+    const claude = vi.spyOn(api, 'requestCorrections');
+    const openai = vi.spyOn(api, 'requestOpenaiCorrections').mockRejectedValue({ code: 'aiRefused', message: ERROR_MESSAGES.aiRefused });
+    await renderToday(api);
+    const dialog = await openPreview(user);
+    await user.selectOptions(within(dialog).getByRole('combobox'), 'openai');
+    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.aiRefused);
+    expect(textOf(await onlyEntry(api))).toBe(WRITING.join('\n'));
+    await openPreview(user);
+    expect(claude).not.toHaveBeenCalled();
+    expect(openai).toHaveBeenCalledOnce();
   });
 
   it('shows the provider, the model, the length and exactly the text to be sent, and sends nothing on Cancel', async () => {

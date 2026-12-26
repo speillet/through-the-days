@@ -73,8 +73,13 @@
 
 .corrections-dialog__facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.corrections-dialog__facts select {
+  max-width: 100%;
 }
 
 .corrections-dialog__facts dt {

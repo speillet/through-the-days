@@ -2,6 +2,37 @@
 use super::super::*;
 
 impl Ai {
+    pub(super) fn current_corrections_status(&self, settings: &Settings) -> AiStatus {
+        if self.provider != "openai" {
+            return self.current_status(settings);
+        }
+        status(
+            self.provider,
+            settings,
+            &self.correction_models,
+            settings.correction_model.as_deref(),
+        )
+    }
+
+    pub fn correction_status(&self) -> AiStatus {
+        self.current_corrections_status(&self.session().settings)
+    }
+
+    pub fn select_correction_model(&self, model: &str) -> Result<AiStatus, CommandError> {
+        if self.provider != "openai" {
+            return self.select_model(model);
+        }
+        self.cancel();
+        let mut session = self.session();
+        let offered = self.current_corrections_status(&session.settings).models;
+        if !offered.iter().any(|offered| offered.id == model) {
+            return Err(CommandError::ai_model());
+        }
+        session.settings.correction_model = Some(model.to_owned());
+        self.persist(&session.settings);
+        Ok(self.current_corrections_status(&session.settings))
+    }
+
     /// Sends one field for corrections, after the person's consent to exactly this request.
     ///
     /// Nothing is sent unless a key and a tested model are ready and the model is the one the
@@ -30,8 +61,10 @@ impl Ai {
         self.ensure_current(generation, token)?;
         let needs_check = {
             let session = self.session();
-            let current = self.current_status(&session.settings);
-            if current.model_unavailable {
+            let current = self.current_corrections_status(&session.settings);
+            if current.model_unavailable
+                || (current.check == KeyCheck::Accepted && current.models.is_empty())
+            {
                 return Err(CommandError::ai_model_unavailable());
             }
             if !current.ready || current.selected_model.as_deref() != Some(request.model.as_str()) {
@@ -49,7 +82,8 @@ impl Ai {
                     return Err(CommandError::ai_unavailable());
                 }
             }
-            if !self.current_status(&session.settings).ready {
+            let current = self.current_corrections_status(&session.settings);
+            if !current.ready || current.selected_model.as_deref() != Some(request.model.as_str()) {
                 return Err(CommandError::ai_model_unavailable());
             }
         }
@@ -61,7 +95,11 @@ impl Ai {
             .iter()
             .find(|model| model.id == request.model)
             .and_then(|model| model.max_input_tokens);
-        let body = corrections::request_body(&request.model, &request.segments);
+        let body = if self.provider == "openai" {
+            openai_corrections::body(&request.model, &request.segments)
+        } else {
+            corrections::request_body(&request.model, &request.segments)
+        };
         if context.is_some_and(|limit| corrections::upper_bound_tokens(&body) > limit) {
             return Err(CommandError::ai_too_long());
         }
@@ -74,18 +112,25 @@ impl Ai {
         let outcome = self.requests.run_with(
             token,
             Arc::clone(&self.transport),
-            corrections::request(&key, body),
+            if self.provider == "openai" {
+                openai_corrections::request(&key, body)
+            } else {
+                corrections::request(&key, body)
+            },
         );
         let mut result = match outcome {
-            Outcome::Answered(response) => {
-                corrections::read(&response, &request.segments).map_err(|failure| match failure {
-                    corrections::Failure::KeyRejected => records::Outcome::KeyRejected,
-                    corrections::Failure::RequestFailed => records::Outcome::RequestFailed,
-                    corrections::Failure::Unavailable => records::Outcome::Unreachable,
-                    corrections::Failure::Refused => records::Outcome::Refused,
-                    corrections::Failure::InvalidOutput => records::Outcome::InvalidOutput,
-                })
-            }
+            Outcome::Answered(response) => (if self.provider == "openai" {
+                openai_corrections::read(&response, &request.segments)
+            } else {
+                corrections::read(&response, &request.segments)
+            })
+            .map_err(|failure| match failure {
+                corrections::Failure::KeyRejected => records::Outcome::KeyRejected,
+                corrections::Failure::RequestFailed => records::Outcome::RequestFailed,
+                corrections::Failure::Unavailable => records::Outcome::Unreachable,
+                corrections::Failure::Refused => records::Outcome::Refused,
+                corrections::Failure::InvalidOutput => records::Outcome::InvalidOutput,
+            }),
             Outcome::Unreachable => Err(records::Outcome::Unreachable),
             Outcome::TimedOut => Err(records::Outcome::TimedOut),
             Outcome::Cancelled => Err(records::Outcome::Cancelled),
@@ -112,7 +157,8 @@ impl Ai {
                 provider: self.provider.to_owned(),
                 model: Some(request.model.clone()),
                 prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
-                schema_version: None,
+                schema_version: (self.provider == "openai")
+                    .then(|| openai_corrections::SCHEMA_VERSION.into()),
                 started_at: now.timestamp(),
                 ended_at: Utc::now().timestamp().max(now.timestamp()),
                 outcome,

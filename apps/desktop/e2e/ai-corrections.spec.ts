@@ -57,3 +57,38 @@ test('offers no correction action without a connected provider', async ({ page }
   await expect(page.getByRole('textbox', { name: /^Morning journal/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Check spelling and grammar' })).toHaveCount(0);
 });
+
+test('keeps the selected OpenAI model across restart and requires fresh consent for a second provider', async ({ page }) => {
+  await seedJournal(page, { active: [entry('2026-11-22', 'morning', 'I recieved teh parcel.')] });
+  await openView(page, 'Settings');
+  const settings = page.locator('section[data-section="ai"]');
+  const key = 'synthetic-openai-key';
+  await settings.getByLabel('OpenAI API key').fill(key);
+  await settings.getByRole('button', { name: 'Save OpenAI key' }).click();
+  const model = settings.getByRole('combobox', { name: 'OpenAI correction model' });
+  await model.selectOption('synthetic-proofreader');
+  await expect(model).toHaveValue('synthetic-proofreader');
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(key);
+  await page.reload();
+  await openView(page, 'Today');
+  const check = page.getByRole('button', { name: 'Check spelling and grammar' });
+  await check.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAccessibleName('Send this writing to Synthetic proofreader?');
+  await expect(dialog).toContainText('billed to your OpenAI account');
+  await expect(dialog.getByLabel('Text that will be sent')).toHaveText('I recieved teh parcel.');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await openView(page, 'Settings');
+  await settings.getByLabel('Claude API key').fill('synthetic-claude-key');
+  await settings.getByRole('button', { name: 'Save key' }).click();
+  await expect(settings.getByText('Key saved. Claude accepted it.')).toBeVisible();
+  await openView(page, 'Today');
+  await check.click();
+  await dialog.getByRole('combobox', { name: 'Correction provider' }).selectOption('openai');
+  await expect(dialog).toHaveAccessibleName('Send this writing to Synthetic proofreader?');
+  await expectNoSeriousViolations(page, 'Choice of correction provider');
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Accept all' }).click();
+  await expect(page.getByRole('textbox', { name: /^Morning journal/ })).toHaveText('I received the parcel.');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+});

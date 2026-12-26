@@ -44,6 +44,9 @@ pub struct Settings {
     pub available: Vec<AvailableModel>,
     /// The model the person chose, or the default preselected for them.
     pub model: Option<String>,
+    /// OpenAI corrections have their own choice. Older settings carry only the CBT choice.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub correction_model: Option<String>,
 }
 
 impl Settings {

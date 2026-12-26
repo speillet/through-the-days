@@ -31,7 +31,7 @@ const MAX_ORIGINAL_CHARS: usize = 60;
 /// Most words a correction may add or remove.
 const MAX_WORD_CHANGE: usize = 2;
 
-const INSTRUCTIONS: &str = "\
+pub(super) const INSTRUCTIONS: &str = "\
 Instructions version: corrections-1.
 
 You correct spelling, grammar and punctuation in a person's private journal text, and nothing else.
@@ -55,7 +55,7 @@ For each correction give:
 You write no text of your own: the answer holds only corrections. Any first-party wording would be in English, while corrections stay in the language of the text. Answer only with the JSON object the response format describes.";
 
 /// The structured output Claude must follow: `additionalProperties: false` everywhere.
-fn output_schema() -> Value {
+pub(super) fn output_schema() -> Value {
     json!({
         "type": "object",
         "properties": {
@@ -80,7 +80,7 @@ fn output_schema() -> Value {
 }
 
 /// The user message: every segment numbered from 1.
-fn user_message(segments: &[String]) -> String {
+pub(super) fn user_message(segments: &[String]) -> String {
     let mut message = String::from("Journal text to correct:\n");
     for (index, segment) in segments.iter().enumerate() {
         message.push_str(&format!(
@@ -204,7 +204,12 @@ pub fn read(response: &Response, segments: &[String]) -> Result<Vec<Correction>,
         .filter(|block| block.kind == "text")
         .filter_map(|block| block.text.as_deref())
         .collect();
-    let proposed: Proposed = serde_json::from_str(&text).map_err(|_| Failure::InvalidOutput)?;
+    read_proposed(&text, segments)
+}
+
+/// Shared mechanical validation after each provider has checked its own response envelope.
+pub(super) fn read_proposed(text: &str, segments: &[String]) -> Result<Vec<Correction>, Failure> {
+    let proposed: Proposed = serde_json::from_str(text).map_err(|_| Failure::InvalidOutput)?;
     check(proposed.corrections, segments).ok_or(Failure::InvalidOutput)
 }
 

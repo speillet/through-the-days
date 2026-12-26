@@ -1,5 +1,19 @@
 # Development status
 
+## OpenAI writing corrections on December 26, 2026
+
+Phase 3a task 4.1 adds Settings, native commands and provider choice for the three existing correction fields. The OpenAI correction selection survives restart independently of worksheet suggestions. Each request uses the displayed text, provider and model. Cancellation, key removal or model changes discard pending results. Refusals leave the text alone. The shared correction cases now have a separate OpenAI runner and configuration record.
+
+All 102 automated native AI cases passed with seven billed evaluations skipped. Synthetic interface and browser checks cover provider choice, exact previews, late responses and review. Both production correction run lists are empty. No model was activated and no personal material was sent. Live corrections (3.4 and 4.3), OpenRouter (4.2) and the original physical Mac checks remain open. See the [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md).
+
+## Native OpenAI correction foundation on December 19, 2026
+
+This working continuation starts from merged main `07e1cb8` (PR #204) on `feat/openai-writing-corrections`. At the user's request it is being published as a draft PR. Only the native foundation of phase 3a task 4.1 is implemented: a separate correction-model admission list and a Responses envelope that reuses corrections-1's exact instructions, source formatting, strict schema and mechanical/Unicode validator. OpenAI retains its existing Keychain, request coordinator, generation and metadata-only records. Claude's payload and current delivered interfaces are unchanged.
+
+A failing public Ai regression demonstrates that CBT-only evidence could reach the correction transport; the independent admission check rejects it before content transmission. A second failing regression demonstrates the previous Claude envelope cannot parse the OpenAI response; the adapter makes exact multilingual scope, UTF-16 offsets and metadata-only completion pass. A third public test covers refusal, incomplete output, unwanted tool output, extra interpretation, rate limiting and key rejection without retries/fallback. Standards and spec reviews find no actionable issues. The full locked Rust workspace passes 665 tests with six independent live-only evaluations ignored. Formatting, strict workspace Clippy, TypeScript, 43 existing focused interface/contract cases, strict active/main OpenSpec validation (40 items) and archived-task validation (9 items) pass. No assertion, deadline or retry is relaxed. The unused provisional status getter found by strict Clippy was removed before publication.
+
+Task 4.1 remains unchecked and the broader change stays active at 9/13. Renderer/IPC integration, correction model selection, independent evaluation assets and the live runner remain unfinished. The production OpenAI correction-model list is empty; no model is activated, no paid request is made and no personal records are used. Existing main specs already require independent surface evaluations; they gain no new delivered interface claim from this native foundation. Proposed complete behavior stays in the active delta/design, and original manual Mac acceptance stays open.
+
 ## Thought-record answer corrections on December 18, 2026
 
 This continuation starts from merged main `fbc924b` (PR #203) and resumes phase 3a task 3.3. Each of D-013's seven **Your answer** fields now reuses the requested mechanical correction flow with fresh exact consent. The draft remains the only worksheet save authority; other answers, intensities, optional next steps, retained prompts and source journal are outside the request. Guided CBT/ACT reflections remain distinct. The extracted plain-text target/keyboard history also serves Weekly Review without a dependency from Practice to Reading.

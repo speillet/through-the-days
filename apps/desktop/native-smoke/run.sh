@@ -94,6 +94,10 @@ act_data="$data/semantic-journal"
 mkdir -p "$act_data"
 launch_act "native semantic consent, review and source invalidation" semantic.js
 
+act_data="$data/correction-journal"
+mkdir -p "$act_data"
+launch_act "native OpenAI corrections on three fields" corrections.js
+
 # Local memories use another disposable journal, with the guarded in-memory secret
 # stores; these scenarios never connect a provider or make an AI request.
 act_data="$data/memory-journal"

@@ -3,9 +3,12 @@ use super::super::*;
 
 impl Ai {
     pub(crate) fn current_status(&self, settings: &Settings) -> AiStatus {
-        let mut current = status(settings, &self.tested);
-        current.provider = self.provider;
-        current
+        status(
+            self.provider,
+            settings,
+            &self.tested,
+            settings.model.as_deref(),
+        )
     }
 
     pub(crate) fn session(&self) -> MutexGuard<'_, Session> {

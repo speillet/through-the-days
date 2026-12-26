@@ -17,6 +17,14 @@ export function createAiAdapter(): AiAssistancePort & OpenAiApi {
     cancelOpenaiRequest: async () => {
       await call<null>("cancel_openai_request");
     },
+    openaiCorrectionStatus: () => call<AiStatus>("openai_correction_status"),
+    selectOpenaiCorrectionModel: (model) =>
+      call<AiStatus>("select_openai_correction_model", { model }),
+    requestOpenaiCorrections: (request) =>
+      call<CorrectionsResult>("request_openai_corrections", { request }),
+    finishOpenaiCorrections: async (requestId, accepted) => {
+      await call<null>("finish_openai_corrections", { requestId, accepted });
+    },
     aiStatus: () => call<AiStatus>("ai_status"),
     saveAiKey: (key) => call<AiStatus>("save_ai_key", { key }),
     checkAiKey: () => call<AiStatus>("check_ai_key"),
