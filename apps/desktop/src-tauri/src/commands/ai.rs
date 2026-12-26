@@ -33,6 +33,49 @@ pub async fn select_openai_model(app: AppHandle, model: String) -> Result<AiStat
 }
 
 #[tauri::command]
+pub async fn openai_correction_status(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openai(app, "openai_correction_status", |ai| {
+        Ok(ai.correction_status())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn select_openai_correction_model(
+    app: AppHandle,
+    model: String,
+) -> Result<AiStatus, CommandError> {
+    with_openai(app, "select_openai_correction_model", move |ai| {
+        ai.select_correction_model(&model)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn request_openai_corrections(
+    app: AppHandle,
+    request: CorrectionRequest,
+) -> Result<CorrectionsResult, CommandError> {
+    with_openai(app, "request_openai_corrections", move |ai| {
+        ai.request_corrections(request, Utc::now())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn finish_openai_corrections(
+    app: AppHandle,
+    request_id: String,
+    accepted: u32,
+) -> Result<(), CommandError> {
+    with_openai(app, "finish_openai_corrections", move |ai| {
+        ai.finish_corrections(&request_id, accepted);
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn request_cbt_suggestions(
     app: AppHandle,
     request: CbtRequest,

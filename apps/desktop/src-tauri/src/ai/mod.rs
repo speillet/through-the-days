@@ -4,7 +4,7 @@
 //! The key lives only in macOS Keychain and in this process while it runs: no command returns
 //! it, and it is never written to the journal, backups, the settings file, the request records
 //! or diagnostics. Requests go from here, never from the renderer, over HTTPS to the provider's
-//! API host. Claude serves writing corrections and OpenAI serves bounded CBT prompts. Models
+//! API host. Writing corrections and interpreting assistants have independent evaluations. Models
 //! are offered only when available to the key and evaluated for that particular surface.
 //!
 //! Keychain and the network can both wait for a long time, so neither is used while the session
@@ -65,9 +65,6 @@ use std::{
     },
 };
 use zeroize::Zeroizing;
-
-/// The only provider offered so far.
-const PROVIDER: &str = "claude";
 
 /// A model Settings offers: available to the key and tested.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -181,10 +178,13 @@ enum Checked {
     Cancelled,
 }
 
-impl Ai {}
-
 /// The status of `settings`, offering only tested models.
-fn status(settings: &Settings, tested: &[String]) -> AiStatus {
+fn status(
+    provider: &'static str,
+    settings: &Settings,
+    tested: &[String],
+    selected: Option<&str>,
+) -> AiStatus {
     let usable = settings.key_saved && settings.check != KeyCheck::Rejected;
     let models: Vec<OfferedModel> = if usable {
         settings
@@ -199,17 +199,14 @@ fn status(settings: &Settings, tested: &[String]) -> AiStatus {
     } else {
         Vec::new()
     };
-    let chosen = settings
-        .model
-        .as_ref()
-        .is_some_and(|model| models.iter().any(|offered| &offered.id == model));
+    let chosen = selected.is_some_and(|model| models.iter().any(|offered| offered.id == model));
     AiStatus {
-        provider: PROVIDER,
+        provider,
         key_saved: settings.key_saved,
         check: settings.check,
         models,
-        selected_model: settings.model.clone().filter(|_| settings.key_saved),
-        model_unavailable: usable && settings.model.is_some() && !chosen,
+        selected_model: selected.filter(|_| settings.key_saved).map(str::to_owned),
+        model_unavailable: usable && selected.is_some() && !chosen,
         ready: usable && chosen,
     }
 }

@@ -3,6 +3,10 @@ import type { OpenAiApi } from "../cbt-types";
 
 /** Consent-bounded assistance and device-local provider configuration. */
 export interface AiAssistancePort extends OpenAiApi {
+  openaiCorrectionStatus(): Promise<AiStatus>;
+  selectOpenaiCorrectionModel(model: string): Promise<AiStatus>;
+  requestOpenaiCorrections(request: CorrectionRequest): Promise<CorrectionsResult>;
+  finishOpenaiCorrections(requestId: string, accepted: number): Promise<void>;
   aiStatus(): Promise<AiStatus>;
   saveAiKey(key: string): Promise<AiStatus>;
   checkAiKey(): Promise<AiStatus>;

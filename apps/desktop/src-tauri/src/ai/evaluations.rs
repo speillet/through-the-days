@@ -6,13 +6,16 @@
 //! `ai-evaluations/correction-cases.json`. Settings offers only tested models that are available
 //! to the person's key.
 
-use serde::Deserialize;
-use std::collections::BTreeMap;
+use super::openai_corrections;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use super::corrections::PROMPT_VERSION as CORRECTIONS_PROMPT_VERSION;
 
 /// The committed results for Claude.
 pub const CLAUDE_RESULTS: &str = include_str!("../../ai-evaluations/claude.json");
+pub const OPENAI_RESULTS: &str = include_str!("../../ai-evaluations/openai-corrections.json");
+const CASE_VERSION: &str = "correction-cases-1";
 /// The synthetic correction cases every offered model must pass.
 pub const CORRECTION_CASES: &str = include_str!("../../ai-evaluations/correction-cases.json");
 
@@ -20,7 +23,7 @@ pub const CORRECTION_CASES: &str = include_str!("../../ai-evaluations/correction
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Cases {
-    pub provider: String,
+    pub case_version: String,
     pub surface: String,
     pub prompt_version: String,
     #[serde(default, rename = "description")]
@@ -47,11 +50,14 @@ pub fn case_ids(cases: &str) -> Vec<String> {
     let Ok(cases) = serde_json::from_str::<Cases>(cases) else {
         return Vec::new();
     };
-    let complete = cases.provider == "claude"
+    let mut ids = BTreeSet::new();
+    let complete = cases.case_version == CASE_VERSION
         && cases.surface == "writingCorrections"
         && cases.prompt_version == CORRECTIONS_PROMPT_VERSION
         && cases.cases.iter().all(|case| {
-            !case.segments.is_empty()
+            !case.id.trim().is_empty()
+                && ids.insert(case.id.as_str())
+                && !case.segments.is_empty()
                 && case.segments.len() == case.expected.len()
                 && case.expected.iter().all(|texts| !texts.is_empty())
         });
@@ -76,10 +82,39 @@ pub struct Results {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Run {
     pub model: String,
-    pub prompt_version: String,
+    /// Original Claude evidence predates the full configuration record.
+    pub prompt_version: Option<String>,
+    pub configuration: Option<Configuration>,
     /// The day the run was made, YYYY-MM-DD.
     pub date: String,
     pub cases: BTreeMap<String, Verdict>,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Configuration {
+    prompt_version: String,
+    case_version: String,
+    schema_version: String,
+    reasoning_effort: String,
+    max_output_tokens: u32,
+}
+
+pub fn openai_configuration() -> Configuration {
+    Configuration {
+        prompt_version: CORRECTIONS_PROMPT_VERSION.into(),
+        case_version: CASE_VERSION.into(),
+        schema_version: openai_corrections::SCHEMA_VERSION.into(),
+        reasoning_effort: openai_corrections::REASONING_EFFORT.into(),
+        max_output_tokens: openai_corrections::MAX_OUTPUT_TOKENS,
+    }
+}
+
+pub fn openai_models(results: &str) -> Vec<String> {
+    let configuration = openai_configuration();
+    passing_models(results, "openai", &case_ids(CORRECTION_CASES), |run| {
+        run.prompt_version.is_none() && run.configuration.as_ref() == Some(&configuration)
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -93,21 +128,28 @@ pub enum Verdict {
 /// listed) passed every case in `required`. Results that cannot be read, or no required case,
 /// test no model.
 pub fn tested_models(results: &str, prompt_version: &str, required: &[String]) -> Vec<String> {
+    passing_models(results, "claude", required, |run| {
+        run.configuration.is_none() && run.prompt_version.as_deref() == Some(prompt_version)
+    })
+}
+
+fn passing_models(
+    results: &str,
+    provider: &str,
+    required: &[String],
+    current: impl Fn(&Run) -> bool,
+) -> Vec<String> {
     let Ok(results) = serde_json::from_str::<Results>(results) else {
         return Vec::new();
     };
     if required.is_empty() {
         return Vec::new();
     }
-    if results.provider != "claude" || results.surface != "writingCorrections" {
+    if results.provider != provider || results.surface != "writingCorrections" {
         return Vec::new();
     }
     let mut latest: BTreeMap<&str, &Run> = BTreeMap::new();
-    for run in results
-        .runs
-        .iter()
-        .filter(|run| run.prompt_version == prompt_version)
-    {
+    for run in results.runs.iter().filter(|run| current(run)) {
         let newer = latest
             .get(run.model.as_str())
             .is_none_or(|earlier| earlier.date <= run.date);
@@ -147,7 +189,7 @@ mod tests {
     #[test]
     fn the_committed_cases_cover_the_planned_kinds_of_text() {
         let cases: Cases = serde_json::from_str(CORRECTION_CASES).unwrap();
-        assert_eq!(cases.provider, "claude");
+        assert_eq!(cases.case_version, CASE_VERSION);
         assert_eq!(cases.surface, "writingCorrections");
         assert_eq!(cases.prompt_version, CORRECTIONS_PROMPT_VERSION);
         assert_eq!(

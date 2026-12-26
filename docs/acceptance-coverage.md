@@ -361,6 +361,10 @@ The native synthetic request test verifies one raw answer only, rejects implicit
 
 This supports acceptance cases 19, 20, 23, 35–37 without changing scores, status, exercise content, prompts, model gates or schema 14. It does not complete the shared-policy/live correction evaluation/further-provider tasks or the original physical native acceptance. See [usage and evidence](worksheet-answer-corrections.md).
 
-## Native OpenAI correction foundation (December 19, 2026)
+## OpenAI correction provider (December 26, 2026)
+
+Cases 19, 20 and 35–37 cover independent OpenAI model eligibility and all three mechanical correction fields. The native tests exercise the eleven-case evaluation runner with synthetic responses and a deliberately empty production gate, unavailable choices, restart, refusal, cancellation and metadata. App and browser tests select a provider in the exact preview and verify that accepting a correction changes only the chosen field. The independent live OpenAI evaluation remains open.
+
+### Native foundation (December 19, 2026)
 
 The draft task-4.1 continuation enforces the existing independent-surface gate through public Ai calls: CBT evaluation alone cannot send correction content. A separately injected synthetic correction approval exercises the OpenAI Responses envelope, exact multilingual source/UTF-16 offsets, shared mechanical validation and metadata-only completion. A failure matrix rejects refusal, incomplete/tool output and extra interpretation, and reports rate limits/key rejection without retries or another provider. The full locked Rust workspace passes 665 tests with six independent live-only evaluations ignored; formatting, strict Clippy, TypeScript and 43 existing focused interface/contract cases pass. Separate standards/spec reviews find no actionable issues. No renderer path or correction model is enabled. Task 4.1 and original acceptance remain unchecked; the full interface, model selection and independent model evaluation are still required. See [working status](development-status.md).

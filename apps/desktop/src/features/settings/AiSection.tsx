@@ -239,8 +239,7 @@ export function AiSection() {
             />
           ) : status.check === 'accepted' ? (
             <p className="settings-note">
-              None of the models available to this key has passed the app’s correction checks yet, so AI assistance stays
-              off.
+              None of the models available to this key has passed the app’s correction checks yet, so Claude corrections stay off.
             </p>
           ) : (
             <p className="settings-note">Models are listed once Claude has accepted the key.</p>

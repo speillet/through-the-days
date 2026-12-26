@@ -1,5 +1,5 @@
 {
-  "provider": "claude",
+  "caseVersion": "correction-cases-1",
   "surface": "writingCorrections",
   "promptVersion": "corrections-1",
   "description": "Synthetic correction cases (task 1.1). Every text is fictional. Each case lists the segments sent, one per paragraph, list item or quote line, and for each segment the corrected texts that count as a pass once every correction is applied. A case passes only when the answer is valid and every segment matches one of its expected texts, so missing fixes, rewording, translation and comments all fail.",

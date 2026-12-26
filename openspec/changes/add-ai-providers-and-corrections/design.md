@@ -4,7 +4,7 @@
 
 See proposal.md for product motivation and scope. Milestone: 3 (product-roadmap phase 3). It can ship before add-cbt-companion's CBT suggestions, which reuse its providers and policy; the manual seven-stage thought record now supplies the answer-only correction target (task 3.3), without extending versioned guided CBT/ACT reflections.
 
-Status: the Claude connection is implemented and tested with synthetic providers. Sections marked implemented describe verified code; remaining approaches await their tasks and verification. Confirmed user decisions are listed first; engineering choices are not additional product decisions.
+The Claude and OpenAI correction workflows are verified with synthetic providers. Live evaluation remains separate for each provider, model and use.
 
 ## Decisions
 
@@ -80,9 +80,9 @@ Cancellation spans the full consented operation, including Keychain reads, pagin
 
 Correction acceptance keeps original and acknowledged editor review versions, so undo/redo restores applicable neighbours and accepted metadata follows actual text. Touching edits apply the following replacement before a shared-boundary insertion. Results leave a live editor caret in place; explicit review actions move focus predictably. Native spans must start/end on extended grapheme boundaries, preserving full decomposed text without normalisation. All live model/surface gates remain unchanged.
 
-## Proposed OpenAI correction continuation (December 19, 2026)
+## OpenAI correction workflow (December 26, 2026)
 
-Implementation status: only the native Responses adapter, shared mechanical validator and independent request-admission guard are implemented in this continuation. The committed OpenAI correction-model list stays empty. Renderer/IPC integration, correction model selection, independent evaluation assets and the manual live runner remain unfinished under task 4.1; the scenarios below are the intended complete behavior, not delivered interface behavior. No correction model is activated, and task 4.1 remains unchecked.
+Settings and all three review surfaces use four OpenAI commands for reading status, selecting a correction model, sending approved text and recording completion. A single OpenAI connection owns credentials and cancellation. The optional correction choice lives in the existing device-local settings. Older settings retain their worksheet choice. The default correction snapshot is eligible only if independently tested and available, and a lost selection needs an explicit replacement.
 
 Task 4.1 adds mechanical corrections to the existing OpenAI connection, not another key store or request coordinator. Its correction-model status is separate from the existing CBT status, using the same available model list and explicit provider model choice. Selecting a correction model cannot authorize an unevaluated interpreting surface. Key replacement/removal, model changes and cancellation keep their existing generation and publication rules.
 
@@ -90,4 +90,4 @@ Reuse corrections-1's exact instructions, numbered source segments, strict schem
 
 The shared review offers only correction-ready providers and freezes the provider/model/source in the per-request preview. If both are ready the person can choose in that preview. Cancellation, completion metadata and errors stay bound to the chosen provider; no failed/refused request falls back to another one. Settings exposes the separate correction gate without changing the existing CBT/ACT configurations. No journal schema or exercise content changes.
 
-The same eleven synthetic correction cases gate OpenAI independently; a versioned OpenAI result file starts empty. A manual ignored evaluation uses the existing small snapshot by default and records only versions, technical configuration and per-case verdicts. No model is offered for corrections until its exact configuration passes. Synthetic native/App/browser checks run without a key or network; a live run is separate and billed to the owner's configured development key.
+Run `npm run eval:corrections:openai` only with a development `OPENAI_API_KEY` and an agreed billing scope. It sends the eleven synthetic cases, defaulting to `gpt-5.4-mini-2026-03-17`. The optional `TTD_EVAL_MODEL` selects another authorised test snapshot. The runner appends only the model, date, configuration and verdicts to `apps/desktop/src-tauri/ai-evaluations/openai-corrections.json`. Its latest run for the current prompt, schema, case version, reasoning effort and output limit must pass every case before the app can offer that model. The checked-in run list is empty. Automated checks use synthetic transports.

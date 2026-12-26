@@ -96,12 +96,26 @@ impl Transport for SyntheticTransport {
         }
         let value = match (request.method, request.path.as_str()) {
             (Method::Get, "/v1/models") => {
-                json!({"object":"list","has_more":false,"data":[{"id":ai::journal_analysis::MODEL,"object":"model"}]})
+                json!({"object":"list","has_more":false,"data":[{"id":ai::journal_analysis::MODEL,"object":"model"},{"id":"synthetic-proofreader","object":"model"}]})
             }
             (Method::Post, "/v1/responses") => {
                 let body: Value =
                     serde_json::from_slice(request.body.as_deref().ok_or(Failure::Unreachable)?)
                         .map_err(|_| Failure::Unreachable)?;
+                if body["text"]["format"]["name"] == "writing_corrections" {
+                    if body["model"] != "synthetic-proofreader"
+                        || body["store"] != false
+                        || body["input"]
+                            != "Journal text to correct:\n\n<segment number=\"1\">Synthetic smoke 🌿 teh parcel.</segment>"
+                    {
+                        return Err(Failure::Unreachable);
+                    }
+                    let result = json!({"corrections":[{"segment":1,"start":18,"original":"teh","replacement":"the"}]});
+                    return Ok(Response {
+                        status: 200,
+                        body: json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":result.to_string()}]}]}).to_string().into_bytes(),
+                    });
+                }
                 let input: Value =
                     serde_json::from_str(body["input"].as_str().ok_or(Failure::Unreachable)?)
                         .map_err(|_| Failure::Unreachable)?;

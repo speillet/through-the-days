@@ -4,7 +4,7 @@
 
 Offer requested spelling, grammar and punctuation corrections that the person reviews one by one, without changing their language or authorship.
 
-Sources: D-018–D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §4.4. Verified scope: Today's writing, Weekly Review notes and seven-stage thought-record answer request, validation and review with synthetic providers (D-044). The native action stays unavailable until a live model evaluation passes; no model is enabled yet. Correction quality against a real provider and further providers remain in add-ai-providers-and-corrections. This spec records the gated request/review contract, not a completed live evaluation.
+Sources: D-018–D-021, D-044 and README_THROUGH_THE_DAYS.md §4.4. Today's writing, Weekly Review notes and seven-stage thought-record answers have synthetic Claude and OpenAI request, validation and review coverage. Live quality remains unverified. Neither provider currently offers corrections.
 
 ## Requirements
 
@@ -44,7 +44,17 @@ Before sending corrections, the system SHALL preview the provider, model, exact 
 #### Scenario: Preview contents
 
 - **WHEN** the send preview opens
-- **THEN** it names Claude, by Anthropic, the chosen model, the writing's length and exactly the segments to be sent.
+- **THEN** it names the selected provider and model and shows the exact segments and character count.
+
+#### Scenario: Two eligible providers
+
+- **WHEN** both Claude and OpenAI have an available tested correction model
+- **THEN** the preview lets the person choose the provider, identifies its selected model and billing account and shows the exact field text and character count before any send.
+
+#### Scenario: Provider stays bound to consent
+
+- **WHEN** the person chooses OpenAI in the preview and confirms
+- **THEN** only that provider receives the approved segments. Cancellation and the final accepted count go to that same provider. A refusal leaves the text unchanged without fallback.
 
 #### Scenario: Consent cancelled
 

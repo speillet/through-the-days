@@ -12,6 +12,11 @@ import { DEFAULT_AI_MODEL } from '../domain/ai';
 import type { AiModel, AiStatus, CommandError, Correction, CorrectionRequest, KeyCheck } from './types';
 
 export const PREVIEW_AI_STORAGE_KEY = 'ttd-preview-ai-v1';
+export const PREVIEW_OPENAI_STORAGE_KEY = 'ttd-preview-openai-v1';
+export const PREVIEW_OPENAI_MODELS: readonly AiModel[] = [
+  { id: 'gpt-5.4-mini-2026-03-17', name: 'GPT-5.4 mini' },
+  { id: 'synthetic-proofreader', name: 'Synthetic proofreader' },
+];
 
 export const PREVIEW_AI_MODELS: readonly AiModel[] = [
   { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
@@ -24,6 +29,8 @@ export const PREVIEW_TESTED_MODELS: readonly string[] = ['claude-opus-5-5', 'cla
 export interface PreviewAiOptions {
   /** Models that count as tested; defaults to PREVIEW_TESTED_MODELS. */
   testedModels?: readonly string[];
+  /** Synthetic correction evidence, independent of Claude and worksheet assistance. */
+  openaiCorrectionModels?: readonly string[];
   /** Models available to every accepted key; defaults to all of PREVIEW_AI_MODELS. */
   availableModels?: readonly string[];
   /** Whether the simulated provider answers; defaults to always. */
@@ -32,7 +39,9 @@ export interface PreviewAiOptions {
    * Answers a correction request instead of the synthetic misspelling list: corrections, or a
    * command error such as a refusal. A promise that has not settled can be cancelled.
    */
-  respond?: (request: CorrectionRequest) => Correction[] | CommandError | Promise<Correction[] | CommandError>;
+  respond?: (
+    request: CorrectionRequest,
+  ) => Correction[] | CommandError | Promise<Correction[] | CommandError>;
   /** Longest text, in characters, the simulated model takes; defaults to a million. */
   contextLimit?: number;
 }
@@ -49,7 +58,10 @@ const PREVIEW_FIXES: Readonly<Record<string, string>> = {
 };
 
 export function previewCorrections(segments: readonly string[]): Correction[] {
-  const pattern = new RegExp(`(?<![\\p{L}\\p{N}'])(?:${Object.keys(PREVIEW_FIXES).join('|')})(?![\\p{L}\\p{N}'])`, 'gu');
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}'])(?:${Object.keys(PREVIEW_FIXES).join('|')})(?![\\p{L}\\p{N}'])`,
+    'gu',
+  );
   return segments.flatMap((text, segment) =>
     Array.from(text.matchAll(pattern), (match) => ({
       segment,
@@ -88,23 +100,30 @@ export function readAiState(value: unknown): PreviewAiState {
   return {
     keySaved: state.keySaved === true,
     keyRejected: state.keyRejected === true,
-    check: ['notChecked', 'accepted', 'rejected', 'unreachable'].includes(state.check) ? state.check : 'notChecked',
+    check: ['notChecked', 'accepted', 'rejected', 'unreachable'].includes(state.check)
+      ? state.check
+      : 'notChecked',
     available: Array.isArray(state.available) ? state.available.filter((id) => typeof id === 'string') : [],
     model: typeof state.model === 'string' ? state.model : null,
   };
 }
 
 /** Like ai::status: only tested models available to the key are offered. */
-export function aiStatusOf(state: PreviewAiState, tested: readonly string[]): AiStatus {
+export function aiStatusOf(
+  state: PreviewAiState,
+  tested: readonly string[],
+  provider: AiStatus['provider'] = 'claude',
+  catalogue: readonly AiModel[] = PREVIEW_AI_MODELS,
+): AiStatus {
   const usable = state.keySaved && state.check !== 'rejected';
   const models = usable
-    ? PREVIEW_AI_MODELS.filter((model) => state.available.includes(model.id) && tested.includes(model.id)).map(
-        (model) => ({ ...model }),
-      )
+    ? catalogue
+        .filter((model) => state.available.includes(model.id) && tested.includes(model.id))
+        .map((model) => ({ ...model }))
     : [];
   const chosen = state.model !== null && models.some((model) => model.id === state.model);
   return {
-    provider: 'claude',
+    provider,
     keySaved: state.keySaved,
     check: state.check,
     models,
@@ -119,13 +138,14 @@ export function checkedAiState(
   state: PreviewAiState,
   options: PreviewAiOptions,
   tested: readonly string[],
+  defaultModel: string = DEFAULT_AI_MODEL,
 ): PreviewAiState {
   if (!(options.reachable?.() ?? true)) return { ...state, check: 'unreachable' };
   if (state.keyRejected) return { ...state, check: 'rejected' };
   const available = [...(options.availableModels ?? PREVIEW_AI_MODELS.map((model) => model.id))];
   const next: PreviewAiState = { ...state, check: 'accepted', available };
-  if (next.model === null && available.includes(DEFAULT_AI_MODEL) && tested.includes(DEFAULT_AI_MODEL)) {
-    next.model = DEFAULT_AI_MODEL;
+  if (next.model === null && available.includes(defaultModel) && tested.includes(defaultModel)) {
+    next.model = defaultModel;
   }
   return next;
 }

@@ -4,7 +4,7 @@
 
 Let the person connect an AI provider with their own API key and choose a tested model, without making any journal feature depend on it.
 
-Sources: D-018 and D-021 (29 November 2026); README_THROUGH_THE_DAYS.md §18.5. Verified scope: Claude connection and its gated correction boundary; a separate OpenAI connection for CBT prompt selection with a live-evaluated small snapshot. Claude correction evaluations are still empty. OpenAI writing corrections and OpenRouter remain proposed.
+Sources: D-018–D-021 and README_THROUGH_THE_DAYS.md §18.5. Claude and OpenAI correction routing is verified with synthetic providers. Neither has a passing live correction run. OpenAI interpretation uses separate evidence. OpenRouter remains proposed.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The system SHALL offer no AI action without a saved provider key and an availabl
 #### Scenario: Key removed
 
 - **WHEN** the person removes the saved key
-- **THEN** it is deleted from Keychain, AI actions become unavailable and journal content is unchanged.
+- **THEN** its key leaves Keychain and that provider's actions become unavailable without changing other connections or journal content.
 
 ### Requirement: Keys only in Keychain
 
@@ -43,16 +43,16 @@ The system SHALL store a provider key only in macOS Keychain, and SHALL never wr
 
 ### Requirement: Supported providers
 
-The system SHALL offer the delivered Claude connection in Settings, hide adapters that have not been delivered and evaluated, and neither require nor run a local model.
+Settings SHALL allow independent Claude and OpenAI connections, hide undelivered adapters and require no local model.
 
 #### Scenario: Undelivered provider
 
-- **WHEN** Settings is opened with only the Claude adapter delivered
-- **THEN** Claude can be connected and OpenAI and OpenRouter are not offered.
+- **WHEN** Settings opens before the OpenRouter adapter is delivered
+- **THEN** the person can connect Claude and OpenAI independently and OpenRouter remains unavailable.
 
 ### Requirement: Tested model choice with a default
 
-For the connected provider, Settings SHALL offer only models that are available to the key and passed the current evaluation, and SHALL preselect Claude Opus 5.5 only when it is tested and available.
+Settings SHALL offer only models available to the key with passing evaluation evidence for the requested use. It SHALL preselect Claude Opus 5.5 or the OpenAI small snapshot for corrections only when independently eligible and no previous choice exists.
 
 #### Scenario: Default model
 
@@ -67,12 +67,12 @@ For the connected provider, Settings SHALL offer only models that are available 
 #### Scenario: No evaluated model
 
 - **WHEN** the person connects Claude but no model has passed the current evaluation
-- **THEN** Settings offers no model and no AI action becomes available, while the saved key can still be checked, replaced or removed.
+- **THEN** Claude offers no correction model and the saved key can still be checked, replaced or removed.
 
 #### Scenario: Chosen model no longer available
 
 - **WHEN** a new key check no longer lists the chosen model
-- **THEN** AI stays unavailable and Settings asks the person to choose another tested model.
+- **THEN** the affected use stays unavailable and Settings asks the person to choose another tested model.
 
 ### Requirement: Checking a key without journal content
 
@@ -153,7 +153,7 @@ The system SHALL keep only technical request metadata outside the journal on thi
 
 ### Requirement: Surface-specific OpenAI connection
 
-The system SHALL offer a separate OpenAI Keychain connection and tested model choice for CBT prompt selection, using the existing native request boundary, cancellation and device-local metadata policy. Passing CBT cases SHALL not enable OpenAI writing corrections or another provider. The small default snapshot SHALL be offered only when available to the key and evaluated for the current CBT prompt version.
+The system SHALL use one OpenAI Keychain connection and independent model choices for worksheet prompts and writing corrections. Only an available model passing that use's current evaluation SHALL be offered. Both uses SHALL share the native request boundary, cancellation and device-local metadata policy.
 
 #### Scenario: Connect OpenAI for CBT
 
@@ -164,6 +164,26 @@ The system SHALL offer a separate OpenAI Keychain connection and tested model ch
 
 - **WHEN** the person removes an OpenAI key
 - **THEN** that connection is disabled, its key leaves Keychain and the separate Claude connection is unchanged.
+
+#### Scenario: OpenAI corrections have independent model evidence
+
+- **WHEN** an OpenAI model passed CBT or analysis cases but has no passing correction evaluation for the current correction prompt and cases
+- **THEN** its OpenAI connection remains usable for its evaluated surfaces but no OpenAI correction action is offered or sent.
+
+#### Scenario: Choose an evaluated correction model
+
+- **WHEN** the person chooses an available OpenAI model that passed the independent correction cases
+- **THEN** that model can serve corrections through the existing OpenAI connection, without granting CBT, ACT, topic or question permissions to a model that did not pass those surfaces' cases.
+
+#### Scenario: OpenAI correction routing and cancellation
+
+- **WHEN** the person consents to an OpenAI correction request and subsequently cancels, removes the key or changes the model
+- **THEN** only the OpenAI request coordinator is cancelled, no late correction is applied, and there is no retry or fallback to Claude.
+
+#### Scenario: Outdated OpenAI evaluation
+
+- **WHEN** a result is for a different provider, surface, prompt, schema, case version, reasoning effort or output limit, or the latest matching run lacks any passing verdict
+- **THEN** the app cannot use that result to enable OpenAI corrections, even if a different task passed.
 
 #### Scenario: CBT request metadata
 

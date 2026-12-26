@@ -10,7 +10,7 @@
 import { SpellCheck } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { toCommandError, useAiPort } from '../../api/client';
-import type { AiModel, CorrectionSurface } from '../../api/types';
+import type { CorrectionSurface } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { TAB_STOP } from '../../components/keyboard';
@@ -19,6 +19,7 @@ import { pluralise } from '../../domain/copy';
 import { afterAccepting, type CorrectionTarget, type PendingCorrection } from './target';
 import { HumanSupport } from '../../components/HumanSupport';
 import { useAi } from '../../state/ai';
+import { correctionDestinations, type CorrectionDestination } from './providers';
 import './corrections.css';
 
 /** Characters of context shown on each side of a corrected passage. */
@@ -33,9 +34,9 @@ interface Item extends PendingCorrection {
 
 type State =
   | { phase: 'idle'; notice?: { tone: NoticeTone; text: string } }
-  | { phase: 'preview'; segments: string[]; model: AiModel }
-  | { phase: 'sending'; model: AiModel }
-  | { phase: 'review'; requestId: string; versions: Item[][]; rejected: number[] };
+  | { phase: 'preview'; segments: string[]; choices: CorrectionDestination[]; chosen: CorrectionDestination }
+  | { phase: 'sending'; chosen: CorrectionDestination }
+  | { phase: 'review'; provider: string; versions: Item[][]; rejected: number[] };
 
 /** The exact text the preview shows: the segments as sent, one blank line between them. */
 export function previewOf(segments: readonly string[]): string {
@@ -60,7 +61,12 @@ interface WritingCorrectionsProps {
   showSupport?: boolean;
 }
 
-export function WritingCorrections({ editor, readOnly, surface, showSupport = true }: WritingCorrectionsProps) {
+export function WritingCorrections({
+  editor,
+  readOnly,
+  surface,
+  showSupport = true,
+}: WritingCorrectionsProps) {
   const field = {
     todayWriting: { subject: 'this writing', scope: "Only this entry's writing is sent" },
     weeklyNotes: { subject: 'these weekly notes', scope: 'Only these weekly notes are sent' },
@@ -76,27 +82,29 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
   const closeRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const finish = useRef<(() => void) | null>(null);
-  const pendingRequest = useRef<object | null>(null);
+  const pendingRequest = useRef<{ cancel(): Promise<void> } | null>(null);
   const acceptedCount = useRef(0);
   const actionFocus = useRef<'next' | 'heading' | null>(null);
 
-  const status = ai.status;
-  const model = status?.models.find((candidate) => candidate.id === status.selectedModel) ?? null;
-  const available = !readOnly && Boolean(status?.ready) && model !== null;
+  const choices = correctionDestinations(api, ai);
+  const available = !readOnly && choices.length > 0;
 
   // Pending work belongs to this view; completed reviews still record accepted corrections once.
-  useEffect(() => () => {
-    if (pendingRequest.current) {
+  useEffect(
+    () => () => {
+      const request = pendingRequest.current;
       pendingRequest.current = null;
-      void api.cancelAiRequest().catch(() => {});
-    }
-    finish.current?.();
-  }, [api]);
+      void request?.cancel().catch(() => {});
+      finish.current?.();
+    },
+    [api],
+  );
 
   useEffect(() => {
     if (state.phase !== 'review') return;
     const active = window.document.activeElement;
-    if (active === window.document.body || (active && panelRef.current?.contains(active))) headingRef.current?.focus();
+    if (active === window.document.body || (active && panelRef.current?.contains(active)))
+      headingRef.current?.focus();
   }, [state.phase]);
 
   useLayoutEffect(() => {
@@ -104,7 +112,8 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
     const target =
       actionFocus.current === 'heading'
         ? headingRef.current
-        : reviewRef.current?.querySelector<HTMLButtonElement>('[data-correction-accept]') ?? closeRef.current;
+        : (reviewRef.current?.querySelector<HTMLButtonElement>('[data-correction-accept]') ??
+          closeRef.current);
     actionFocus.current = null;
     target?.focus();
   });
@@ -128,21 +137,33 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
   acceptedCount.current = items.filter((item) => item.status === 'accepted' && matches(item)).length;
 
   function openPreview() {
-    if (!model) return;
+    if (!available) return;
     const segments = editor.current?.textSegments() ?? [];
     if (segments.every((segment) => segment.trim() === '')) {
       setState({ phase: 'idle', notice: { tone: 'info', text: 'There is no writing to check yet.' } });
       return;
     }
-    setState({ phase: 'preview', segments, model });
+    setState({ phase: 'preview', segments, choices, chosen: choices[0] });
   }
 
-  async function send(segments: string[], chosen: AiModel) {
-    const request = {};
+  function cancelRequest() {
+    const request = pendingRequest.current;
+    if (!request) return;
+    pendingRequest.current = null;
+    void request.cancel().catch(() => {});
+    setState({
+      phase: 'idle',
+      notice: { tone: 'info', text: 'The request was cancelled. Your text is unchanged.' },
+    });
+  }
+
+  async function send(segments: string[], chosen: CorrectionDestination) {
+    if (pendingRequest.current) return;
+    const request = { cancel: chosen.cancel };
     pendingRequest.current = request;
-    setState({ phase: 'sending', model: chosen });
+    setState({ phase: 'sending', chosen });
     try {
-      const result = await api.requestCorrections({ surface, model: chosen.id, segments });
+      const result = await chosen.send({ surface, model: chosen.model.id, segments });
       if (pendingRequest.current !== request) return;
       pendingRequest.current = null;
       const items: Item[] = result.corrections.map((correction, id) => ({
@@ -154,14 +175,20 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
       const requestId = result.requestId;
       finish.current = () => {
         finish.current = null;
-        void api.finishCorrections(requestId, acceptedCount.current).catch(() => {});
+        void chosen.finish(requestId, acceptedCount.current).catch(() => {});
       };
-      setState({ phase: 'review', requestId, versions: [items], rejected: [] });
+      setState({
+        phase: 'review',
+        provider: chosen.provider === 'claude' ? 'Claude' : chosen.name,
+        versions: [items],
+        rejected: [],
+      });
     } catch (caught) {
       if (pendingRequest.current !== request) return;
       pendingRequest.current = null;
       const error = toCommandError(caught);
-      if (['aiKeyRejected', 'aiModelUnavailable', 'aiNotReady', 'aiNoKey'].includes(error.code)) void ai.refresh();
+      if (['aiKeyRejected', 'aiModelUnavailable', 'aiNotReady', 'aiNoKey'].includes(error.code))
+        void chosen.refresh();
       setState({
         phase: 'idle',
         notice: { tone: error.code === 'aiCancelled' ? 'info' : 'error', text: error.message },
@@ -191,7 +218,9 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
     let next = items;
     for (const target of accepted) {
       const latest = next.find((item) => item.id === target.id) ?? target;
-      next = afterAccepting(latest, next).map((item) => (item.id === target.id ? { ...item, status: 'accepted' } : item));
+      next = afterAccepting(latest, next).map((item) =>
+        item.id === target.id ? { ...item, status: 'accepted' } : item,
+      );
     }
     return next;
   }
@@ -236,8 +265,11 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
 
       {state.phase === 'sending' ? (
         <div className="writing-corrections__waiting" role="status">
-          <span>Waiting for {state.model.name}. You can keep writing; corrections to changed passages will be marked out of date.</span>
-          <Button variant="quiet" size="small" onClick={() => void api.cancelAiRequest()}>
+          <span>
+            Waiting for {state.chosen.model.name}. You can keep writing. Corrections to changed passages will
+            be marked out of date.
+          </span>
+          <Button variant="quiet" size="small" onClick={cancelRequest}>
             Cancel request
           </Button>
         </div>
@@ -248,14 +280,16 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
           <h3 id={titleId} ref={headingRef} tabIndex={-1} className="writing-corrections__title">
             Suggested corrections
           </h3>
-          <p role="status" className="visually-hidden">Corrections are ready to review.</p>
+          <p role="status" className="visually-hidden">
+            Corrections are ready to review.
+          </p>
           {items.length === 0 ? (
-            <p role="status">Claude found nothing to correct.</p>
+            <p role="status">{state.provider} found nothing to correct.</p>
           ) : (
             <>
               <p className="writing-corrections__hint">
-                Nothing changes until you accept a correction. Accepted corrections are saved like typing and can be
-                undone.
+                Nothing changes until you accept a correction. Accepted corrections are saved like typing and
+                can be undone.
               </p>
               <ul className="writing-corrections__list">
                 {items.map((item) => (
@@ -266,7 +300,9 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
                     onAccept={() => updateItems(accept(items, [item]))}
                     onReject={() =>
                       updateItems(
-                        items.map((other) => (other.id === item.id ? { ...other, status: 'rejected' } : other)),
+                        items.map((other) =>
+                          other.id === item.id ? { ...other, status: 'rejected' } : other,
+                        ),
                       )
                     }
                   />
@@ -301,7 +337,7 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
       {state.phase === 'preview' ? (
         <Dialog
           open
-          title={`Send ${field.subject} to ${state.model.name}?`}
+          title={`Send ${field.subject} to ${state.chosen.model.name}?`}
           description={`${field.scope}, for spelling, grammar and punctuation corrections. Nothing changes until you accept a correction.`}
           onClose={() => setState({ phase: 'idle' })}
           className="corrections-dialog"
@@ -310,7 +346,16 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
               <Button variant="secondary" onClick={() => setState({ phase: 'idle' })}>
                 Cancel
               </Button>
-              <Button variant="primary" onClick={() => void send(state.segments, state.model)}>
+              <Button
+                variant="primary"
+                disabled={
+                  readOnly ||
+                  !choices.some(
+                    (c) => c.provider === state.chosen.provider && c.model.id === state.chosen.model.id,
+                  )
+                }
+                onClick={() => void send(state.segments, state.chosen)}
+              >
                 Send
               </Button>
             </>
@@ -318,9 +363,32 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
         >
           <dl className="corrections-dialog__facts">
             <dt>Provider</dt>
-            <dd>Claude, by Anthropic</dd>
+            <dd>
+              {state.choices.length === 1 ? (
+                state.chosen.name
+              ) : (
+                <select
+                  aria-label="Correction provider"
+                  tabIndex={TAB_STOP}
+                  value={state.chosen.provider}
+                  onChange={(event) => {
+                    const chosen = state.choices.find((c) => c.provider === event.target.value);
+                    if (chosen) setState({ ...state, chosen });
+                  }}
+                >
+                  {state.choices.map((c) => (
+                    <option key={c.provider} value={c.provider}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </dd>
             <dt>Model</dt>
-            <dd>{state.model.name}</dd>
+            <dd>
+              {state.chosen.model.name}
+              {state.chosen.model.name !== state.chosen.model.id ? ` (${state.chosen.model.id})` : ''}
+            </dd>
             <dt>Length</dt>
             <dd>{pluralise(characterCount(state.segments), 'character')}</dd>
           </dl>
@@ -329,8 +397,9 @@ export function WritingCorrections({ editor, readOnly, surface, showSupport = tr
             {previewOf(state.segments)}
           </pre>
           <p className="corrections-dialog__note">
-            It is sent as numbered paragraphs, with the app’s instructions to correct only spelling, grammar and
-            punctuation. The request is billed to your Anthropic account. This consent covers this request only.
+            It is sent as numbered paragraphs, with the app’s instructions to correct only spelling, grammar
+            and punctuation. The request is billed to your {state.chosen.account} account. This consent covers
+            this request only.
           </p>
         </Dialog>
       ) : null}
@@ -376,7 +445,13 @@ function CorrectionItem({
         <p className="correction__status">Out of date: this passage changed since the request.</p>
       ) : (
         <div className="settings-actions">
-          <Button size="small" variant="primary" aria-label={`Accept ${label}`} onClick={onAccept} data-correction-accept>
+          <Button
+            size="small"
+            variant="primary"
+            aria-label={`Accept ${label}`}
+            onClick={onAccept}
+            data-correction-accept
+          >
             Accept
           </Button>
           <Button size="small" variant="quiet" aria-label={`Reject ${label}`} onClick={onReject}>

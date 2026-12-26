@@ -43,9 +43,9 @@ impl Ai {
             keychain,
             transport,
             correction_models: if provider == "openai" {
-                Vec::new()
+                evaluations::openai_models(evaluations::OPENAI_RESULTS)
             } else {
-                tested.clone()
+                Vec::new()
             },
             tested,
             changes: Mutex::new(()),
@@ -110,6 +110,8 @@ impl Ai {
             "openai",
         );
         ai.question_tested = true;
+        // The isolated smoke transport only knows this synthetic correction model.
+        ai.correction_models = vec!["synthetic-proofreader".into()];
         OpenAi(ai)
     }
 
@@ -269,6 +271,16 @@ impl Ai {
                 };
                 if settings.model.is_none() && offered.iter().any(|m| m.id == default) {
                     settings.model = Some(default.to_owned());
+                }
+                if self.provider == "openai"
+                    && settings.correction_model.is_none()
+                    && self
+                        .current_corrections_status(settings)
+                        .models
+                        .iter()
+                        .any(|model| model.id == openai_corrections::DEFAULT_MODEL)
+                {
+                    settings.correction_model = Some(openai_corrections::DEFAULT_MODEL.to_owned());
                 }
             }
             Checked::Rejected => session.settings.check = KeyCheck::Rejected,

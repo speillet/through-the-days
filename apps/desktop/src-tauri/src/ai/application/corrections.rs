@@ -2,10 +2,35 @@
 use super::super::*;
 
 impl Ai {
-    fn current_corrections_status(&self, settings: &Settings) -> AiStatus {
-        let mut current = status(settings, &self.correction_models);
-        current.provider = self.provider;
-        current
+    pub(super) fn current_corrections_status(&self, settings: &Settings) -> AiStatus {
+        if self.provider != "openai" {
+            return self.current_status(settings);
+        }
+        status(
+            self.provider,
+            settings,
+            &self.correction_models,
+            settings.correction_model.as_deref(),
+        )
+    }
+
+    pub fn correction_status(&self) -> AiStatus {
+        self.current_corrections_status(&self.session().settings)
+    }
+
+    pub fn select_correction_model(&self, model: &str) -> Result<AiStatus, CommandError> {
+        if self.provider != "openai" {
+            return self.select_model(model);
+        }
+        self.cancel();
+        let mut session = self.session();
+        let offered = self.current_corrections_status(&session.settings).models;
+        if !offered.iter().any(|offered| offered.id == model) {
+            return Err(CommandError::ai_model());
+        }
+        session.settings.correction_model = Some(model.to_owned());
+        self.persist(&session.settings);
+        Ok(self.current_corrections_status(&session.settings))
     }
 
     /// Sends one field for corrections, after the person's consent to exactly this request.
@@ -37,7 +62,9 @@ impl Ai {
         let needs_check = {
             let session = self.session();
             let current = self.current_corrections_status(&session.settings);
-            if current.model_unavailable {
+            if current.model_unavailable
+                || (current.check == KeyCheck::Accepted && current.models.is_empty())
+            {
                 return Err(CommandError::ai_model_unavailable());
             }
             if !current.ready || current.selected_model.as_deref() != Some(request.model.as_str()) {
@@ -55,7 +82,8 @@ impl Ai {
                     return Err(CommandError::ai_unavailable());
                 }
             }
-            if !self.current_corrections_status(&session.settings).ready {
+            let current = self.current_corrections_status(&session.settings);
+            if !current.ready || current.selected_model.as_deref() != Some(request.model.as_str()) {
                 return Err(CommandError::ai_model_unavailable());
             }
         }

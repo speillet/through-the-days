@@ -1,5 +1,11 @@
 # Development status
 
+## OpenAI writing corrections on December 26, 2026
+
+Phase 3a task 4.1 adds Settings, native commands and provider choice for the three existing correction fields. The OpenAI correction selection survives restart independently of worksheet suggestions. Each request uses the displayed text, provider and model. Cancellation, key removal or model changes discard pending results. Refusals leave the text alone. The shared correction cases now have a separate OpenAI runner and configuration record.
+
+All 102 automated native AI cases passed with seven billed evaluations skipped. Synthetic interface and browser checks cover provider choice, exact previews, late responses and review. Both production correction run lists are empty. No model was activated and no personal material was sent. Live corrections (3.4 and 4.3), OpenRouter (4.2) and the original physical Mac checks remain open. See the [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md).
+
 ## Native OpenAI correction foundation on December 19, 2026
 
 This working continuation starts from merged main `07e1cb8` (PR #204) on `feat/openai-writing-corrections`. At the user's request it is being published as a draft PR. Only the native foundation of phase 3a task 4.1 is implemented: a separate correction-model admission list and a Responses envelope that reuses corrections-1's exact instructions, source formatting, strict schema and mechanical/Unicode validator. OpenAI retains its existing Keychain, request coordinator, generation and metadata-only records. Claude's payload and current delivered interfaces are unchanged.

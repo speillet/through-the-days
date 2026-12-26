@@ -1,6 +1,6 @@
 # Tasks for AI providers and writing corrections
 
-Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections of Today's writing, Weekly Review notes and seven-stage thought-record answers (1.1, 3.1–3.3) are delivered; no model is offered, so no correction action appears, until the owner's live evaluation (3.4) records a passing run. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Task 3.3 is verified; the shared interpreting-assistant policy closure, live correction evaluation and further correction-provider tasks remain open (9/13 complete).
+Status on December 26, 2026. Phase 3a remains active. All three correction fields have synthetic request and review coverage. Model availability depends on separate recorded evaluations for the exact provider and use. The checklist below tracks software delivery separately from live evaluation and manual acceptance.
 
 ## 1. Shared policy and evaluation
 
@@ -30,16 +30,17 @@ Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections o
 
 ## 4. Further providers
 
-- [ ] 4.1 Add the OpenAI adapter behind the same interface; offer it only after its correction cases pass for each offered model.
-  - Native foundation (December 19, 2026): independent request admission and the OpenAI Responses envelope reuse the mechanical validator and existing provider/session authority. Renderer/IPC integration, correction model selection, independent evaluation assets and the manual live runner remain unfinished; the production correction-model list stays empty. Three public native cases, the full 665-test locked Rust workspace (six independent live-only evaluations ignored), strict Clippy/fmt/TypeScript and 43 existing focused interface/contract cases pass. Separate standards/spec reviews find no actionable issues. This task remains unchecked. See docs/development-status.md.
+- [x] 4.1 Add the OpenAI adapter behind the same interface; offer it only after its correction cases pass for each offered model.
+  - Verified with synthetic providers. Native tests cover independent correction approval, exact settings after restart, key and model changes, failure paths and metadata. App and browser tests cover exact consent, provider choice, cancellation and review. The eleven-case runner uses the same validation as the desktop. No model is currently offered.
 - [ ] 4.2 Add the OpenRouter adapter under the same gate, offering only tested models.
+- [ ] 4.3 Evaluate each proposed OpenAI correction snapshot with the billed synthetic runner and record current passing evidence before activation. Repeat for changed configurations.
 
 ## Workflow follow-up
 
 - Archive once this scope and its verification evidence are delivered; CBT suggestions remain in add-cbt-companion.
 - Keep each provider and model behind its evaluation gate; a changed prompt or model version is evaluated again before it is enabled.
 
-OpenAI CBT continuation (29 November 2026): the shared connection, Keychain/model gating and request boundary now serve bounded CBT prompt selection; live evidence is recorded under add-cbt-companion. OpenAI writing corrections remain unfinished, so their provider/surface tasks stay unchecked. See docs/cbt-development.md.
+The OpenAI connection also serves separately evaluated CBT suggestions through add-cbt-companion. See docs/cbt-development.md.
 
 ## 5. December 2 request and correction repairs
 

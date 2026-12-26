@@ -94,7 +94,7 @@ describe('AI assistance settings', () => {
     await saveKey(user);
     expect(
       await screen.findByText(
-        'None of the models available to this key has passed the app’s correction checks yet, so AI assistance stays off.',
+        'None of the models available to this key has passed the app’s correction checks yet, so Claude corrections stay off.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();

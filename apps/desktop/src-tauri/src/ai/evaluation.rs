@@ -1,5 +1,5 @@
-//! The correction evaluation (tasks 1.1 and 3.4): the synthetic cases of
-//! `ai-evaluations/correction-cases.json`, judged against Claude's answers.
+//! The correction evaluation (tasks 1.1, 3.4 and 4.3) uses the synthetic cases of
+//! `ai-evaluations/correction-cases.json`, judged separately for each provider.
 //!
 //! The tests below judge recorded synthetic answers, so CI never calls a provider. The live run
 //! is an ignored test that only the owner starts, with their own key, because every run is
@@ -8,12 +8,13 @@
 //! ```sh
 //! ANTHROPIC_API_KEY=… npm run eval:corrections                      # Claude Opus 5.5
 //! ANTHROPIC_API_KEY=… TTD_EVAL_MODEL=claude-sonnet-5-5 npm run eval:corrections
+//! OPENAI_API_KEY=… npm run eval:corrections:openai
 //! ```
 //!
 //! It sends each case once through the app's own request, validation and transport, prints a
-//! verdict per case ID, and appends the run (model, prompt version, date, verdicts, never any
-//! text) to `ai-evaluations/claude.json`. The app offers a model once that file, committed,
-//! holds a run of the current prompt version that passed every case.
+//! verdict per case ID, and appends only the model, configuration, date and verdicts to
+//! `ai-evaluations/claude.json` or `ai-evaluations/openai-corrections.json`.
+//! The latest committed run for the current configuration must pass every case.
 
 #![allow(
     clippy::unwrap_used,
@@ -34,7 +35,12 @@ fn corrected(segments: &[String], corrections: &[Correction]) -> Vec<String> {
         .collect();
     // Corrections never overlap: applying them from the end keeps earlier offsets valid.
     let mut ordered: Vec<&Correction> = corrections.iter().collect();
-    ordered.sort_by_key(|correction| (correction.segment, std::cmp::Reverse(correction.start)));
+    ordered.sort_by_key(|correction| {
+        (
+            correction.segment,
+            std::cmp::Reverse((correction.start, correction.end)),
+        )
+    });
     for correction in ordered {
         let text = &mut texts[correction.segment];
         text.splice(
@@ -155,6 +161,40 @@ mod tests {
     }
 
     #[test]
+    fn openai_runner_sends_the_eleven_cases_once_and_records_only_verdicts_and_configuration() {
+        use crate::ai::{evaluations, http::fake::FakeTransport};
+        let transport = FakeTransport::default();
+        for case in cases() {
+            let output = json!({"corrections": passing_answer(&case.id)});
+            transport.answer(
+                200,
+                &json!({"status":"completed","output":[{
+                    "type":"message","content":[{"type":"output_text","text":output.to_string()}]
+                }]})
+                .to_string(),
+            );
+        }
+        let run = openai_run(&transport, "synthetic-secret", "synthetic-model");
+        let sent = transport.sent();
+        assert_eq!(sent.len(), 11);
+        assert!(sent.iter().all(|request| request.path == "/v1/responses"));
+        let mut results: Value = serde_json::from_str(evaluations::OPENAI_RESULTS).unwrap();
+        results["runs"] = json!([run]);
+        let evidence = results.to_string();
+        assert_eq!(evaluations::openai_models(&evidence), ["synthetic-model"]);
+        for private in [
+            "synthetic-secret",
+            "recieved",
+            "received",
+            "teh",
+            "parcel",
+            "segment 1",
+        ] {
+            assert!(!evidence.contains(private));
+        }
+    }
+
+    #[test]
     fn missing_fixes_fail() {
         let case = case("english-spelling");
         let partial =
@@ -208,6 +248,34 @@ mod tests {
         assert!(verdict(&case, &Err(Failure::Refused)).is_err());
     }
 
+    fn openai_run(transport: &dyn crate::ai::http::Transport, key: &str, model: &str) -> Value {
+        use crate::ai::{evaluations, openai_corrections};
+        let verdicts = run_cases(|case| {
+            let body = openai_corrections::body(model, &case.segments);
+            let response = transport
+                .send(&openai_corrections::request(key, body))
+                .map_err(|_| Failure::Unavailable)?;
+            openai_corrections::read(&response, &case.segments)
+        });
+        json!({
+            "model": model, "configuration": evaluations::openai_configuration(),
+            "date": chrono::Utc::now().format("%Y-%m-%d").to_string(), "cases": verdicts
+        })
+    }
+
+    #[test]
+    #[ignore = "calls OpenAI with the owner's key: npm run eval:corrections:openai"]
+    fn live_openai_correction_evaluation() {
+        use crate::ai::{http::Https, openai_corrections};
+        let key = zeroize::Zeroizing::new(
+            std::env::var("OPENAI_API_KEY").expect("Set OPENAI_API_KEY for the manual evaluation."),
+        );
+        let model = std::env::var("TTD_EVAL_MODEL")
+            .unwrap_or_else(|_| openai_corrections::DEFAULT_MODEL.to_owned());
+        let run = openai_run(&Https::new("api.openai.com"), &key, &model);
+        append_run("openai-corrections.json", "openai", run);
+    }
+
     /// The live evaluation. Ignored: it calls the Claude API with the owner's key.
     #[test]
     #[ignore = "calls the Claude API with the owner's key: npm run eval:corrections"]
@@ -224,13 +292,30 @@ mod tests {
         );
         let model = std::env::var("TTD_EVAL_MODEL").unwrap_or_else(|_| DEFAULT_MODEL.to_owned());
         let transport = Https::new(CLAUDE_HOST);
-        let mut verdicts = serde_json::Map::new();
-        for case in cases() {
+        let verdicts = run_cases(|case| {
             let body = corrections::request_body(&model, &case.segments);
-            let answer = match transport.send(&corrections::request(&key, body)) {
+            match transport.send(&corrections::request(&key, body)) {
                 Ok(response) => corrections::read(&response, &case.segments),
                 Err(_) => Err(Failure::Unavailable),
-            };
+            }
+        });
+        append_run(
+            "claude.json",
+            "claude",
+            json!({
+                "model": model, "promptVersion": CORRECTIONS_PROMPT_VERSION,
+                "date": chrono::Utc::now().format("%Y-%m-%d").to_string(), "cases": verdicts,
+            }),
+        );
+    }
+
+    fn run_cases(
+        send: impl Fn(&Case) -> Result<Vec<Correction>, Failure>,
+    ) -> serde_json::Map<String, Value> {
+        assert!(!crate::ai::evaluations::case_ids(CORRECTION_CASES).is_empty());
+        let mut verdicts = serde_json::Map::new();
+        for case in cases() {
+            let answer = send(&case);
             let result = verdict(&case, &answer);
             println!(
                 "{:<30} {}",
@@ -245,20 +330,27 @@ mod tests {
                 json!(if result.is_ok() { "pass" } else { "fail" }),
             );
         }
+        verdicts
+    }
+
+    fn append_run(file: &str, provider: &str, run: Value) {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("ai-evaluations")
-            .join("claude.json");
+            .join(file);
         let mut results: Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        results["runs"].as_array_mut().unwrap().push(json!({
-            "model": model,
-            "promptVersion": CORRECTIONS_PROMPT_VERSION,
-            "date": chrono::Utc::now().format("%Y-%m-%d").to_string(),
-            "cases": verdicts,
-        }));
+        assert_eq!(results["provider"], provider);
+        assert_eq!(results["surface"], "writingCorrections");
+        let passed = run["cases"]
+            .as_object()
+            .unwrap()
+            .values()
+            .all(|v| v == "pass");
+        results["runs"].as_array_mut().unwrap().push(run);
         let mut text = serde_json::to_string_pretty(&results).unwrap();
         text.push('\n');
         std::fs::write(&path, text).unwrap();
-        println!("Recorded the run for {model} in {}.", path.display());
+        println!("Recorded the {provider} run in {}.", path.display());
+        assert!(passed, "failed evaluations must stay unavailable");
     }
 }

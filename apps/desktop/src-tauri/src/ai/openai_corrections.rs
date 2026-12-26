@@ -6,6 +6,7 @@ use super::{
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+pub const DEFAULT_MODEL: &str = "gpt-5.4-mini-2026-03-17";
 pub const SCHEMA_VERSION: &str = "corrections-schema-1";
 pub const REASONING_EFFORT: &str = "low";
 pub const MAX_OUTPUT_TOKENS: u32 = 4096;
