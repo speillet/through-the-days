@@ -1,10 +1,11 @@
 // Display preferences shared by every surface, and the Gentle view rule that
 // composes them. Hiding something never changes or deletes saved values.
 
-import type { Preferences, ScoreMetric, TextScale, Theme } from '../api/types';
+import type { Preferences, ScoreMetric, TextScale, Theme, TimelineMetric } from '../api/types';
 
 /** The four score metrics, in display order; journal-core accepts exactly these values. */
 export const SCORE_METRICS: readonly ScoreMetric[] = ['mood', 'energy', 'pride', 'progress'];
+export const TIMELINE_METRICS: readonly TimelineMetric[] = [...SCORE_METRICS, 'activities'];
 
 /** journal-core's Preferences::default(). */
 export const DEFAULT_PREFERENCES: Readonly<Preferences> = Object.freeze<Preferences>({

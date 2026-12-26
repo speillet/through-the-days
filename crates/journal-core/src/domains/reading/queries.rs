@@ -23,6 +23,8 @@ pub struct Observation {
     pub energy: Option<i32>,
     pub pride: Option<i32>,
     pub progress: Option<i32>,
+    /// An empty list leaves the person's activity unknown.
+    pub activity_count: Option<usize>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -311,6 +313,7 @@ pub(super) fn report_entries(
                 energy: e.energy,
                 pride: e.pride,
                 progress: e.progress,
+                activity_count: (!e.actions.is_empty()).then_some(e.actions.len()),
             })
             .collect();
         days.push(DayObservations { date, observations });

@@ -10,7 +10,7 @@ import { isBlank } from "../../domain/entry";
 import {
   DEFAULT_PREFERENCES,
   isTextScale,
-  SCORE_METRICS,
+  TIMELINE_METRICS,
   THEME_OPTIONS,
   TIMELINE_RANGES,
 } from "../../domain/preferences";
@@ -291,7 +291,7 @@ export function createMemoryValidation(failure: Failure) {
       !TIMELINE_RANGES.includes(preferences.timelineDays) ||
       !Array.isArray(preferences.timelineMetrics) ||
       preferences.timelineMetrics.some(
-        (metric) => !SCORE_METRICS.includes(metric),
+        (metric) => !TIMELINE_METRICS.includes(metric),
       )
     ) {
       throw failure("document");

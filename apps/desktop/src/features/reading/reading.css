@@ -230,6 +230,7 @@
 }
 .series-controls {
   display: flex;
+  align-items: center;
   gap: 12px 24px;
   flex-wrap: wrap;
   border: 0;
@@ -256,6 +257,8 @@
   padding: 8px 2px 16px;
 }
 .timeline-day {
+  /* Keep each off-screen date label inside the horizontal scroller. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -295,6 +298,9 @@
 }
 .timeline-value[data-metric='pride'] {
   border-color: var(--family-unpleasant-low-strong);
+}
+.timeline-value[data-metric='activities'] {
+  border-color: var(--color-text-muted);
 }
 .mini-timeline {
   margin-top: 40px;

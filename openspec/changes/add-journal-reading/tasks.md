@@ -1,6 +1,6 @@
 # Tasks for read and explore the saved journal
 
-Status: ten implementation slices have automated and native smoke evidence below. Manual native accessibility and input acceptance remains unchecked in section 5. D-010–D-012 resolve the product gates. The change is not archived.
+Implementation evidence covers the original reading slices, reliability repairs and phase 4 activity trends. Manual native accessibility and input acceptance remains open in section 5. D-010–D-012 resolve the product gates. The change remains active.
 
 ## 1. Scope and first usable slice
 
@@ -62,3 +62,8 @@ Audit: November 24, 2026; see [development status](../../../docs/development-sta
 
 - [x] 6.1 Preserve existing journal source nodes/focus during Weekly Review and CBT-enabled timeline refresh while hiding pending CBT/generated material; retain the independently authored notes field through a failed weekly read and refused quit. Deferred-query and unsaved-input regressions fail before the fixes and pass afterward.
 - [x] 6.2 Page from the displayed calendar month after focus lands on a neighbouring-month date, and preserve a saved zero-based numbered list in Book View. Public Calendar/reading/Trash cases pass 32/32 and deferred-reading/unsaved-input cases pass 25/25; original native acceptance 5.1 remains open.
+
+## 7. Phase 4 activity trends
+
+- [x] 7.1 Show optional logged activities with pride and other indicators in Trends and the shared timeline. Verify slot and date coverage, gaps, permission and filter changes, temporary focus, remembered choices and source navigation.
+  - All 57 Rust cases in the reading, journal, preferences and emotion suites passed. Reading App cases cover hidden measures, independent activity counts, selection, filtering and navigation. The historical timeline journey covers reload, visible gaps and keyboard activation in WebKit and Chromium. See docs/acceptance-coverage.md, case 14.

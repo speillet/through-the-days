@@ -8,6 +8,7 @@ Saved writing becomes useful to revisit through calendar dates, comfortable long
 
 - Deliver milestone 2 (product-roadmap phase 2), extending the existing timeline and optional weekly-review ideas using appendix INT-05/06.
 - Present the same saved records through Today, Calendar, Book View, search, and a 7/14/30-day timeline.
+- Extend the shared timeline for phase 4 with selectable logged activities alongside pride and other self-reports, using the existing reading filters and insight permissions.
 - Track implemented slices and their verification evidence while keeping unfinished acceptance work visible.
 
 ## Capabilities
@@ -34,4 +35,4 @@ Out of scope: AI interpretations, inferred mental-health scores, ChatGPT data, a
 
 Decisions D-010–D-012 resolve O-002–O-004: scored saved drafts contribute with explicit denominators; slot markers remain separate and numerically neutral at 5; Book View displays one entire entry per page with scrolling and preserved position. Summaries are optional local deterministic text; model adapters remain in their own milestone. Chart rendering is an engineering choice.
 
-Status: implemented in the development worktree, with automated evidence recorded in `docs/development-status.md` and `tasks.md`. Remaining acceptance tasks are unchecked. This change has not been archived or synchronised into main specifications.
+The verified reading behaviour is synchronised into main specifications, including the phase 4 activity series. The change remains active for physical Mac acceptance. See `docs/development-status.md` and `tasks.md`.

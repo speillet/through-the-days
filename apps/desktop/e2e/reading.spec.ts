@@ -1,4 +1,13 @@
-import { entry, expect, expectNoSeriousViolations, openView, seedJournal, storedJournal, test } from './fixtures';
+import {
+  entry,
+  expect,
+  expectNoHorizontalOverflow,
+  expectNoSeriousViolations,
+  openView,
+  seedJournal,
+  storedJournal,
+  test,
+} from './fixtures';
 
 test('Book View keeps every passage, selection and scroll position across resize and return', async ({
   page,
@@ -84,7 +93,10 @@ test('historical timelines keep both slots, gaps, hidden-series preferences and 
 }) => {
   await seedJournal(page, {
     active: [
-      entry('2026-11-20', 'morning', 'Synthetic historical morning.', { mood: 2, energy: 3 }),
+      entry('2026-11-20', 'morning', 'Synthetic historical morning.', {
+        mood: 2, energy: 3, pride: 8,
+        actions: [{ id: 'synthetic-rest', text: 'Synthetic rest', category: 'rest' }],
+      }),
       entry('2026-11-20', 'evening', 'Synthetic historical evening.', { mood: 7, energy: 6 }),
     ],
   });
@@ -95,12 +107,24 @@ test('historical timelines keep both slots, gaps, hidden-series preferences and 
   await expect(timeline.locator('time').first()).toHaveAttribute('datetime', '2026-11-07');
   await expect(timeline.getByText('Mood 2/10', { exact: true })).toBeVisible();
   await expect(timeline.getByText('Mood 7/10', { exact: true })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Logged activities' }).check();
+  await expect(timeline.getByText('Activities 1', { exact: true })).toBeVisible();
+  await expect(timeline.getByText('Activities —', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 activity, n=1')).toBeVisible();
+  const focus = page.getByRole('button', { name: 'See what moved forward' });
+  await focus.click();
+  await expect(focus).toHaveAttribute('aria-pressed', 'true');
+  await expect(timeline.getByText('Pride 8/10')).toBeVisible();
+  await expect(timeline.getByText('Mood 2/10')).toHaveCount(0);
+  await focus.click();
+  await expect(timeline.getByText('Mood 2/10')).toBeVisible();
   await expect(timeline.getByText('No entry', { exact: true })).toHaveCount(13);
   await page.getByRole('button', { name: '7 days', exact: true }).click();
   await expect(timeline.getByRole('listitem')).toHaveCount(7);
   await page.getByRole('button', { name: '30 days', exact: true }).click();
   await expect(timeline.getByRole('listitem')).toHaveCount(30);
   await expect(timeline.locator('time').first()).toHaveAttribute('datetime', '2026-10-22');
+  await expectNoHorizontalOverflow(page, 'Trends with all 30 days');
   for (const name of ['Mood', 'Energy', 'Pride', 'Perceived progress'])
     await page.getByRole('checkbox', { name, exact: true }).uncheck();
   await page.reload();
@@ -110,10 +134,14 @@ test('historical timelines keep both slots, gaps, hidden-series preferences and 
     await expect(page.getByRole('checkbox', { name, exact: true })).not.toBeChecked();
   await expect(timeline.getByRole('listitem')).toHaveCount(30);
   await expect(timeline.getByText('Mood 2/10', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Logged activities' })).toBeChecked();
+  await expect(timeline.getByText('Activities 1', { exact: true })).toBeVisible();
   const sourceDay = timeline.getByRole('listitem').last().getByRole('button');
   await sourceDay.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Friday 20 November 2026');
+  await expect(page.getByRole('region', { name: 'Recent journal days' }).getByText('Activities 1')).toBeVisible();
+  await expectNoHorizontalOverflow(page, 'Today with saved 30-day timeline');
   await expect(page.getByRole('textbox', { name: /Morning journal/ })).toContainText(
     'Synthetic historical morning.',
   );

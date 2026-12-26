@@ -2,14 +2,14 @@
 
 Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with passing automated checks. The original journal, reading and CBT changes retain incomplete native acceptance; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
 
-## Status on December 18, 2026
+## Status on December 26, 2026
 
 | Phase | Delivered software | Remaining work |
 | --- | --- | --- |
 | 0–2 | Offline journal, 72 emotions, reading/search, timelines, Weekly Review, encrypted backup/recovery | Original physical Mac/VoiceOver/offline-drive acceptance; implementation does not close it |
 | 3 / 3a | Offline thought records/experiments, evaluated CBT assistance, provider boundary and gated Today/Weekly-note/thought-record-answer correction workflows | Shared interpreting-assistant closure, correction-model live evaluation and further correction providers remain open |
 | 3b / 3c | Requested journal-led CBT/ACT, flexible dated attempts and four offline ACT templates | Original manual native acceptance; no background scan or inferred success |
-| 4 | Local manual tags, lexical counts/families and independent goals | The additional trends row remains unchecked; imported-source acceptance waits for phase 5 |
+| 4 | Local manual tags, lexical counts and families, independent goals and selectable activity trends | Imported-source acceptance waits for phase 5 |
 | 4.1 | Looking Back, pinned memories, local Personal Patterns, evaluated semantic topics, accepted-topic retrieval and extended offline CBT library | Ask My Journal's independent live evaluation (source-backed insights: 9/10), semantic native acceptance; embeddings are a separate optional extension |
 | Terminal | Shared journal/ownership, writing/check-in/reading and backup in `diary` | Terminal.app/iTerm2 manual acceptance and final spec closure |
 | 5 | Planning artifacts | Supported ChatGPT export formats/sizes (O-008), then import and auditable cross-source analysis |
@@ -118,7 +118,7 @@ It depends only on the delivered journal, reading views, ownership and backup fo
 - [x] Local selected-term analysis: exact matches, approved related forms, distinct days and normalised frequency; 7/30/90-day and calendar/custom ranges ([contract](local-keyword-exploration.md)).
 - [ ] Conditional imported-corpus selection after phase 5 delivers import.
 - [x] Independent Avoid/Reduce/Build goals, per-surface visibility, retained history/milestones and explicitly confirmed lapses ([usage and evidence](independent-goals.md)).
-- [ ] Non-judgmental pride, activity and multiple-indicator trends.
+- [x] Non-judgmental pride, activity and multiple-indicator trends. The shared timeline preserves slot-level gaps and saved choices. See [reading task 7.1](../openspec/changes/add-journal-reading/tasks.md).
 
 **Acceptance:** Counts match synthetic fixtures, time-zone changes do not corrupt counters, no automatic reset is triggered by text.
 

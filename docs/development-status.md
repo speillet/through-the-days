@@ -81,6 +81,12 @@ for the exact recorded configuration. That evaluation enables semantic topics
 with a connected provider; it does not approve Ask My Journal. No paid request
 or personal journal was used in this continuation.
 
+## Logged activity trends on December 26, 2026
+
+Phase 4 adds optional logged activities to the shared Trends, Today and Calendar timeline. Counts use reported actions from eligible drafts and completed entries. Morning and Evening remain distinct, including empty slots and dates. Choosing **See what moved forward** shows pride alongside activities temporarily. Saved measures, including an empty selection, remain intact. Gentle view and hidden scores suppress the figures and controls.
+
+The existing display preferences now accept an extra optional measure. Existing journals keep the same defaults and need no schema migration. Older versions can report the new choice as an unreadable display preference under D-016. Deselect **Logged activities** before opening the same preferences in an earlier build. Physical reading acceptance remains open in [task 5.1](../openspec/changes/add-journal-reading/tasks.md).
+
 ## Local Personal Patterns on December 14, 2026
 
 This continuation starts from merged main `9ec7938` (PR #168). Personal Patterns

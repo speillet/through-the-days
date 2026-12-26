@@ -107,3 +107,27 @@ Progress views SHALL distinguish experience, reported actions, coping, and expli
 
 - **WHEN** an intention has no user-confirmed outcome
 - **THEN** it is not counted as a completed action.
+
+### Requirement: Logged activities alongside self-reports
+
+The shared timeline SHALL remember the optional count of reported activities independently of its four scores. It SHALL preserve each eligible slot, show a gap for no logged activity, and provide a temporary “See what moved forward” view of pride and activities without ranking dates or modifying saved choices.
+
+#### Scenario: Rest and a plan on the same day
+
+- **WHEN** an included Morning draft records rest and a walk at mood 2, and Evening records an intention and a win but no activity
+- **THEN** Morning shows two activities alongside its selected scores, Evening shows a gap for activities, and the range counts two activities in one slot on one date without scoring the actions.
+
+#### Scenario: Follow the source and restore measures
+
+- **WHEN** the person temporarily focuses on pride and activities and then returns to their measures
+- **THEN** the original selection returns, even if empty, and each date can be opened by keyboard. A saved activity selection also applies to the Today and Calendar timelines.
+
+#### Scenario: Hidden measures and excluded sources
+
+- **WHEN** an entry is excluded from insights or filtered out
+- **THEN** its activities contribute to neither the timeline nor its totals. Gentle view and hidden scores suppress the count and the focus control without clearing preferences.
+
+#### Scenario: Long timeline within a narrow window
+
+- **WHEN** a person chooses 30 days or enlarges text in a narrow window
+- **THEN** dates scroll inside the timeline, the page stays within the window, and each date button exposes its full English date and day-opening action to assistive technology.
