@@ -126,3 +126,8 @@ The shared timeline SHALL remember the optional count of reported activities ind
 
 - **WHEN** an entry is excluded from insights or filtered out
 - **THEN** its activities contribute to neither the timeline nor its totals. Gentle view and hidden scores suppress the count and the focus control without clearing preferences.
+
+#### Scenario: Long timeline within a narrow window
+
+- **WHEN** a person chooses 30 days or enlarges text in a narrow window
+- **THEN** dates scroll inside the timeline, the page stays within the window, and each date button exposes its full English date and day-opening action to assistive technology.

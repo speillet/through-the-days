@@ -289,7 +289,7 @@ does not establish clinical effectiveness. Conditional imported sources remain p
 
 ## Activity trends (case 14, phase 4)
 
-The Rust reading and preferences tests verify eligible slot counts, edits, exclusions, persisted choices and gaps. Reading App tests distinguish two activities on one date from two eligible entries, check a slot filter, omit intentions and wins, and cover Gentle view, hidden scores and temporary focus. The compiled historical timeline journey exercises selection, reload, keyboard navigation to Today and separate Morning and Evening observations. Calendar reuses the saved selection. Manual VoiceOver, keyboard and trackpad checks remain open.
+The Rust reading and preferences tests verify eligible slot counts, edits, exclusions, persisted choices and gaps. Reading App tests distinguish two activities on one date from two eligible entries, check a slot filter, omit intentions and wins, and cover Gentle view, hidden scores and temporary focus. The compiled historical timeline journey exercises selection, reload, keyboard navigation to Today and separate Morning and Evening observations. Calendar reuses the saved selection. The full-date button labels remain inside the scrollable timeline. The 30-day journey checks both Trends and Today for page overflow, with additional minimum-window and enlarged-text coverage. Manual VoiceOver, keyboard and trackpad checks remain open.
 
 ## Local Looking Back (D-040)
 

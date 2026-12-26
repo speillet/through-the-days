@@ -1,4 +1,13 @@
-import { entry, expect, expectNoSeriousViolations, openView, seedJournal, storedJournal, test } from './fixtures';
+import {
+  entry,
+  expect,
+  expectNoHorizontalOverflow,
+  expectNoSeriousViolations,
+  openView,
+  seedJournal,
+  storedJournal,
+  test,
+} from './fixtures';
 
 test('Book View keeps every passage, selection and scroll position across resize and return', async ({
   page,
@@ -115,6 +124,7 @@ test('historical timelines keep both slots, gaps, hidden-series preferences and 
   await page.getByRole('button', { name: '30 days', exact: true }).click();
   await expect(timeline.getByRole('listitem')).toHaveCount(30);
   await expect(timeline.locator('time').first()).toHaveAttribute('datetime', '2026-10-22');
+  await expectNoHorizontalOverflow(page, 'Trends with all 30 days');
   for (const name of ['Mood', 'Energy', 'Pride', 'Perceived progress'])
     await page.getByRole('checkbox', { name, exact: true }).uncheck();
   await page.reload();
@@ -131,6 +141,7 @@ test('historical timelines keep both slots, gaps, hidden-series preferences and 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Friday 20 November 2026');
   await expect(page.getByRole('region', { name: 'Recent journal days' }).getByText('Activities 1')).toBeVisible();
+  await expectNoHorizontalOverflow(page, 'Today with saved 30-day timeline');
   await expect(page.getByRole('textbox', { name: /Morning journal/ })).toContainText(
     'Synthetic historical morning.',
   );
