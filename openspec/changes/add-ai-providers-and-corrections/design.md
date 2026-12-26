@@ -46,6 +46,14 @@ The shared native connection/cancellation boundary now also serves CBT prompt se
 
 Run every surface with no key, with an invalid key, offline, and with recorded responses for success, refusal, timeout, cancellation, invalid JSON, extra fields, mismatched offsets and overlapping corrections; verify the text never changes without an accepted correction. Check that backups, exports, logs and request records hold no key and no private payload. Relevant acceptance cases are mapped in docs/acceptance-coverage.md.
 
+### Shared stance for interpretation (D-008)
+
+Acknowledge the experience without endorsing unsupported motives or sweeping conclusions. Separate observations from interpretation, use counterexamples gently, admit uncertainty and respect supported appraisals and preferences. Revise earlier criticism when new evidence contradicts it. Stop on request and prioritise human support for immediate danger. Keep the existing source, consent and output boundaries.
+
+The versioned first-party instructions express this policy in each surface's own vocabulary. Worksheet prompts select evidence, exceptions, context or self-correction. Journal CBT and ACT distinguish supported views, preferences and corrections to an earlier interpretation. Journal questions can qualify claims, identify uncertainty or revise an earlier view. Semantic topics can revise the relation in response to a denial or qualification and have no conversational memory. Mechanical corrections never interpret a claim.
+
+The native stance module requires the surface's minimum case IDs and a unique, complete set of passing verdicts for the entire current matrix. The provider and surface must match on both sides. Each caller still selects the most recent applicable model and prompt configuration and performs its own schema, version and approach checks. Changing instructions requires a new prompt version and fresh behavioural evidence. Existing instructions, case inputs and verdicts are unchanged. No additional content is sent or retained.
+
 ## Risks / Trade-offs
 
 Each consented request sends the person's text to the provider, whose retention rules apply; the preview and Settings name the provider. Mechanical corrections can still change meaning: review is per correction, and validation rejects broad replacements. Requests cost the person money and need a connection. ADR 0004 records the choice of remote providers over a local model.

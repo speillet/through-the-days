@@ -191,3 +191,13 @@ Each assistant surface that answers, questions or interprets the person's conten
 
 - **WHEN** a supported model or first-party assistant prompt version changes
 - **THEN** its affected surfaces are checked against synthetic stance cases before that version is enabled; structural JSON validity alone is insufficient acceptance evidence.
+
+#### Scenario: Required check omitted from both files
+
+- **WHEN** a synthetic case for revising unsupported criticism or recognising a counterexample is removed along with its verdict
+- **THEN** the reduced matrix cannot enable that interpreting surface even if all remaining cases passed.
+
+#### Scenario: Mismatched or ambiguous evidence
+
+- **WHEN** a matrix and its results name different providers or surfaces, repeat a case ID, or disagree about the current set of case IDs
+- **THEN** the configuration stays unavailable and the person can still write and use manual exercises offline.

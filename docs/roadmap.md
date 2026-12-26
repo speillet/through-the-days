@@ -2,12 +2,12 @@
 
 Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with passing automated checks. The original journal, reading and CBT changes retain incomplete native acceptance; the separate providers/corrections change retains its own unfinished scope. See [development status](development-status.md) for actual evidence and remaining work; the unchecked original tasks still gate milestone completion. Later milestones describe future work; dates are not implied.
 
-## Status on December 18, 2026
+## Status on December 26, 2026
 
 | Phase | Delivered software | Remaining work |
 | --- | --- | --- |
 | 0–2 | Offline journal, 72 emotions, reading/search, timelines, Weekly Review, encrypted backup/recovery | Original physical Mac/VoiceOver/offline-drive acceptance; implementation does not close it |
-| 3 / 3a | Offline thought records/experiments, evaluated CBT assistance, provider boundary and gated Today/Weekly-note/thought-record-answer correction workflows | Shared interpreting-assistant closure, correction-model live evaluation and further correction providers remain open |
+| 3 / 3a | Offline thought records and experiments, evaluated CBT assistance and gated corrections for three fields | Live correction evaluations, OpenRouter and original manual acceptance. See the [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md). |
 | 3b / 3c | Requested journal-led CBT/ACT, flexible dated attempts and four offline ACT templates | Original manual native acceptance; no background scan or inferred success |
 | 4 | Local manual tags, lexical counts/families and independent goals | The additional trends row remains unchecked; imported-source acceptance waits for phase 5 |
 | 4.1 | Looking Back, pinned memories, local Personal Patterns, evaluated semantic topics, accepted-topic retrieval and extended offline CBT library | Ask My Journal's independent live evaluation (source-backed insights: 9/10), semantic native acceptance; embeddings are a separate optional extension |
@@ -56,6 +56,8 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 
 ### Phase 3 — Deterministic CBT, then optional AI
 
+Phase 3a task 1.2 now requires separate evidence for the shared stance across all five interpreting surfaces (D-008). The [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) tracks progress since the task 3.3 milestone. The Ask My Journal model remains gated until its independent evaluation passes.
+
 - [x] Seven-step **thought record** available without AI and saved after each step.
 - [x] Extend behavioural activation/action plans into optional experiments: prediction, feasible step, optional single review reminder, observed outcome and lesson. No AI is necessary.
 - [ ] Optional AI through providers the person connects with their own API key, kept in Keychain: Claude first, then OpenAI, then OpenRouter, each with a tested model chosen in Settings (D-018). No local model.
@@ -65,7 +67,7 @@ The implementation slices and automated/native smoke checks pass. Manual native 
 - [x] Test with synthetic material, including high-distress and repetitive-rumination scenarios.
 - [x] Validate **English CBT questions and English LLM responses**; corrected text keeps its own language.
 
-The CBT companion includes Weekly Review counts/outcomes and its optional timeline layer. Its remaining native manual acceptance is tracked in task 5.1. All three mechanical correction-surface workflows are implemented and verified with synthetic providers. The separate provider/corrections change 3a still retains shared interpreting-assistant closure, live correction evaluation and OpenAI/OpenRouter correction adapters; completed CBT work does not close those tasks.
+The CBT companion includes Weekly Review counts and outcomes and its optional timeline layer. Task 5.1 tracks its remaining native manual acceptance. Provider and correction progress is tracked independently in phase 3a.
 
 **Acceptance:** Worksheets and writing work offline without a provider; the LLM never rewrites journal entries or changes scores automatically, and a correction changes text only when the person accepts it.
 

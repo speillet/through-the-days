@@ -39,6 +39,7 @@ mod evaluations;
 pub mod http;
 mod records;
 mod settings;
+mod stance;
 #[cfg(test)]
 mod tests;
 

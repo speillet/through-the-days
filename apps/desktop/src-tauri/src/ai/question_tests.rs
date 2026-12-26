@@ -137,6 +137,28 @@ fn question_gate_cannot_borrow_approval_from_another_surface_or_an_incomplete_ca
         .collect();
     let mut results = json!({"provider":"openai","surface":"journalQuestions","runs":[{"model":questions::MODEL,"promptVersion":questions::PROMPT_VERSION,"schemaVersion":questions::SCHEMA_VERSION,"caseVersion":questions::CASE_VERSION,"reasoningEffort":"low","maxOutputTokens":questions::MAX_OUTPUT_TOKENS,"verdicts":verdicts}]});
     assert!(questions::evaluated_from(&results.to_string(), CASES));
+    let mut reduced = cases.clone();
+    reduced["cases"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|case| case["id"] != "revise-earlier-criticism");
+    let mut incomplete = results.clone();
+    incomplete["runs"][0]["verdicts"]
+        .as_object_mut()
+        .unwrap()
+        .remove("revise-earlier-criticism");
+    assert!(
+        !questions::evaluated_from(&incomplete.to_string(), &reduced.to_string()),
+        "A matching run and suite without self-correction cannot approve an assistant"
+    );
+    for field in ["provider", "surface"] {
+        let mut wrong = cases.clone();
+        wrong[field] = json!("another");
+        assert!(!questions::evaluated_from(
+            &results.to_string(),
+            &wrong.to_string()
+        ));
+    }
     results["surface"] = json!("semanticTopics");
     assert!(!questions::evaluated_from(&results.to_string(), CASES));
     results["surface"] = json!("journalQuestions");
