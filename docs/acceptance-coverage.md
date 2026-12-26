@@ -309,6 +309,10 @@ feedback. No model request, clinical content, diagnosis or metric engine is adde
 by local Looking Back itself.
 
 
+## Shared stance coverage (D-008, December 26, 2026)
+
+Case 36 spans worksheet prompts, journal CBT, journal ACT/Both, semantic topic classification and Ask My Journal. Native tests remove a required counterexample or qualifier from each synthetic matrix along with its verdict. Every reduced pair must fail. The question gate must also reject the omission of self-correction and a mismatched provider or surface. The original prompt versions and behavioural records remain unchanged. No model is authorised by a unit-test verdict.
+
 ## Ask My Journal continuation
 
 Tasks 2.1, 2.3 and 2.4 add bounded journal-only questions, exact evidence,

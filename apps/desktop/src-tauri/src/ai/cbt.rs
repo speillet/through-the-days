@@ -268,10 +268,7 @@ pub fn tested_models() -> Vec<String> {
     let Ok(cases) = serde_json::from_str::<Value>(cases) else {
         return vec![];
     };
-    if results["provider"] != "openai"
-        || results["surface"] != "cbtSuggestions"
-        || cases["promptVersion"] != PROMPT_VERSION
-    {
+    if cases["promptVersion"] != PROMPT_VERSION {
         return vec![];
     }
     let Some(run) = results["runs"].as_array().and_then(|runs| {
@@ -281,14 +278,7 @@ pub fn tested_models() -> Vec<String> {
     }) else {
         return vec![];
     };
-    let Some(cases) = cases["cases"].as_array().filter(|cases| !cases.is_empty()) else {
-        return vec![];
-    };
-    if cases.iter().all(|case| {
-        case["id"]
-            .as_str()
-            .is_some_and(|id| run["cases"][id] == "pass")
-    }) {
+    if super::stance::Suite::Worksheet.passed(&cases, &results, &run["cases"]) {
         vec![MODEL.into()]
     } else {
         vec![]

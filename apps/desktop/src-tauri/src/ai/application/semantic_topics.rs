@@ -81,22 +81,10 @@ pub fn evaluated_from(results: &str, cases: &str) -> bool {
     ) else {
         return false;
     };
-    if results["provider"] != "openai"
-        || results["surface"] != "semanticTopics"
-        || cases["caseVersion"] != CASE_VERSION
+    if cases["caseVersion"] != CASE_VERSION
         || cases["promptVersion"] != PROMPT_VERSION
         || cases["schemaVersion"] != SCHEMA_VERSION
     {
-        return false;
-    }
-    let Some(required) = cases["cases"].as_array().filter(|c| !c.is_empty()) else {
-        return false;
-    };
-    let ids = required
-        .iter()
-        .filter_map(|c| c["id"].as_str())
-        .collect::<HashSet<_>>();
-    if ids.len() != required.len() {
         return false;
     }
     let Some(run) = results["runs"].as_array().and_then(|runs| {
@@ -111,7 +99,7 @@ pub fn evaluated_from(results: &str, cases: &str) -> bool {
     }) else {
         return false;
     };
-    ids.iter().all(|id| run["verdicts"][id] == "pass")
+    stance::Suite::Topics.passed(&cases, &results, &run["verdicts"])
 }
 pub fn evaluated() -> bool {
     evaluated_from(

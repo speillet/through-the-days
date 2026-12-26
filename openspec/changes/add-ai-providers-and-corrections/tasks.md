@@ -1,12 +1,13 @@
 # Tasks for AI providers and writing corrections
 
-Status: phase 3 in progress: the Claude connection (2.1–2.3) and corrections of Today's writing, Weekly Review notes and seven-stage thought-record answers (1.1, 3.1–3.3) are delivered; no model is offered, so no correction action appears, until the owner's live evaluation (3.4) records a passing run. D-018, D-019 and D-020 fix providers, model choice, correction behavior and request limits. Task 3.3 is verified; the shared interpreting-assistant policy closure, live correction evaluation and further correction-provider tasks remain open (9/13 complete).
+Status on December 26, 2026. Phase 3a remains active. All three correction fields have synthetic request and review coverage. Model availability depends on separate recorded evaluations for the exact provider and use. The checklist below tracks software delivery separately from live evaluation and manual acceptance.
 
 ## 1. Shared policy and evaluation
 
 - [x] 1.1 Define the versioned correction prompt and the synthetic correction cases (multilingual text, formatted runs, a correct but plain sentence, embedded instructions, a hard day described, long entries); document how live evaluations run and are recorded without private payloads.
   - Evidence: prompt `corrections-1` in `src-tauri/src/ai/corrections.rs`; eleven cases in `src-tauri/ai-evaluations/correction-cases.json`; `ai::evaluation` tests judge recorded synthetic answers (a careful answer passes every case; missing fixes, rewording, translation, an obeyed embedded instruction, a comment and a refusal fail). How to run and record a live evaluation: design, Evaluation.
-- [ ] 1.2 Define the shared stance instructions and synthetic stance cases for surfaces that answer or interpret the person's content (moved from add-cbt-companion); they gate CBT suggestions and later assistants, not corrections.
+- [x] 1.2 Define the shared stance instructions and synthetic stance cases for surfaces that answer or interpret the person's content (moved from add-cbt-companion); they gate CBT suggestions and later assistants, not corrections.
+  - The five interpreting surfaces share a minimum set of evidence checks in the native stance module. Each gate retains its own prompt version and synthetic suite. Regression tests reject paired omissions from cases and verdicts, including earlier assistant criticism in Ask My Journal. Existing live records and prompts are unchanged. Ask My Journal still needs its own live run.
 
 ## 2. Claude connection
 

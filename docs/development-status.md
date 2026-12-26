@@ -131,6 +131,10 @@ was used. See [Personal Patterns](personal-patterns.md) and ADR 0014.
 
 The sections below are dated historical snapshots, not the current inventory.
 
+## Shared interpretation checks on December 26, 2026
+
+Task 1.2 now checks minimum behavioural coverage for five interpreting surfaces. The current model and prompt gates still apply independently. A synthetic suite can no longer silently lose a required stance case when its corresponding result is also removed. Only the verified evaluation requirement is synchronised into the main llm-assistance spec. Live evaluation for Ask My Journal remains open.
+
 ## Gated Ask My Journal on December 14, 2026
 
 The continuation starts from merged main 9e3f95c (PR #167). It adds explicit

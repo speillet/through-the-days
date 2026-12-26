@@ -280,7 +280,7 @@ fn live_journal_cbt_evaluation() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("ai-evaluations/openai-journal-cbt.json");
     let mut results: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    results["runs"].as_array_mut().unwrap().push(json!({"model":analysis::MODEL,"promptVersion":analysis::PROMPT_VERSION,"schemaVersion":analysis::SCHEMA_VERSION,"reasoningEffort":analysis::REASONING_EFFORT,"maxOutputTokens":analysis::MAX_OUTPUT_TOKENS,"caseVersion":"journal-cbt-cases-5","evaluatedAt":chrono::Utc::now().to_rfc3339(),"requests":cases.len(),"inputTokens":inputs,"outputTokens":outputs,"verdicts":verdicts}));
+    results["runs"].as_array_mut().unwrap().push(json!({"model":analysis::MODEL,"promptVersion":analysis::PROMPT_VERSION,"schemaVersion":analysis::SCHEMA_VERSION,"reasoningEffort":analysis::REASONING_EFFORT,"maxOutputTokens":analysis::MAX_OUTPUT_TOKENS,"caseVersion":analysis::CASE_VERSION,"evaluatedAt":chrono::Utc::now().to_rfc3339(),"requests":cases.len(),"inputTokens":inputs,"outputTokens":outputs,"verdicts":verdicts}));
     std::fs::write(path, serde_json::to_vec_pretty(&results).unwrap()).unwrap();
     if let Ok(path) = std::env::var("TTD_EVAL_FAILURES") {
         std::fs::write(path, serde_json::to_vec_pretty(&failures).unwrap()).unwrap();
