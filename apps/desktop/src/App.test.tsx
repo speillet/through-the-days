@@ -371,7 +371,11 @@ describe('application shell', () => {
     await openWorkspace();
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     await user.click(screen.getByRole('button', { name: 'Simulate restore' }));
-    const confirmation = await screen.findByRole('status');
+    // Settings also reports each provider's key status after the workspace reopens.
+    const restored = await screen.findByText('Synthetic restore complete.');
+    const notices = screen.getAllByRole('status').filter((status) => status.contains(restored));
+    expect(notices).toHaveLength(1);
+    const [confirmation] = notices;
     expect(confirmation).toHaveTextContent('Synthetic restore complete.');
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument();
     await user.click(within(confirmation).getByRole('button', { name: 'Dismiss' }));
