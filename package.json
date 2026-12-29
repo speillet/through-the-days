@@ -29,7 +29,8 @@
     "spec:validate": "OPENSPEC_TELEMETRY=0 openspec validate --all --strict --no-interactive",
     "smoke:native": "npm run smoke:native --workspace @through-the-days/desktop",
     "eval:corrections": "cargo test -p through-the-days --lib --locked -- --ignored --exact ai::evaluation::tests::live_correction_evaluation --nocapture",
-    "eval:corrections:openai": "cargo test -p through-the-days --lib --locked -- --ignored --exact ai::evaluation::tests::live_openai_correction_evaluation --nocapture"
+    "eval:corrections:openai": "cargo test -p through-the-days --lib --locked -- --ignored --exact ai::evaluation::tests::live_openai_correction_evaluation --nocapture",
+    "eval:corrections:openrouter": "cargo test -p through-the-days --lib --locked -- --ignored --exact ai::evaluation::tests::live_openrouter_correction_evaluation --nocapture"
   },
   "devDependencies": {
     "@fission-ai/openspec": "2.1.1",

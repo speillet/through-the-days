@@ -1,4 +1,4 @@
-//! The correction evaluation (tasks 1.1, 3.4 and 4.3) uses the synthetic cases of
+//! The correction evaluation (tasks 1.1, 3.4, 4.3 and 4.4) uses the synthetic cases of
 //! `ai-evaluations/correction-cases.json`, judged separately for each provider.
 //!
 //! The tests below judge recorded synthetic answers, so CI never calls a provider. The live run
@@ -9,11 +9,12 @@
 //! ANTHROPIC_API_KEY=… npm run eval:corrections                      # Claude Opus 5.5
 //! ANTHROPIC_API_KEY=… TTD_EVAL_MODEL=claude-sonnet-5-5 npm run eval:corrections
 //! OPENAI_API_KEY=… npm run eval:corrections:openai
+//! OPENROUTER_API_KEY=… TTD_EVAL_MODEL=… npm run eval:corrections:openrouter
 //! ```
 //!
 //! It sends each case once through the app's own request, validation and transport, prints a
 //! verdict per case ID, and appends only the model, configuration, date and verdicts to
-//! `ai-evaluations/claude.json` or `ai-evaluations/openai-corrections.json`.
+//! the provider’s separate correction evidence file.
 //! The latest committed run for the current configuration must pass every case.
 
 #![allow(
@@ -246,6 +247,114 @@ mod tests {
     fn a_refusal_fails() {
         let case = case("hard-day");
         assert!(verdict(&case, &Err(Failure::Refused)).is_err());
+    }
+
+    fn openrouter_run(transport: &dyn crate::ai::http::Transport, key: &str, model: &str) -> Value {
+        use crate::ai::{evaluations, openrouter};
+        let configuration = evaluations::openrouter_configuration(model)
+            .expect("Choose a permanent first-party model slug.");
+        let verdicts = run_cases(|case| {
+            let body = openrouter::body(model, &case.segments).ok_or(Failure::RequestFailed)?;
+            let response = transport
+                .send(&openrouter::request(key, body))
+                .map_err(|_| Failure::Unavailable)?;
+            openrouter::read(&response, model, &case.segments)
+        });
+        json!({
+            "model": model, "configuration": configuration,
+            "date": chrono::Utc::now().format("%Y-%m-%d").to_string(), "cases": verdicts
+        })
+    }
+
+    #[test]
+    fn openrouter_evidence_is_specific_to_the_route_and_latest_complete_run() {
+        use crate::ai::{evaluations, http::fake::FakeTransport, openrouter};
+        let model = "example/synthetic-model";
+        let transport = FakeTransport::default();
+        for case in cases() {
+            let content = json!({"corrections":passing_answer(&case.id)}).to_string();
+            transport.answer(200, &json!({"model":model,"provider":"Example",
+                "choices":[{"finish_reason":"stop","message":{"role":"assistant","content":content}}]
+            }).to_string());
+        }
+        let run = openrouter_run(&transport, "synthetic-secret", model);
+        let sent = transport.sent();
+        assert_eq!(sent.len(), 11);
+        assert!(sent.iter().all(|r| r.path == openrouter::COMPLETIONS));
+        let mut results: Value = serde_json::from_str(evaluations::OPENROUTER_RESULTS).unwrap();
+        results["runs"] = json!([run]);
+        let eligible = |r: &Value| evaluations::openrouter_models(&r.to_string());
+        assert_eq!(eligible(&results), [model]);
+        for private in [
+            "synthetic-secret",
+            "recieved",
+            "received",
+            "segment 1",
+            "parcel",
+        ] {
+            assert!(!results.to_string().contains(private));
+        }
+        for field in [
+            "promptVersion",
+            "caseVersion",
+            "schemaVersion",
+            "routing",
+            "maxOutputTokens",
+        ] {
+            let mut changed = results.clone();
+            changed["runs"][0]["configuration"][field] = Value::Null;
+            assert!(eligible(&changed).is_empty());
+        }
+        for other in [
+            "openrouter/auto",
+            "openrouter/free",
+            "example/proofreader:free",
+            "@preset",
+            "example/*",
+        ] {
+            assert!(openrouter::body(other, &[]).is_none());
+        }
+        let mut changed = results.clone();
+        changed["runs"][0]["configuration"]["routing"]["only"] = json!(["different"]);
+        assert!(eligible(&changed).is_empty());
+        changed = results.clone();
+        changed["provider"] = json!("openai");
+        assert!(eligible(&changed).is_empty());
+        results["runs"].as_array_mut().unwrap().push(run);
+        results["runs"][1]["cases"]["mixed-language"] = json!("fail");
+        assert!(eligible(&results).is_empty());
+        results["runs"][1]["cases"]
+            .as_object_mut()
+            .unwrap()
+            .remove("mixed-language");
+        assert!(eligible(&results).is_empty());
+    }
+
+    #[test]
+    #[ignore = "calls OpenRouter with the owner's key: npm run eval:corrections:openrouter"]
+    fn live_openrouter_correction_evaluation() {
+        use crate::ai::{
+            claude::ModelsPage,
+            http::{Https, Transport},
+            openrouter,
+        };
+        let key = zeroize::Zeroizing::new(
+            std::env::var("OPENROUTER_API_KEY")
+                .expect("Set OPENROUTER_API_KEY for the manual evaluation."),
+        );
+        let model = std::env::var("TTD_EVAL_MODEL")
+            .expect("Set TTD_EVAL_MODEL to the approved permanent model slug.");
+        let transport = Https::new(openrouter::HOST);
+        let catalogue = transport
+            .send(&openrouter::models_request(&key))
+            .expect("Failed to check the catalogue.");
+        assert!(
+            matches!(openrouter::read_models(&catalogue, std::slice::from_ref(&model)),
+            ModelsPage::Listed {models, ..} if models.len()==1),
+            "This key does not list the requested structured-output model."
+        );
+        let run = openrouter_run(&transport, &key, &model);
+        append_run("openrouter-corrections.json", "openrouter", run);
     }
 
     fn openai_run(transport: &dyn crate::ai::http::Transport, key: &str, model: &str) -> Value {

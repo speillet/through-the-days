@@ -22,6 +22,25 @@ async function saveKey(user: ReturnType<typeof userEvent.setup>, key = KEY) {
 }
 
 describe('AI assistance settings', () => {
+  it('can manage an OpenRouter key while no correction model is eligible', async () => {
+    const user = userEvent.setup();
+    const { api } = await renderAi({ ai: { openrouterCorrectionModels: [] } });
+    const field = await screen.findByLabelText('OpenRouter API key');
+    expect(field).toHaveAttribute('type', 'password');
+    await user.type(field, REJECTED_KEY);
+    await user.click(screen.getByRole('button', { name: 'Save OpenRouter key' }));
+    expect(await screen.findByText(/OpenRouter rejected the key/)).toBeVisible();
+    await user.type(screen.getByLabelText('Replace OpenRouter API key'), KEY);
+    await user.click(screen.getByRole('button', { name: 'Save OpenRouter key' }));
+    expect(await screen.findByText(/No available OpenRouter model has passed/)).toBeVisible();
+    expect(screen.getByLabelText('Replace OpenRouter API key')).toHaveValue('');
+    expect(screen.queryByLabelText('OpenRouter correction model')).not.toBeInTheDocument();
+    await expect(api.openrouterStatus()).resolves.toMatchObject({ keySaved: true, ready: false });
+    await expect(api.openaiStatus()).resolves.toMatchObject({ keySaved: false });
+    await user.click(screen.getByRole('button', { name: 'Remove OpenRouter key' }));
+    expect(await screen.findByText('No OpenRouter key saved')).toBeVisible();
+  });
+
   it('is off until a key is saved, and never sends anything on its own', async () => {
     const { api } = await renderAi();
     const text = document.body.textContent ?? '';

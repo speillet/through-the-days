@@ -7,7 +7,7 @@ The person wants optional AI help through their own provider account: correction
 ## What Changes
 
 - Let the person connect an AI provider with their own API key, kept only in macOS Keychain: Claude first, then OpenAI, then OpenRouter (D-018). There is no local model adapter.
-- Let the person choose an available, evaluated correction model per connected provider. The OpenAI correction choice uses its own checks and leaves the worksheet model unchanged.
+- Let the person choose an available, evaluated correction model per connected provider. OpenAI corrections leave the worksheet model unchanged. OpenRouter corrections use a separate key and show the model provider that receives the approved field.
 - Add requested spelling, grammar and punctuation corrections for Today's writing, Weekly Review notes and CBT worksheet answers (D-019). Every request shows exactly what will be sent and needs its own consent; the person accepts or rejects each correction; the text keeps its language and stays the person's own, with no AI mark.
 - Move the shared llm-assistance policy here from add-cbt-companion. Corrections are now the first assistant surface to ship; CBT suggestions, Ask My Journal and later assistants reuse the same policy and providers.
 - Keep the proposal and its tasks visibly unimplemented until verification.
@@ -22,7 +22,7 @@ The person wants optional AI help through their own provider account: correction
 
 ### Modified Capabilities
 
-None. Today's editor, Weekly Review notes and seven-stage thought-record answers gain a requested action; accepted corrections go through their existing saves, whose delivered requirements are unchanged.
+local-data-protection covers the erasure disclosure for all three provider connections. Today's editor, Weekly Review notes and seven-stage thought-record answers gain a requested action; accepted corrections go through their existing saves, whose delivered requirements are unchanged.
 
 ## Impact
 

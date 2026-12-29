@@ -1,6 +1,6 @@
 //! Journal-led CBT interpretation. Sources are explicit data; output cannot execute actions.
 use super::super::{
-    Ai, KeyCheck,
+    Ai, KeyCheck, Provider,
     boundary::Outcome,
     cbt,
     http::Response,
@@ -555,7 +555,7 @@ impl Ai {
             CbtApproach::Cbt => self.analysis_tested,
             CbtApproach::Act | CbtApproach::Both => self.act_analysis_tested,
         };
-        let enabled = self.provider == "openai" && evaluated;
+        let enabled = self.provider == Provider::OpenAi && evaluated;
         AnalysisStatus {
             approach,
             enabled,
@@ -724,7 +724,7 @@ impl Ai {
                 } else {
                     Surface::ActJournalAnalysis
                 },
-                provider: self.provider.into(),
+                provider: self.provider.id().into(),
                 model: Some(operation.preview.model.clone()),
                 prompt_version: Some(configuration(operation.preview.approach).0.into()),
                 schema_version: Some(configuration(operation.preview.approach).1.into()),

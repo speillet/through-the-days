@@ -206,7 +206,7 @@ fn method_preview_repetition_cancellation_and_retained_provenance_are_native() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![analysis::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     transport.answer(200, &json!({"data":[{"id":analysis::MODEL}]}).to_string());
     ai.save_key(

@@ -5,6 +5,8 @@ import {
   PREVIEW_AI_MODELS,
   PREVIEW_OPENAI_STORAGE_KEY,
   PREVIEW_OPENAI_MODELS,
+  PREVIEW_OPENROUTER_MODELS,
+  PREVIEW_OPENROUTER_STORAGE_KEY,
   PREVIEW_TESTED_MODELS,
   aiStatusOf,
   checkedAiState,
@@ -54,7 +56,7 @@ function previewProvider(
           provider === "claude" ? options.availableModels : catalogue.map((m) => m.id),
       },
       testedModels,
-      catalogue[0].id,
+      provider === "openrouter" ? (catalogue.find((m) => testedModels.includes(m.id))?.id ?? "") : catalogue[0].id,
     );
   let cancelRequest: (() => void) | null = null;
   let requestCount = 0;
@@ -169,6 +171,13 @@ export function createMemoryAiAdapter(context: MemoryAiContext): AiAssistancePor
     PREVIEW_AI_MODELS,
     context.options.testedModels ?? PREVIEW_TESTED_MODELS,
   );
+  const openrouter = previewProvider(
+    context,
+    "openrouter",
+    PREVIEW_OPENROUTER_STORAGE_KEY,
+    PREVIEW_OPENROUTER_MODELS,
+    context.options.openrouterCorrectionModels ?? PREVIEW_OPENROUTER_MODELS.map((m) => m.id),
+  );
   const openai = previewProvider(
     context,
     "openai",
@@ -186,6 +195,14 @@ export function createMemoryAiAdapter(context: MemoryAiContext): AiAssistancePor
   });
   return {
     ...claude,
+    openrouterStatus: openrouter.aiStatus,
+    saveOpenrouterKey: openrouter.saveAiKey,
+    checkOpenrouterKey: openrouter.checkAiKey,
+    removeOpenrouterKey: openrouter.removeAiKey,
+    selectOpenrouterModel: openrouter.selectAiModel,
+    requestOpenrouterCorrections: openrouter.requestCorrections,
+    finishOpenrouterCorrections: openrouter.finishCorrections,
+    cancelOpenrouterRequest: openrouter.cancelAiRequest,
     openaiCorrectionStatus: openai.aiStatus,
     selectOpenaiCorrectionModel: openai.selectAiModel,
     requestOpenaiCorrections: openai.requestCorrections,

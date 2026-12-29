@@ -102,7 +102,7 @@ Retrying startup after another owner releases the journal SHALL recover an opted
 
 ### Requirement: Complete recovery and erasure disclosure
 
-Restore and erasure confirmations SHALL describe the owned journal inventory, including CBT/ACT worksheets, guided exercises, plans, practice paths, histories and trash. Restore SHALL explain safety backups for journals containing any such records. Erasure SHALL identify both providers' local settings, logs and keys, accurately report partial key-removal failure and distinguish independently retained encrypted backups.
+Restore and erasure confirmations SHALL describe the owned journal inventory, including CBT/ACT worksheets, guided exercises, plans, practice paths, histories and trash. Restore SHALL explain safety backups for journals containing any such records. Erasure SHALL identify local settings, request records and keys for Claude, OpenAI and OpenRouter, accurately report partial key-removal failure and distinguish independently retained encrypted backups.
 
 #### Scenario: Exercise-only journal restore
 

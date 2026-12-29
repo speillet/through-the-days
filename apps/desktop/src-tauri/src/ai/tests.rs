@@ -1119,7 +1119,11 @@ fn pending_metadata_stays_erased(surface: &str) {
         Box::new(fixture.keychain.clone()),
         Arc::new(fixture.transport.clone()),
         vec![model.into()],
-        if openai { "openai" } else { "claude" },
+        if openai {
+            super::Provider::OpenAi
+        } else {
+            super::Provider::Claude
+        },
     ));
     ai.save_key(key(KEY), now()).unwrap();
     match surface {

@@ -14,7 +14,7 @@
 mod fixture;
 pub(crate) use fixture::{
     claude as fixture_claude, enabled as fixture_enabled, memory_secret_store,
-    openai as fixture_openai,
+    openai as fixture_openai, openrouter as fixture_openrouter,
 };
 
 use std::{

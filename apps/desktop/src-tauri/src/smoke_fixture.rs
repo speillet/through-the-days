@@ -95,6 +95,26 @@ impl Transport for SyntheticTransport {
             return Err(Failure::Unreachable);
         }
         let value = match (request.method, request.path.as_str()) {
+            (Method::Get, "/api/v1/models/user") => {
+                json!({"data":[{"canonical_slug":ROUTER_MODEL, "context_length":65536,
+                    "supported_parameters":["structured_outputs"]}]})
+            }
+            (Method::Post, "/api/v1/chat/completions") => {
+                let body: Value =
+                    serde_json::from_slice(request.body.as_deref().ok_or(Failure::Unreachable)?)
+                        .map_err(|_| Failure::Unreachable)?;
+                if body["model"] != ROUTER_MODEL
+                    || body["provider"]["only"] != json!(["example"])
+                    || body["provider"]["allow_fallbacks"] != false
+                    || body["messages"][1]["content"]
+                        != "Journal text to correct:\n\n<segment number=\"1\">Synthetic smoke 🌿 teh parcel.</segment>"
+                {
+                    return Err(Failure::Unreachable);
+                }
+                let result = json!({"corrections":[{"segment":1,"start":18,"original":"teh","replacement":"the"}]});
+                json!({"model":ROUTER_MODEL,"provider":"Example","choices":[{"finish_reason":"stop",
+                    "message":{"role":"assistant","content": result.to_string()}}]})
+            }
             (Method::Get, "/v1/models") => {
                 json!({"object":"list","has_more":false,"data":[{"id":ai::journal_analysis::MODEL,"object":"model"},{"id":"synthetic-proofreader","object":"model"}]})
             }
@@ -169,6 +189,18 @@ impl Transport for SyntheticTransport {
         })
     }
 }
+const ROUTER_MODEL: &str = "example/synthetic-proofreader";
+
+pub(crate) fn openrouter(data_dir: &Path) -> ai::OpenRouter {
+    ai::OpenRouter(ai::Ai::with_provider(
+        data_dir,
+        memory_secret_store(),
+        Arc::new(SyntheticTransport),
+        vec![ROUTER_MODEL.into()],
+        ai::Provider::OpenRouter,
+    ))
+}
+
 pub(crate) fn claude(data_dir: &Path) -> ai::Ai {
     ai::Ai::new(
         data_dir,

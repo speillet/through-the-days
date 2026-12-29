@@ -134,6 +134,21 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
   const memories=createMemoryMemoriesAdapter(memoryContext);
   const questions=createMemoryQuestionAdapter(memoryContext,memories,options.journalQuestions);
   const {cancel:cancelSemantic,topicChoices,topicEvidence,...semantic}=createMemorySemanticAdapter({load:session.load,commit:session.commit,requireReady:session.requireReady,nowUnix:session.nowUnix,activeEntries:session.activeEntries,failure},options.semanticTopics);
+  const ai = createMemoryAiAdapter({
+    storage: session.storage,
+    options: session.aiOptions,
+    cancelOpenai: () => {
+      cancelSemantic();
+      void questions.cancelJournalQuestion();
+    },
+    failure,
+    isFailure,
+  });
+  const cancelAi = () => {
+    void ai.cancelAiRequest();
+    void ai.cancelOpenaiRequest();
+    void ai.cancelOpenrouterRequest();
+  };
   return {
     ...createCbtPreview(
       (work, write = false) => {
@@ -191,15 +206,10 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       failure,
       activeEntries: session.activeEntries,
     }),
-    ...createMemoryAiAdapter({
-      storage: session.storage,
-      options: session.aiOptions,
-      cancelOpenai:()=>{cancelSemantic();void questions.cancelJournalQuestion();},
-      failure,
-      isFailure,
-    }),
+    ...ai,
     ...createMemoryPreservationAdapter({
       state: session.preservationState,
+      cancelAi,
       load: session.load,
       commit: session.commit,
       requireReady: session.requireReady,
@@ -225,7 +235,7 @@ export function createMemoryApi(options: MemoryApiOptions = {}): JournalApi {
       today: session.desktopToday,
       eraseAppData: confirmation=>{
         const status=session.eraseApplicationData(confirmation);
-        cancelSemantic();void questions.cancelJournalQuestion();
+        cancelAi();
         return status;
       },
     }),

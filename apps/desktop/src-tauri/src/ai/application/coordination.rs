@@ -4,7 +4,7 @@ use super::super::*;
 impl Ai {
     pub(crate) fn current_status(&self, settings: &Settings) -> AiStatus {
         status(
-            self.provider,
+            self.provider.id(),
             settings,
             &self.tested,
             settings.model.as_deref(),

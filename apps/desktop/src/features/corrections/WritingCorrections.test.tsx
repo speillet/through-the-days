@@ -71,6 +71,36 @@ describe('Spelling and grammar corrections of Today’s writing', () => {
     await waitForSaved();
     expect(textOf(await onlyEntry(api))).toBe('I received the parcel this morning.\nIt was a calm day.');
   });
+  it('identifies the OpenRouter upstream and binds the text and review to the third connection', async () => {
+    const user = userEvent.setup();
+    const api = await journalWith(WRITING);
+    await api.saveOpenaiKey('synthetic-openai-key');
+    await api.saveOpenrouterKey('synthetic-router-key');
+    const direct = vi.spyOn(api, 'requestOpenaiCorrections');
+    const claude = vi.spyOn(api, 'requestCorrections');
+    const claudeFinish = vi.spyOn(api, 'finishCorrections');
+    const send = vi.spyOn(api, 'requestOpenrouterCorrections');
+    const finish = vi.spyOn(api, 'finishOpenrouterCorrections');
+    await renderToday(api);
+    const dialog = await openPreview(user);
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Correction provider' }), 'openrouter');
+    expect(dialog).toHaveTextContent('OpenRouter sends this text to example');
+    expect(dialog).toHaveTextContent('example/proofreader');
+    expect(dialog).toHaveTextContent('billed to your OpenRouter account');
+    expect(within(dialog).getByLabelText('Text that will be sent').textContent).toBe(WRITING.join('\n\n'));
+    expect(send).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Send' }));
+    const review = await screen.findByRole('region', { name: 'Suggested corrections' });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ surface: 'todayWriting', model: 'example/proofreader', segments: WRITING });
+    await user.click(within(review).getByRole('button', { name: 'Accept all' }));
+    await user.click(within(review).getByRole('button', { name: 'Close review' }));
+    expect(finish).toHaveBeenCalledExactlyOnceWith('preview-openrouter-1', 2);
+    expect(direct).not.toHaveBeenCalled();
+    expect(claude).not.toHaveBeenCalled();
+    expect(claudeFinish).not.toHaveBeenCalled();
+    await waitForSaved();
+    expect(textOf(await onlyEntry(api))).toBe('I received the parcel this morning.\nIt was a calm day.');
+  });
   it('offers nothing until Claude is connected with a tested model', async () => {
     await renderToday(await journalWith(WRITING, {}, false));
     expect(screen.queryByRole('button', { name: 'Check spelling and grammar' })).not.toBeInTheDocument();

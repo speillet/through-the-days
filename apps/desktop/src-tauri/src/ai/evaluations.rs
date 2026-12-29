@@ -6,7 +6,7 @@
 //! `ai-evaluations/correction-cases.json`. Settings offers only tested models that are available
 //! to the person's key.
 
-use super::openai_corrections;
+use super::{openai_corrections, openrouter};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +15,8 @@ pub use super::corrections::PROMPT_VERSION as CORRECTIONS_PROMPT_VERSION;
 /// The committed results for Claude.
 pub const CLAUDE_RESULTS: &str = include_str!("../../ai-evaluations/claude.json");
 pub const OPENAI_RESULTS: &str = include_str!("../../ai-evaluations/openai-corrections.json");
+pub const OPENROUTER_RESULTS: &str =
+    include_str!("../../ai-evaluations/openrouter-corrections.json");
 const CASE_VERSION: &str = "correction-cases-1";
 /// The synthetic correction cases every offered model must pass.
 pub const CORRECTION_CASES: &str = include_str!("../../ai-evaluations/correction-cases.json");
@@ -96,7 +98,10 @@ pub struct Configuration {
     prompt_version: String,
     case_version: String,
     schema_version: String,
-    reasoning_effort: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    routing: Option<serde_json::Value>,
     max_output_tokens: u32,
 }
 
@@ -104,10 +109,30 @@ pub fn openai_configuration() -> Configuration {
     Configuration {
         prompt_version: CORRECTIONS_PROMPT_VERSION.into(),
         case_version: CASE_VERSION.into(),
-        schema_version: openai_corrections::SCHEMA_VERSION.into(),
-        reasoning_effort: openai_corrections::REASONING_EFFORT.into(),
+        schema_version: super::corrections::SCHEMA_VERSION.into(),
+        reasoning_effort: Some(openai_corrections::REASONING_EFFORT.into()),
+        routing: None,
         max_output_tokens: openai_corrections::MAX_OUTPUT_TOKENS,
     }
+}
+
+pub fn openrouter_configuration(model: &str) -> Option<Configuration> {
+    Some(Configuration {
+        prompt_version: CORRECTIONS_PROMPT_VERSION.into(),
+        case_version: CASE_VERSION.into(),
+        schema_version: super::corrections::SCHEMA_VERSION.into(),
+        reasoning_effort: None,
+        routing: Some(openrouter::routing(openrouter::upstream(model)?)),
+        max_output_tokens: openrouter::MAX_OUTPUT_TOKENS,
+    })
+}
+
+pub fn openrouter_models(results: &str) -> Vec<String> {
+    passing_models(results, "openrouter", &case_ids(CORRECTION_CASES), |run| {
+        run.prompt_version.is_none()
+            && run.configuration.is_some()
+            && run.configuration == openrouter_configuration(&run.model)
+    })
 }
 
 pub fn openai_models(results: &str) -> Vec<String> {

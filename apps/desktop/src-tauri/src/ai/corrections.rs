@@ -22,7 +22,9 @@ use zeroize::Zeroizing;
 /// The version of the instructions below. Changing them means a new version, evaluated again
 /// before any model is offered for it (task 3.4).
 pub const PROMPT_VERSION: &str = "corrections-1";
-/// Non-streaming output limit: corrections are short, so this is never reached in practice.
+/// Shared structured output contract for independently evaluated correction adapters.
+pub const SCHEMA_VERSION: &str = "corrections-schema-1";
+/// Non-streaming Claude output limit.
 const MAX_TOKENS: u32 = 16_000;
 /// How long a correction request may take before it is reported as timed out.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);

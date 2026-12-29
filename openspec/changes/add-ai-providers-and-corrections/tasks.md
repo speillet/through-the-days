@@ -32,8 +32,10 @@ Status on December 26, 2026. Phase 3a remains active. All three correction field
 
 - [x] 4.1 Add the OpenAI adapter behind the same interface; offer it only after its correction cases pass for each offered model.
   - Verified with synthetic providers. Native tests cover independent correction approval, exact settings after restart, key and model changes, failure paths and metadata. App and browser tests cover exact consent, provider choice, cancellation and review. The eleven-case runner uses the same validation as the desktop. No model is currently offered.
-- [ ] 4.2 Add the OpenRouter adapter under the same gate, offering only tested models.
+- [x] 4.2 Add the OpenRouter adapter under the same gate, offering only tested models.
+  - Verified on December 29, 2026 with synthetic credentials and replies. The native app exercised the three fields, independent model choice and removal. Native and browser tests cover catalogue filtering, exact consent, route verification, cancellation, erasure, review counts and the eleven-case evaluation runner. Task 4.4 remains open and no route is enabled.
 - [ ] 4.3 Evaluate each proposed OpenAI correction snapshot with the billed synthetic runner and record current passing evidence before activation. Repeat for changed configurations.
+- [ ] 4.4 Evaluate each proposed OpenRouter route with the authorised billed synthetic runner. Record current passing evidence before activation and repeat for changed configurations.
 
 ## Workflow follow-up
 

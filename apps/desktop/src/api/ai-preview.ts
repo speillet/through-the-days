@@ -12,6 +12,11 @@ import { DEFAULT_AI_MODEL } from '../domain/ai';
 import type { AiModel, AiStatus, CommandError, Correction, CorrectionRequest, KeyCheck } from './types';
 
 export const PREVIEW_AI_STORAGE_KEY = 'ttd-preview-ai-v1';
+export const PREVIEW_OPENROUTER_STORAGE_KEY = 'ttd-preview-openrouter-v1';
+export const PREVIEW_OPENROUTER_MODELS: readonly AiModel[] = [
+  { id: 'example/proofreader', name: 'example/proofreader' },
+  { id: 'example/proofreader-2', name: 'example/proofreader-2' },
+];
 export const PREVIEW_OPENAI_STORAGE_KEY = 'ttd-preview-openai-v1';
 export const PREVIEW_OPENAI_MODELS: readonly AiModel[] = [
   { id: 'gpt-5.4-mini-2026-03-17', name: 'GPT-5.4 mini' },
@@ -30,6 +35,7 @@ export interface PreviewAiOptions {
   /** Models that count as tested; defaults to PREVIEW_TESTED_MODELS. */
   testedModels?: readonly string[];
   /** Synthetic correction evidence, independent of Claude and worksheet assistance. */
+  openrouterCorrectionModels?: readonly string[];
   openaiCorrectionModels?: readonly string[];
   /** Models available to every accepted key; defaults to all of PREVIEW_AI_MODELS. */
   availableModels?: readonly string[];

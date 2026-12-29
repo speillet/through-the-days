@@ -33,7 +33,10 @@ pub use preservation::*;
 pub use reading::*;
 
 use crate::{
-    ai::{Ai, AiStatus, CbtRequest, CbtResult, CorrectionRequest, CorrectionsResult, OpenAi},
+    ai::{
+        Ai, AiStatus, CbtRequest, CbtResult, CorrectionRequest, CorrectionsResult, OpenAi,
+        OpenRouter,
+    },
     appearance, diagnostics,
     error::CommandError,
     exit,
@@ -129,6 +132,25 @@ where
         state.lock().require_data_owner()?;
         let state = app
             .try_state::<OpenAi>()
+            .ok_or_else(CommandError::not_ready)?;
+        work(&state.0)
+    })
+    .await
+}
+
+async fn with_openrouter<T, F>(
+    app: AppHandle,
+    operation: &'static str,
+    work: F,
+) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce(&Ai) -> Result<T, CommandError> + Send + 'static,
+{
+    blocking(app, operation, move |app, state| {
+        state.lock().require_data_owner()?;
+        let state = app
+            .try_state::<OpenRouter>()
             .ok_or_else(CommandError::not_ready)?;
         work(&state.0)
     })

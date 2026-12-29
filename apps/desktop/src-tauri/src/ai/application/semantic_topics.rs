@@ -154,7 +154,7 @@ pub(crate) struct Operation {
 impl Ai {
     pub fn semantic_status(&self) -> TopicStatus {
         let current = self.status();
-        let enabled = self.provider == "openai" && self.semantic_tested;
+        let enabled = self.provider == Provider::OpenAi && self.semantic_tested;
         TopicStatus {
             enabled,
             ready: enabled && current.ready && current.selected_model.as_deref() == Some(MODEL),
@@ -291,7 +291,7 @@ impl Ai {
             Record {
                 id: None,
                 surface: Surface::SemanticTopics,
-                provider: self.provider.into(),
+                provider: self.provider.id().into(),
                 model: Some(operation.preview.model.clone()),
                 prompt_version: Some(PROMPT_VERSION.into()),
                 schema_version: Some(SCHEMA_VERSION.into()),

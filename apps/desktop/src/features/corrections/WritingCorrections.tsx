@@ -392,6 +392,11 @@ export function WritingCorrections({
             <dt>Length</dt>
             <dd>{pluralise(characterCount(state.segments), 'character')}</dd>
           </dl>
+          {state.chosen.provider === 'openrouter' ? (
+            <p className="corrections-dialog__note">
+              OpenRouter sends this text to {state.chosen.model.id.split('/')[0]} to run the selected model.
+            </p>
+          ) : null}
           <p className="corrections-dialog__label">Text that will be sent:</p>
           <pre className="corrections-dialog__text" tabIndex={TAB_STOP} aria-label="Text that will be sent">
             {previewOf(state.segments)}

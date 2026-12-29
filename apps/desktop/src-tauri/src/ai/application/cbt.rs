@@ -11,7 +11,7 @@ impl Ai {
         use std::hash::{Hash, Hasher};
         let records_epoch = self.session().records_epoch;
         let token = self.requests.token();
-        if self.provider != "openai" || request.model != cbt::MODEL {
+        if self.provider != Provider::OpenAi || request.model != cbt::MODEL {
             return Err(CommandError::ai_model());
         }
         let body = cbt::body(&request)?;
@@ -90,7 +90,7 @@ impl Ai {
             Record {
                 id: None,
                 surface: Surface::CbtSuggestions,
-                provider: self.provider.into(),
+                provider: self.provider.id().into(),
                 model: Some(request.model),
                 prompt_version: Some(cbt::PROMPT_VERSION.into()),
                 schema_version: None,

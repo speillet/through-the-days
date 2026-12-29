@@ -68,7 +68,7 @@ fn question_gate_and_single_use_preview_share_cancellation_and_record_no_private
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![questions::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(Zeroizing::new("synthetic-question-key".into()), Utc::now())
         .unwrap();
@@ -159,7 +159,7 @@ fn cancelled_or_duplicate_question_sends_cannot_repopulate_the_shared_provider_o
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![questions::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.question_tested = true;
     ai.save_key(Zeroizing::new("synthetic-question-key".into()), Utc::now())

@@ -19,6 +19,8 @@ export interface AiContextValue {
   /** Null until the first status arrives, or when it could not be read. */
   status: AiStatus | null;
   openaiCorrections: AiStatus | null;
+  openrouter: AiStatus | null;
+  refreshOpenrouter(): Promise<void>;
   refreshOpenaiCorrections(): Promise<void>;
   setStatus(status: AiStatus): void;
   refresh(): Promise<void>;
@@ -26,35 +28,35 @@ export interface AiContextValue {
 
 const AiContext = createContext<AiContextValue | null>(null);
 
-export function AiProvider({ children }: { children?: ReactNode }) {
-  const api = useAiPort();
-  const [status, updateClaude] = useState<AiStatus | null>(null);
-  const [openaiCorrections, updateOpenai] = useState<AiStatus | null>(null);
-  const claudeRead = useRef(0);
-  const openaiRead = useRef(0);
+/** Ignore a slow status read after a newer check, change or removal. */
+function useConnection(readStatus: () => Promise<AiStatus>) {
+  const [status, update] = useState<AiStatus | null>(null);
+  const generation = useRef(0);
   const setStatus = useCallback((next: AiStatus) => {
-    claudeRead.current++;
-    updateClaude(next);
+    generation.current++;
+    update(next);
   }, []);
-  const refreshOpenaiCorrections = useCallback(async () => {
-    const read = ++openaiRead.current;
-    const next = await api.openaiCorrectionStatus().catch(() => null);
-    if (read === openaiRead.current) updateOpenai(next);
-  }, [api]);
   const refresh = useCallback(async () => {
-    const read = ++claudeRead.current;
-    const next = await api.aiStatus().catch(() => null);
-    if (read === claudeRead.current) updateClaude(next);
-  }, [api]);
+    const read = ++generation.current;
+    const next = await readStatus().catch(() => null);
+    if (read === generation.current) update(next);
+  }, [readStatus]);
 
   useEffect(() => {
     void refresh();
-    void refreshOpenaiCorrections();
-  }, [refresh, refreshOpenaiCorrections]);
+  }, [refresh]);
+  return { status, setStatus, refresh };
+}
+
+export function AiProvider({ children }: { children?: ReactNode }) {
+  const api = useAiPort();
+  const { status, setStatus, refresh } = useConnection(api.aiStatus);
+  const { status: openaiCorrections, refresh: refreshOpenaiCorrections } = useConnection(api.openaiCorrectionStatus);
+  const { status: openrouter, refresh: refreshOpenrouter } = useConnection(api.openrouterStatus);
 
   const value = useMemo(
-    () => ({ status, setStatus, refresh, openaiCorrections, refreshOpenaiCorrections }),
-    [status, setStatus, refresh, openaiCorrections, refreshOpenaiCorrections],
+    () => ({ status, setStatus, refresh, openaiCorrections, refreshOpenaiCorrections, openrouter, refreshOpenrouter }),
+    [status, setStatus, refresh, openaiCorrections, refreshOpenaiCorrections, openrouter, refreshOpenrouter],
   );
   return <AiContext.Provider value={value}>{children}</AiContext.Provider>;
 }
