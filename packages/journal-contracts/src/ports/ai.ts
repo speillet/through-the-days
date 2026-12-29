@@ -7,6 +7,14 @@ export interface AiAssistancePort extends OpenAiApi {
   selectOpenaiCorrectionModel(model: string): Promise<AiStatus>;
   requestOpenaiCorrections(request: CorrectionRequest): Promise<CorrectionsResult>;
   finishOpenaiCorrections(requestId: string, accepted: number): Promise<void>;
+  openrouterStatus(): Promise<AiStatus>;
+  saveOpenrouterKey(key: string): Promise<AiStatus>;
+  checkOpenrouterKey(): Promise<AiStatus>;
+  removeOpenrouterKey(): Promise<AiStatus>;
+  selectOpenrouterModel(model: string): Promise<AiStatus>;
+  requestOpenrouterCorrections(request: CorrectionRequest): Promise<CorrectionsResult>;
+  finishOpenrouterCorrections(requestId: string, accepted: number): Promise<void>;
+  cancelOpenrouterRequest(): Promise<void>;
   aiStatus(): Promise<AiStatus>;
   saveAiKey(key: string): Promise<AiStatus>;
   checkAiKey(): Promise<AiStatus>;

@@ -173,7 +173,7 @@ fn openai_connection_requests_and_metadata_reuse_the_shared_boundary_without_pay
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     let now = Utc.timestamp_opt(1_795_940_000, 0).unwrap();
     let status = ai
@@ -222,7 +222,7 @@ fn cancelling_a_cbt_request_drops_its_late_answer() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     ));
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-openai-key".into()),
@@ -269,7 +269,7 @@ fn cancelling_the_first_cbt_key_check_after_relaunch_sends_no_answer() {
             Box::new(keychain.clone()),
             Arc::new(transport.clone()),
             vec![cbt::MODEL.into()],
-            "openai",
+            super::Provider::OpenAi,
         )
     };
     transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
@@ -320,7 +320,7 @@ fn a_completed_reflection_has_a_distinct_repeat_outcome_and_erasure_resets_it() 
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     let connect = || {
         transport.answer(200, &json!({"data":[{"id":cbt::MODEL}]}).to_string());
@@ -378,7 +378,7 @@ fn openai_failures_do_not_name_another_provider_or_a_correction_surface() {
             Box::new(FakeKeychain::default()),
             Arc::new(transport.clone()),
             vec![cbt::MODEL.into()],
-            "openai",
+            super::Provider::OpenAi,
         );
         ai.save_key(
             zeroize::Zeroizing::new("synthetic-openai-key".into()),
@@ -436,7 +436,7 @@ fn a_failed_manual_key_check_can_be_retried_by_the_next_consented_cbt_request() 
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-openai-key".into()),
@@ -485,7 +485,7 @@ fn identical_answers_in_separate_worksheets_have_independent_repeat_guards() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-openai-key".into()),

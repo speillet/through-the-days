@@ -29,6 +29,26 @@ mod semantic_tests;
 pub use cbt::{CbtRequest, CbtResult};
 /// Distinct Tauri state for the OpenAI connection.
 pub struct OpenAi(pub Ai);
+/// Independent correction-only connection, never used for interpreting assistants.
+pub struct OpenRouter(pub Ai);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Provider {
+    Claude,
+    OpenAi,
+    OpenRouter,
+}
+
+impl Provider {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::OpenAi => "openai",
+            Self::OpenRouter => "openrouter",
+        }
+    }
+}
+
 #[cfg(test)]
 mod cbt_tests;
 mod claude;
@@ -40,6 +60,9 @@ pub mod http;
 mod openai_corrections;
 #[cfg(test)]
 mod openai_corrections_tests;
+mod openrouter;
+#[cfg(test)]
+mod openrouter_tests;
 mod records;
 mod settings;
 #[cfg(test)]
@@ -144,7 +167,7 @@ pub(crate) struct Session {
 type CompletedCbtInputs = HashMap<Option<String>, HashSet<(u8, u64)>>;
 
 pub struct Ai {
-    provider: &'static str,
+    provider: Provider,
     files: Files,
     keychain: Box<dyn SecretStore>,
     transport: Arc<dyn Transport>,

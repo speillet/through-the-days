@@ -153,3 +153,71 @@ pub async fn cancel_ai_request(app: AppHandle) -> Result<(), CommandError> {
     })
     .await
 }
+
+#[tauri::command]
+pub async fn openrouter_status(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openrouter(app, "openrouter_status", |ai| Ok(ai.status())).await
+}
+
+#[tauri::command]
+pub async fn save_openrouter_key(app: AppHandle, key: String) -> Result<AiStatus, CommandError> {
+    let key = Zeroizing::new(key);
+    with_openrouter(app, "save_openrouter_key", move |ai| {
+        ai.save_key(key, Utc::now())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn check_openrouter_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openrouter(app, "check_openrouter_key", |ai| ai.check_key(Utc::now())).await
+}
+
+#[tauri::command]
+pub async fn remove_openrouter_key(app: AppHandle) -> Result<AiStatus, CommandError> {
+    with_openrouter(app, "remove_openrouter_key", |ai| ai.remove_key()).await
+}
+
+#[tauri::command]
+pub async fn select_openrouter_model(
+    app: AppHandle,
+    model: String,
+) -> Result<AiStatus, CommandError> {
+    with_openrouter(app, "select_openrouter_model", move |ai| {
+        ai.select_model(&model)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn request_openrouter_corrections(
+    app: AppHandle,
+    request: CorrectionRequest,
+) -> Result<CorrectionsResult, CommandError> {
+    with_openrouter(app, "request_openrouter_corrections", move |ai| {
+        ai.request_corrections(request, Utc::now())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn finish_openrouter_corrections(
+    app: AppHandle,
+    request_id: String,
+    accepted: u32,
+) -> Result<(), CommandError> {
+    with_openrouter(app, "finish_openrouter_corrections", move |ai| {
+        ai.finish_corrections(&request_id, accepted);
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cancel_openrouter_request(app: AppHandle) -> Result<(), CommandError> {
+    with_openrouter(app, "cancel_openrouter_request", |ai| {
+        ai.cancel();
+        Ok(())
+    })
+    .await
+}

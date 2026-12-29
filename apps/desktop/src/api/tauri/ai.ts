@@ -25,6 +25,20 @@ export function createAiAdapter(): AiAssistancePort & OpenAiApi {
     finishOpenaiCorrections: async (requestId, accepted) => {
       await call<null>("finish_openai_corrections", { requestId, accepted });
     },
+    openrouterStatus: () => call<AiStatus>("openrouter_status"),
+    saveOpenrouterKey: (key) => call<AiStatus>("save_openrouter_key", { key }),
+    checkOpenrouterKey: () => call<AiStatus>("check_openrouter_key"),
+    removeOpenrouterKey: () => call<AiStatus>("remove_openrouter_key"),
+    selectOpenrouterModel: (model) =>
+      call<AiStatus>("select_openrouter_model", { model }),
+    cancelOpenrouterRequest: async () => {
+      await call<null>("cancel_openrouter_request");
+    },
+    requestOpenrouterCorrections: (request) =>
+      call<CorrectionsResult>("request_openrouter_corrections", { request }),
+    finishOpenrouterCorrections: async (requestId, accepted) => {
+      await call<null>("finish_openrouter_corrections", { requestId, accepted });
+    },
     aiStatus: () => call<AiStatus>("ai_status"),
     saveAiKey: (key) => call<AiStatus>("save_ai_key", { key }),
     checkAiKey: () => call<AiStatus>("check_ai_key"),

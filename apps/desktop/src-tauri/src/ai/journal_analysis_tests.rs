@@ -115,7 +115,7 @@ fn independent_gate_cancellation_and_selective_retention_use_only_native_validat
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-openai-key".into()),
@@ -354,7 +354,7 @@ fn exact_passage_catalogue_is_bounded_and_failure_outcomes_never_apply_results()
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![analysis::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-key".into()),
@@ -390,7 +390,7 @@ fn a_failed_manual_key_check_can_be_retried_by_consented_journal_analysis() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(
         zeroize::Zeroizing::new("synthetic-openai-key".into()),
@@ -428,7 +428,7 @@ fn an_analysis_repeat_is_distinct_and_key_replacement_resets_the_session_guard()
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     let connect = || {
         transport.answer(200, &json!({"data":[{"id":analysis::MODEL}]}).to_string());

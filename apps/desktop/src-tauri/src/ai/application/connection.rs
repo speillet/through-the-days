@@ -10,7 +10,7 @@ impl Ai {
         transport: Arc<dyn Transport>,
         tested: Vec<String>,
     ) -> Self {
-        Self::with_provider(data_dir, keychain, transport, tested, "claude")
+        Self::with_provider(data_dir, keychain, transport, tested, Provider::Claude)
     }
 
     pub(crate) fn with_provider(
@@ -18,20 +18,17 @@ impl Ai {
         keychain: Box<dyn SecretStore>,
         transport: Arc<dyn Transport>,
         tested: Vec<String>,
-        provider: &'static str,
+        provider: Provider,
     ) -> Self {
+        let prefix = match provider {
+            Provider::Claude => "ai",
+            Provider::OpenAi => "ai-openai",
+            Provider::OpenRouter => "ai-openrouter",
+        };
         let files = Files {
             data_dir: data_dir.to_owned(),
-            settings: data_dir.join(if provider == "openai" {
-                "ai-openai-settings.json"
-            } else {
-                "ai-settings.json"
-            }),
-            records: data_dir.join(if provider == "openai" {
-                "ai-openai-requests.jsonl"
-            } else {
-                "ai-requests.jsonl"
-            }),
+            settings: data_dir.join(format!("{prefix}-settings.json")),
+            records: data_dir.join(format!("{prefix}-requests.jsonl")),
         };
         let settings = Settings::load(&files.settings).unwrap_or_else(|_| {
             diagnostics::record("load AI settings", "storage");
@@ -42,7 +39,7 @@ impl Ai {
             files,
             keychain,
             transport,
-            correction_models: if provider == "openai" {
+            correction_models: if provider == Provider::OpenAi {
                 evaluations::openai_models(evaluations::OPENAI_RESULTS)
             } else {
                 Vec::new()
@@ -91,7 +88,17 @@ impl Ai {
             keychain,
             Arc::new(http::Https::new("api.openai.com")),
             cbt::tested_models(),
-            "openai",
+            Provider::OpenAi,
+        ))
+    }
+
+    pub fn openrouter_for_platform(data_dir: &Path, keychain: Box<dyn SecretStore>) -> OpenRouter {
+        OpenRouter(Self::with_provider(
+            data_dir,
+            keychain,
+            Arc::new(http::Https::new(openrouter::HOST)),
+            evaluations::openrouter_models(evaluations::OPENROUTER_RESULTS),
+            Provider::OpenRouter,
         ))
     }
 
@@ -107,7 +114,7 @@ impl Ai {
             keychain,
             transport,
             cbt::tested_models(),
-            "openai",
+            Provider::OpenAi,
         );
         ai.question_tested = true;
         // The isolated smoke transport only knows this synthetic correction model.
@@ -236,7 +243,7 @@ impl Ai {
             Record {
                 id: None,
                 surface: Surface::KeyCheck,
-                provider: self.provider.to_owned(),
+                provider: self.provider.id().to_owned(),
                 model: None,
                 prompt_version: None,
                 schema_version: None,
@@ -264,15 +271,15 @@ impl Ai {
                 settings.check = KeyCheck::Accepted;
                 settings.available = available;
                 let offered = self.current_status(settings).models;
-                let default = if self.provider == "openai" {
-                    cbt::MODEL
-                } else {
-                    DEFAULT_MODEL
-                };
-                if settings.model.is_none() && offered.iter().any(|m| m.id == default) {
-                    settings.model = Some(default.to_owned());
+                if settings.model.is_none() {
+                    let default = match self.provider {
+                        Provider::Claude => offered.iter().find(|m| m.id == DEFAULT_MODEL),
+                        Provider::OpenAi => offered.iter().find(|m| m.id == cbt::MODEL),
+                        Provider::OpenRouter => offered.first(),
+                    };
+                    settings.model = default.map(|m| m.id.clone());
                 }
-                if self.provider == "openai"
+                if self.provider == Provider::OpenAi
                     && settings.correction_model.is_none()
                     && self
                         .current_corrections_status(settings)
@@ -296,10 +303,10 @@ impl Ai {
         let mut models = Vec::new();
         let mut after: Option<String> = None;
         for _ in 0..MAX_MODEL_PAGES {
-            let request = if self.provider == "openai" {
-                cbt::models_request(key)
-            } else {
-                claude::models_request(key, after.as_deref())
+            let request = match self.provider {
+                Provider::OpenAi => cbt::models_request(key),
+                Provider::OpenRouter => openrouter::models_request(key),
+                Provider::Claude => claude::models_request(key, after.as_deref()),
             };
             let response = match self
                 .requests
@@ -309,11 +316,12 @@ impl Ai {
                 Outcome::Unreachable | Outcome::TimedOut => return Checked::Unreachable,
                 Outcome::Cancelled => return Checked::Cancelled,
             };
-            match if self.provider == "openai" {
-                cbt::read_models(&response)
-            } else {
-                claude::read_models(&response)
-            } {
+            let page = match self.provider {
+                Provider::OpenAi => cbt::read_models(&response),
+                Provider::OpenRouter => openrouter::read_models(&response, &self.tested),
+                Provider::Claude => claude::read_models(&response),
+            };
+            match page {
                 ModelsPage::Listed { models: page, next } => {
                     models.extend(page);
                     match next {

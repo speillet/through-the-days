@@ -15,9 +15,11 @@ Main contains milestones 1–2, the CBT companion and journal-led CBT/ACT, with 
 | 5 | Planning artifacts | Supported ChatGPT export formats/sizes (O-008), then import and auditable cross-source analysis |
 | 6 | Existing local encrypted protection, advanced to phase 1 | Distribution targets/signing (O-007), selected private round trips (O-011), approved Hugo aggregates |
 
-The three mechanical correction workflows share consent and review. Live correction evaluations and OpenRouter remain open. See [the provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) for the current limits. D-044 keeps human-support resources local and available on request.
+## Phase 3a update on December 29, 2026
 
-The OpenAI correction adapter now includes Settings, exact per-request consent on all three fields, cancellation and a separate evaluation runner. The production list of eligible correction models is empty. See [development status](development-status.md).
+The OpenRouter adapter listed as pending in the December 26 table is now implemented. Claude, OpenAI and OpenRouter each have a separate key, correction evaluation and model choice. OpenRouter also shows the receiving model provider before consent. All three fields share the same review and local human-support controls (D-044).
+
+The live evaluations remain open for all three providers. No live correction model is enabled. See the [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) and [development status](development-status.md).
 
 Original section numbering is retained for source references.
 

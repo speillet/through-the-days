@@ -60,7 +60,9 @@ export function PrivacySection() {
           is never saved in the journal or backups. Saving it sends one check to the provider, with no journal content.
         </p>
         <p className="settings-text">
-          For corrections, your chosen provider (Claude or OpenAI) receives one writing field. OpenAI receives only the current CBT answer and stage for
+          For corrections, your chosen provider (Claude, OpenAI or OpenRouter) receives one writing field.
+          OpenRouter forwards that field to the model provider named in the preview.
+          OpenAI receives only the current CBT answer and stage for
           worksheet prompts. Journal analysis sends only the selected saved text fields and their displayed date,
           Morning/Evening slot and field labels for the requested CBT, ACT or Both approach, with the app’s instructions.
         </p>

@@ -1,5 +1,13 @@
 # Development status
 
+## OpenRouter writing corrections on December 29, 2026
+
+Phase 3a task 4.2 adds a separate OpenRouter connection for the three mechanical correction fields. The preview names the model provider that OpenRouter can forward the text to. Only matching first-party routes with current passing evidence are eligible. The user can manage a key while the route list is empty. The direct Claude and OpenAI connections retain their independent choices.
+
+The native desktop suite passed 226 automated tests, including 109 AI tests, with eight billed evaluations skipped. Both preservation tests passed again after adding concurrent OpenRouter requests. Formatting, strict workspace Clippy, TypeScript, 168 focused interface tests and 16 WebKit and Chromium cases passed. The rebuilt, locally signed debug bundle passed 24 isolated scenarios, including OpenAI and OpenRouter corrections for all three fields, with synthetic replies.
+
+No production correction run was recorded. Live tasks 3.4, 4.3 and 4.4 and the original physical Mac checks remain open. See the [provider checklist](../openspec/changes/add-ai-providers-and-corrections/tasks.md) and [acceptance coverage](acceptance-coverage.md#openrouter-correction-provider-december-29-2026).
+
 ## OpenAI writing corrections on December 26, 2026
 
 Phase 3a task 4.1 adds Settings, native commands and provider choice for the three existing correction fields. The OpenAI correction selection survives restart independently of worksheet suggestions. Each request uses the displayed text, provider and model. Cancellation, key removal or model changes discard pending results. Refusals leave the text alone. The shared correction cases now have a separate OpenAI runner and configuration record.

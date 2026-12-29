@@ -34,7 +34,16 @@ impl Https {
 
 impl Transport for Https {
     fn send(&self, request: &Request) -> Result<Response, Failure> {
-        if !request.path.starts_with("/v1/") {
+        let allowed = if self.host == super::openrouter::HOST {
+            matches!(
+                (&request.method, request.path.as_str()),
+                (Method::Get, super::openrouter::MODELS)
+                    | (Method::Post, super::openrouter::COMPLETIONS)
+            )
+        } else {
+            request.path.starts_with("/v1/")
+        };
+        if !allowed {
             return Err(Failure::Unreachable);
         }
         let url = format!("https://{}{}", self.host, request.path);

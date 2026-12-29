@@ -4,7 +4,7 @@
 
 Offer requested spelling, grammar and punctuation corrections that the person reviews one by one, without changing their language or authorship.
 
-Sources: D-018–D-021, D-044 and README_THROUGH_THE_DAYS.md §4.4. Today's writing, Weekly Review notes and seven-stage thought-record answers have synthetic Claude and OpenAI request, validation and review coverage. Live quality remains unverified. Neither provider currently offers corrections.
+Sources: D-018–D-021, D-044 and README_THROUGH_THE_DAYS.md §4.4. Today's writing, Weekly Review notes and seven-stage thought-record answers have synthetic Claude, OpenAI and OpenRouter request, validation and review coverage. Live quality remains unverified. No live correction model is enabled.
 
 ## Requirements
 
@@ -46,15 +46,20 @@ Before sending corrections, the system SHALL preview the provider, model, exact 
 - **WHEN** the send preview opens
 - **THEN** it names the selected provider and model and shows the exact segments and character count.
 
-#### Scenario: Two eligible providers
+#### Scenario: Several eligible providers
 
-- **WHEN** both Claude and OpenAI have an available tested correction model
+- **WHEN** several connected providers have available tested correction models
 - **THEN** the preview lets the person choose the provider, identifies its selected model and billing account and shows the exact field text and character count before any send.
+
+#### Scenario: OpenRouter preview
+
+- **WHEN** the person chooses OpenRouter for a correction
+- **THEN** the preview names OpenRouter, the receiving model provider and the exact model. It shows the billed account and only the approved field. Cancelling leaves the field untouched and sends nothing.
 
 #### Scenario: Provider stays bound to consent
 
-- **WHEN** the person chooses OpenAI in the preview and confirms
-- **THEN** only that provider receives the approved segments. Cancellation and the final accepted count go to that same provider. A refusal leaves the text unchanged without fallback.
+- **WHEN** the person confirms a correction with a selected connection
+- **THEN** only that connection sends the approved segments. Cancellation and the final accepted count stay with that connection. A refusal leaves the text unchanged without fallback.
 
 #### Scenario: Consent cancelled
 
@@ -184,8 +189,8 @@ A pending writing-correction operation SHALL be cancelled when its view is aband
 
 #### Scenario: Restore or erase during a pending correction
 
-- **WHEN** restoration or erasure replaces journal data while a Claude correction or OpenAI request is pending
-- **THEN** both providers are cancelled before replacement begins and late work cannot apply a result or recreate erased metadata.
+- **WHEN** restoration or erasure replaces journal data while a Claude, OpenAI or OpenRouter request is pending
+- **THEN** all pending provider requests are cancelled before replacement begins and late work cannot apply a result or recreate erased metadata.
 
 #### Scenario: Completed review left
 

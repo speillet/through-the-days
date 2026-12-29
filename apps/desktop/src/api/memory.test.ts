@@ -684,6 +684,30 @@ describe('memory journal: backups', () => {
     expect(before.map((entry) => entry.id)).toContain(current.id);
   });
 
+  it('cancels OpenRouter work on restore and erasure and never restores the saved key', async () => {
+    const { api, restart } = setup({ ai: { respond: () => new Promise(() => {}) } });
+    await api.chooseBackupFolder();
+    await api.setBackupPassphrase(PASSPHRASE, false);
+    await api.saveEntry(draft());
+    await api.saveOpenrouterKey('synthetic-router-key');
+    await api.backupNow();
+    const [backup] = await api.listBackups();
+    const pending = () => expect(api.requestOpenrouterCorrections({
+      surface: 'weeklyNotes', model: 'example/proofreader', segments: ['A synthetic note.'],
+    })).rejects.toEqual(commandError('aiCancelled'));
+    const duringRestore = pending();
+    await api.restoreBackup({ kind: 'registered', name: backup.name }, PASSPHRASE);
+    await duringRestore;
+    expect((await api.openrouterStatus()).ready).toBe(true);
+    const duringErasure = pending();
+    await api.eraseAppData('ERASE');
+    await duringErasure;
+    const reopened = restart();
+    await reopened.chooseRestoreFile();
+    await reopened.restoreBackup({ kind: 'picked' }, PASSPHRASE);
+    expect(await reopened.openrouterStatus()).toMatchObject({ keySaved: false, ready: false });
+  });
+
   it('restores entries, dates, slots and answers, after a safety backup of the current journal', async () => {
     const { api } = setup();
     await api.chooseBackupFolder();

@@ -29,6 +29,7 @@ export interface MemoryPreservationState {
 
 export interface MemoryPreservationContext {
   state: MemoryPreservationState;
+  cancelAi(): void;
   load(): Loaded;
   commit(loaded: Loaded): void;
   requireReady(): void;
@@ -162,6 +163,7 @@ export function createMemoryPreservationAdapter(
       passphrase,
       withoutSafetyBackup = false,
     ): Promise<RestoreOutcome> {
+      context.cancelAi();
       const loaded = context.load();
       const stored = loaded.state;
       let name: string | null;

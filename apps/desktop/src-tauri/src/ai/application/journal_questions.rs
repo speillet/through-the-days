@@ -168,7 +168,7 @@ pub(crate) struct Operation {
 impl Ai {
     pub fn question_status(&self) -> QuestionStatus {
         let current = self.status();
-        let enabled = self.provider == "openai" && self.question_tested;
+        let enabled = self.provider == Provider::OpenAi && self.question_tested;
         QuestionStatus {
             enabled,
             ready: enabled && current.ready && current.selected_model.as_deref() == Some(MODEL),
@@ -314,7 +314,7 @@ impl Ai {
             Record {
                 id: None,
                 surface: Surface::JournalQuestions,
-                provider: self.provider.into(),
+                provider: self.provider.id().into(),
                 model: Some(operation.preview.model.clone()),
                 prompt_version: Some(PROMPT_VERSION.into()),
                 schema_version: Some(SCHEMA_VERSION.into()),

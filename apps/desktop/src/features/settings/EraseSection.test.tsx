@@ -60,7 +60,7 @@ describe('Erase app data', () => {
     expect(text).toContain('your display preferences');
     expect(text).toContain('the backup settings on this Mac');
     expect(text).toContain('the backup passphrase, including the copy remembered in macOS Keychain');
-    expect(text).toContain('the Claude and OpenAI keys saved in macOS Keychain, their model and connection settings, and their local AI request records');
+    expect(text).toContain('the Claude, OpenAI and OpenRouter keys saved in macOS Keychain, their model and connection settings, and their local AI request records');
     expect(text).toContain('Backup files in your backup folder are not deleted.');
     expect(text).toContain('Erasing is not forensic');
   });
@@ -76,7 +76,7 @@ describe('Erase app data', () => {
       'your action plans and practice paths, including dated attempts',
       'saved AI prompts and accepted journal-analysis material',
       'correction histories and all journal and exercise trash',
-      'the Claude and OpenAI keys saved in macOS Keychain',
+      'the Claude, OpenAI and OpenRouter keys saved in macOS Keychain',
     ];
     for (const scope of exerciseScope) expect(section).toContain(scope);
     expect(section).toContain('Search uses a temporary index that is never stored.');
@@ -174,7 +174,7 @@ describe('Erase app data', () => {
     await vi.waitFor(() => expect(probes.startup?.journalKey).toBe(1));
     expect(probes.startup?.noticeTone).toBe('warning');
     expect(probes.startup?.notice).toContain(
-      'Your journal, backup settings and AI settings on this Mac were erased, but at least one of the Claude or OpenAI keys could not be removed from macOS Keychain.',
+      'Your journal, backup settings and AI settings on this Mac were erased, but macOS Keychain could not remove one or more saved AI keys (Claude, OpenAI or OpenRouter).',
     );
     expect(probes.startup?.notice).toContain('search for “throughthedays”');
   });

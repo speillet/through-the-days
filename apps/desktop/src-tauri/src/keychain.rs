@@ -18,6 +18,12 @@ pub const OPENAI_KEY: Item = Item {
     account: "openai-api-key",
 };
 
+/// OpenRouter never reuses a direct provider credential.
+pub const OPENROUTER_KEY: Item = Item {
+    service: AI_SERVICE,
+    account: "openrouter-api-key",
+};
+
 #[cfg(not(debug_assertions))]
 const AI_SERVICE: &str = "com.throughthedays.app.ai";
 #[cfg(debug_assertions)]
@@ -25,10 +31,13 @@ const AI_SERVICE: &str = "com.throughthedays.app.dev.ai";
 
 #[cfg(all(test, debug_assertions))]
 mod tests {
-    use super::{BACKUP_PASSPHRASE, CLAUDE_KEY, Item};
+    use super::{BACKUP_PASSPHRASE, CLAUDE_KEY, Item, OPENAI_KEY, OPENROUTER_KEY};
 
     #[test]
     fn development_builds_use_their_own_keychain_items() {
+        assert_eq!(OPENROUTER_KEY.service, "com.throughthedays.app.dev.ai");
+        assert_ne!(OPENROUTER_KEY, CLAUDE_KEY);
+        assert_ne!(OPENROUTER_KEY, OPENAI_KEY);
         // Tests are debug builds: they must never read or write the release items.
         assert_eq!(
             BACKUP_PASSPHRASE,

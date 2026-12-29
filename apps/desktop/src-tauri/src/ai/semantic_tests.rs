@@ -174,7 +174,7 @@ fn native_topic_operations_share_cancellation_and_retain_only_checked_results_an
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![topics::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(Zeroizing::new("synthetic-openai-key".into()), Utc::now())
         .unwrap();
@@ -234,7 +234,7 @@ fn failed_semantic_send_requires_a_new_exact_preview_before_another_request() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![topics::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(Zeroizing::new("synthetic-openai-key".into()), Utc::now())
         .unwrap();
@@ -282,7 +282,7 @@ fn late_native_topic_reply_cannot_repopulate_cancelled_operation() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![topics::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     ai.save_key(Zeroizing::new("synthetic-openai-key".into()), Utc::now())
         .unwrap();

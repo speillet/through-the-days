@@ -3,11 +3,11 @@ use super::super::*;
 
 impl Ai {
     pub(super) fn current_corrections_status(&self, settings: &Settings) -> AiStatus {
-        if self.provider != "openai" {
+        if self.provider != Provider::OpenAi {
             return self.current_status(settings);
         }
         status(
-            self.provider,
+            self.provider.id(),
             settings,
             &self.correction_models,
             settings.correction_model.as_deref(),
@@ -19,7 +19,7 @@ impl Ai {
     }
 
     pub fn select_correction_model(&self, model: &str) -> Result<AiStatus, CommandError> {
-        if self.provider != "openai" {
+        if self.provider != Provider::OpenAi {
             return self.select_model(model);
         }
         self.cancel();
@@ -95,10 +95,11 @@ impl Ai {
             .iter()
             .find(|model| model.id == request.model)
             .and_then(|model| model.max_input_tokens);
-        let body = if self.provider == "openai" {
-            openai_corrections::body(&request.model, &request.segments)
-        } else {
-            corrections::request_body(&request.model, &request.segments)
+        let body = match self.provider {
+            Provider::OpenAi => openai_corrections::body(&request.model, &request.segments),
+            Provider::OpenRouter => openrouter::body(&request.model, &request.segments)
+                .ok_or_else(CommandError::ai_model_unavailable)?,
+            Provider::Claude => corrections::request_body(&request.model, &request.segments),
         };
         if context.is_some_and(|limit| corrections::upper_bound_tokens(&body) > limit) {
             return Err(CommandError::ai_too_long());
@@ -112,18 +113,20 @@ impl Ai {
         let outcome = self.requests.run_with(
             token,
             Arc::clone(&self.transport),
-            if self.provider == "openai" {
-                openai_corrections::request(&key, body)
-            } else {
-                corrections::request(&key, body)
+            match self.provider {
+                Provider::OpenAi => openai_corrections::request(&key, body),
+                Provider::OpenRouter => openrouter::request(&key, body),
+                Provider::Claude => corrections::request(&key, body),
             },
         );
         let mut result = match outcome {
-            Outcome::Answered(response) => (if self.provider == "openai" {
-                openai_corrections::read(&response, &request.segments)
-            } else {
-                corrections::read(&response, &request.segments)
-            })
+            Outcome::Answered(response) => match self.provider {
+                Provider::OpenAi => openai_corrections::read(&response, &request.segments),
+                Provider::OpenRouter => {
+                    openrouter::read(&response, &request.model, &request.segments)
+                }
+                Provider::Claude => corrections::read(&response, &request.segments),
+            }
             .map_err(|failure| match failure {
                 corrections::Failure::KeyRejected => records::Outcome::KeyRejected,
                 corrections::Failure::RequestFailed => records::Outcome::RequestFailed,
@@ -154,11 +157,11 @@ impl Ai {
                     CorrectionSurface::WeeklyNotes => Surface::WeeklyNotes,
                     CorrectionSurface::CbtAnswer => Surface::CbtAnswer,
                 },
-                provider: self.provider.to_owned(),
+                provider: self.provider.id().to_owned(),
                 model: Some(request.model.clone()),
                 prompt_version: Some(corrections::PROMPT_VERSION.to_owned()),
-                schema_version: (self.provider == "openai")
-                    .then(|| openai_corrections::SCHEMA_VERSION.into()),
+                schema_version: (self.provider != Provider::Claude)
+                    .then(|| corrections::SCHEMA_VERSION.into()),
                 started_at: now.timestamp(),
                 ended_at: Utc::now().timestamp().max(now.timestamp()),
                 outcome,

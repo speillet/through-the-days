@@ -154,6 +154,14 @@ pub fn run() {
             commands::restore_backup,
             commands::migrate_journal,
             commands::erase_app_data,
+            commands::openrouter_status,
+            commands::save_openrouter_key,
+            commands::check_openrouter_key,
+            commands::remove_openrouter_key,
+            commands::select_openrouter_model,
+            commands::request_openrouter_corrections,
+            commands::finish_openrouter_corrections,
+            commands::cancel_openrouter_request,
             commands::openai_status,
             commands::save_openai_key,
             commands::check_openai_key,
@@ -208,6 +216,17 @@ fn launch_openai(data_dir: &std::path::Path, _fixture: bool) -> ai::OpenAi {
     )
 }
 
+fn launch_openrouter(data_dir: &std::path::Path, _fixture: bool) -> ai::OpenRouter {
+    #[cfg(debug_assertions)]
+    if _fixture {
+        return smoke::fixture_openrouter(data_dir);
+    }
+    ai::Ai::openrouter_for_platform(
+        data_dir,
+        launch_secret_store(keychain::OPENROUTER_KEY, _fixture),
+    )
+}
+
 fn launch_claude(data_dir: &std::path::Path, _fixture: bool) -> ai::Ai {
     #[cfg(debug_assertions)]
     if _fixture {
@@ -243,6 +262,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn Error>> {
     let fixture = false;
     app.manage(launch_claude(&data_dir, fixture));
     app.manage(launch_openai(&data_dir, fixture));
+    app.manage(launch_openrouter(&data_dir, fixture));
     app.manage(state::AppState::new(
         paths::DataPaths::new(data_dir),
         launch_secret_store(keychain::BACKUP_PASSPHRASE, fixture),

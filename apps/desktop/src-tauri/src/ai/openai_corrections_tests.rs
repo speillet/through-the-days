@@ -74,7 +74,7 @@ fn correction_selection_survives_restart_without_changing_cbt_or_following_a_mis
             Box::new(keys.clone()),
             Arc::new(transport.clone()),
             vec![cbt::MODEL.into()],
-            "openai",
+            super::Provider::OpenAi,
         );
         ai.correction_models = vec!["proofreader".into(), "other".into()];
         ai
@@ -129,7 +129,7 @@ fn a_cbt_evaluation_cannot_authorise_an_openai_correction_request() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     let now = chrono::Utc::now();
     assert!(
@@ -170,7 +170,7 @@ fn changing_the_openai_correction_model_or_removing_the_key_cancels_the_consent(
             Box::new(FakeKeychain::default()),
             Arc::new(transport.clone()),
             vec![cbt::MODEL.into()],
-            "openai",
+            super::Provider::OpenAi,
         );
         ai.correction_models = vec![cbt::MODEL.into(), "synthetic-other".into()];
         let now = chrono::Utc::now();
@@ -220,7 +220,7 @@ fn evaluated_openai_corrections_use_responses_and_keep_only_metadata() {
         Box::new(FakeKeychain::default()),
         Arc::new(transport.clone()),
         vec![cbt::MODEL.into()],
-        "openai",
+        super::Provider::OpenAi,
     );
     // Inject independent synthetic correction evidence, never the committed evaluation.
     ai.correction_models = vec![cbt::MODEL.into()];
@@ -303,7 +303,7 @@ fn openai_correction_failures_are_reported_without_retry_or_fallback() {
             Box::new(FakeKeychain::default()),
             Arc::new(transport.clone()),
             vec![cbt::MODEL.into()],
-            "openai",
+            super::Provider::OpenAi,
         );
         ai.correction_models = vec![cbt::MODEL.into()];
         let now = chrono::Utc::now();

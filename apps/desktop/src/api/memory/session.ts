@@ -1,7 +1,7 @@
 import { BACKUPS_KEPT, PASSPHRASE_MIN_LENGTH } from "../../domain/backup";
 import { todayIn } from "../../domain/dates";
 import { newId } from "../../domain/entry";
-import { PREVIEW_AI_STORAGE_KEY, PREVIEW_OPENAI_STORAGE_KEY, type PreviewAiOptions } from "../ai-preview";
+import { PREVIEW_AI_STORAGE_KEY, PREVIEW_OPENAI_STORAGE_KEY, PREVIEW_OPENROUTER_STORAGE_KEY, type PreviewAiOptions } from "../ai-preview";
 import { purgeCbt } from "../cbt-preview";
 import { fnv1a } from "../reading-preview";
 import type { JournalAnalysisFixture } from "../practice-preview";
@@ -352,6 +352,7 @@ export function createMemorySession(
     try {
       storage.removeItem(PREVIEW_AI_STORAGE_KEY);
       storage.removeItem(PREVIEW_OPENAI_STORAGE_KEY);
+      storage.removeItem(PREVIEW_OPENROUTER_STORAGE_KEY);
     } catch {
       // The synthetic state is already erased when Web Storage refuses removal.
     }

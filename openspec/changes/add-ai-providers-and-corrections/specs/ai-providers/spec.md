@@ -43,12 +43,36 @@ The system SHALL store a provider key only in macOS Keychain, and SHALL never wr
 
 ### Requirement: Supported providers
 
-The system SHALL allow the person to connect Claude first, followed by OpenAI and OpenRouter when their adapters are delivered. It SHALL offer AI actions only with an available model that passed the app's evaluation cases, and SHALL neither require nor run a local model.
+Settings SHALL allow independent Claude, OpenAI and OpenRouter connections with separate keys and model checks. The system SHALL require no local model.
 
-#### Scenario: Provider not yet evaluated
+#### Scenario: Key without a tested correction model
 
-- **WHEN** Settings opens before the OpenRouter adapter is delivered
-- **THEN** the person can connect Claude and OpenAI independently and OpenRouter remains unavailable.
+- **WHEN** a person saves an accepted OpenRouter key and no available model has passed its current correction cases
+- **THEN** Settings offers key management, no OpenRouter correction action becomes available and the other providers keep their existing status.
+
+### Requirement: Evaluated OpenRouter corrections
+
+The system SHALL offer OpenRouter only for corrections and only for an available permanent model identifier with structured output support and complete passing evidence for the current route, prompt, schema, cases and output budget. It SHALL restrict each send to the displayed model provider and disable fallbacks.
+
+#### Scenario: Connect a tested route
+
+- **WHEN** the person saves a new OpenRouter key
+- **THEN** the app checks the key's model catalogue without journal content and preselects the first eligible model in identifier order if there is no previous selection.
+
+#### Scenario: Missing evidence or changed route
+
+- **WHEN** the latest matching evaluation has a failed or missing case, or the only passing result uses different routing options
+- **THEN** Settings excludes the model and the app sends no correction text to it.
+
+#### Scenario: Model lost after restart
+
+- **WHEN** a key check before the first request no longer lists the selected permanent model
+- **THEN** the app sends no writing and asks the person to choose again.
+
+#### Scenario: Ineligible reply
+
+- **WHEN** the reply identifies a different provider or model, contains an unexpected tool call or ends before completion
+- **THEN** the app offers no correction, leaves the original field intact and makes no second request.
 
 ### Requirement: Tested model choice with a default
 

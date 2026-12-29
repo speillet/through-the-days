@@ -1,0 +1,6 @@
+{
+  "provider": "openrouter",
+  "surface": "writingCorrections",
+  "description": "Manual synthetic evaluations only. Each permanent model slug and routing configuration needs its own complete passing run.",
+  "runs": []
+}

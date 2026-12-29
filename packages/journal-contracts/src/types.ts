@@ -298,8 +298,8 @@ export interface Milestone {
   revision: number;
 }
 
-/** The only AI provider offered so far (D-018). */
-export type AiProvider = 'claude' | 'openai';
+/** Supported provider connections (D-018). */
+export type AiProvider = 'claude' | 'openai' | 'openrouter';
 
 /**
  * The outcome of the last key check: 'notChecked' until a check finishes, then the provider

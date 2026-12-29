@@ -4,7 +4,7 @@
 
 Let the person connect an AI provider with their own API key and choose a tested model, without making any journal feature depend on it.
 
-Sources: D-018–D-021 and README_THROUGH_THE_DAYS.md §18.5. Claude and OpenAI correction routing is verified with synthetic providers. Neither has a passing live correction run. OpenAI interpretation uses separate evidence. OpenRouter remains proposed.
+Sources: D-018–D-021 and README_THROUGH_THE_DAYS.md §18.5. Claude, OpenAI and OpenRouter correction workflows have synthetic verification. None has a passing live correction run. OpenAI interpretation uses separate evidence.
 
 ## Requirements
 
@@ -43,12 +43,36 @@ The system SHALL store a provider key only in macOS Keychain, and SHALL never wr
 
 ### Requirement: Supported providers
 
-Settings SHALL allow independent Claude and OpenAI connections, hide undelivered adapters and require no local model.
+Settings SHALL allow independent Claude, OpenAI and OpenRouter connections with separate keys and model checks. The system SHALL require no local model.
 
-#### Scenario: Undelivered provider
+#### Scenario: Key without a tested correction model
 
-- **WHEN** Settings opens before the OpenRouter adapter is delivered
-- **THEN** the person can connect Claude and OpenAI independently and OpenRouter remains unavailable.
+- **WHEN** a person saves an accepted OpenRouter key and no available model has passed its current correction cases
+- **THEN** Settings offers key management, no OpenRouter correction action becomes available and the other providers keep their existing status.
+
+### Requirement: Evaluated OpenRouter corrections
+
+The system SHALL offer OpenRouter only for corrections and only for an available permanent model identifier with structured output support and complete passing evidence for the current route, prompt, schema, cases and output budget. It SHALL restrict each send to the displayed model provider and disable fallbacks.
+
+#### Scenario: Connect a tested route
+
+- **WHEN** the person saves a new OpenRouter key
+- **THEN** the app checks the key's model catalogue without journal content and preselects the first eligible model in identifier order if there is no previous selection.
+
+#### Scenario: Missing evidence or changed route
+
+- **WHEN** the latest matching evaluation has a failed or missing case, or the only passing result uses different routing options
+- **THEN** Settings excludes the model and the app sends no correction text to it.
+
+#### Scenario: Model lost after restart
+
+- **WHEN** a key check before the first request no longer lists the selected permanent model
+- **THEN** the app sends no writing and asks the person to choose again.
+
+#### Scenario: Ineligible reply
+
+- **WHEN** the reply identifies a different provider or model, contains an unexpected tool call or ends before completion
+- **THEN** the app offers no correction, leaves the original field intact and makes no second request.
 
 ### Requirement: Tested model choice with a default
 
@@ -216,12 +240,12 @@ The OpenAI connection SHALL enable journal-led CBT analysis only for an availabl
 
 ### Requirement: Accurate AI surface and retention disclosures
 
-Privacy and provider settings SHALL distinguish Claude writing corrections, OpenAI one-answer assistance and explicitly selected journal CBT/ACT analysis, with exact consent and independent evaluated-model gates. They SHALL distinguish temporary unsaved replies from explicitly saved prompts and approved analysis retained with journal records/history and backups, including the delivered clearing and deletion controls and independent backup retention.
+Privacy and provider settings SHALL distinguish the three correction connections, OpenAI one-answer assistance and explicitly selected journal CBT/ACT analysis, with exact consent and independent model checks. They SHALL distinguish temporary unsaved replies from explicitly saved prompts and approved analysis retained with journal records/history and backups, including the delivered clearing and deletion controls and independent backup retention.
 
 #### Scenario: Settings and privacy reviewed
 
 - **WHEN** the person reviews provider settings or Privacy
-- **THEN** the descriptions identify both delivered providers and their bounded input scopes, do not promise an unevaluated surface, and explain that no automatic journal send occurs.
+- **THEN** the descriptions identify all three providers and their bounded input scopes, do not promise an unevaluated surface, and explain that no automatic journal send occurs.
 
 #### Scenario: Temporary and saved content
 

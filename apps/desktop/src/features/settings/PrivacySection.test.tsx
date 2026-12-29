@@ -37,7 +37,8 @@ describe('Privacy information', () => {
     renderWithProviders(<PrivacySection />, { api: createTestApi(), initialView: 'settings' });
     const heading = await screen.findByRole('heading', { name: 'Optional AI assistance' });
     const block = within(heading.parentElement!);
-    expect(block.getByText(/For corrections, your chosen provider \(Claude or OpenAI\) receives one writing field/)).toBeVisible();
+    expect(block.getByText(/For corrections, your chosen provider \(Claude, OpenAI or OpenRouter\) receives one writing field/)).toBeVisible();
+    expect(block.getByText(/OpenRouter forwards that field to the model provider named in the preview/)).toBeVisible();
     expect(block.getByText(/OpenAI receives only the current CBT answer and stage for worksheet prompts/)).toBeVisible();
     expect(block.getByText(/selected saved text fields and their displayed date, Morning\/Evening slot and field labels/)).toBeVisible();
     expect(block.getByText(/Each send has a fresh preview naming the provider and model/)).toHaveTextContent('Nothing is sent until you agree.');

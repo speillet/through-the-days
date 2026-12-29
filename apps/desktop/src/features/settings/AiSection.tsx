@@ -12,7 +12,7 @@ import { Notice, type NoticeTone } from '../../components/Notice';
 import { RadioGroup } from '../../components/RadioGroup';
 import { TextField } from '../../components/TextField';
 import { DEFAULT_AI_MODEL } from '../../domain/ai';
-import { OpenAiSection } from './OpenAiSection';
+import { OpenAiSection, OpenRouterSection } from './OpenAiSection';
 import { useAi } from '../../state/ai';
 import '../backup/backup.css';
 
@@ -40,6 +40,31 @@ function checkedFeedback(status: AiStatus): Feedback {
 }
 
 export function AiSection() {
+  return (
+    <div className="settings-stack ai-settings">
+      <p className="settings-text">
+        AI assistance is optional and off until you save an API key. Writing, reading and backups never depend on it.
+      </p>
+      <ul className="settings-list">
+        <li>Requests go from this Mac to the provider you connect, and are billed to your own provider account.</li>
+        <li>
+          The key is kept only in macOS Keychain on this Mac. The app never shows it again and never saves it in the
+          journal, backups or logs.
+        </li>
+        <li>
+          Saving a key sends one check to the provider, with no journal content. Nothing from your journal is sent
+          without a preview of exactly what will be sent and your consent for that request.
+        </li>
+      </ul>
+
+      <ClaudeSettings />
+      <OpenAiSection />
+      <OpenRouterSection />
+    </div>
+  );
+}
+
+function ClaudeSettings() {
   const api = useAiPort();
   const { status, setStatus } = useAi();
   const [busy, setBusy] = useState<Busy>(null);
@@ -105,7 +130,7 @@ export function AiSection() {
   if (!status) {
     return (
       <p className="settings-text" role="status">
-        Reading AI settings…
+        Reading Claude settings…
       </p>
     );
   }
@@ -115,23 +140,7 @@ export function AiSection() {
   const selectedName = status.models.find((model) => model.id === status.selectedModel)?.name ?? status.selectedModel;
 
   return (
-    <div className="settings-stack ai-settings">
-      <OpenAiSection />
-      <p className="settings-text">
-        AI assistance is optional and off until you save an API key. Writing, reading and backups never depend on it.
-      </p>
-      <ul className="settings-list">
-        <li>Requests go from this Mac to the provider you connect, and are billed to your own provider account.</li>
-        <li>
-          The key is kept only in macOS Keychain on this Mac. The app never shows it again and never saves it in the
-          journal, backups or logs.
-        </li>
-        <li>
-          Saving a key sends one check to the provider, with no journal content. Nothing from your journal is sent
-          without a preview of exactly what will be sent and your consent for that request.
-        </li>
-      </ul>
-
+    <>
       <div className="backup-group">
         <h3 className="backup-group__title">Provider</h3>
         <dl className="backup-facts">
@@ -246,6 +255,6 @@ export function AiSection() {
           )}
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

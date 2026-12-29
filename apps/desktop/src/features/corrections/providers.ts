@@ -18,7 +18,7 @@ export function correctionDestinations(
   connections: AiContextValue,
 ): CorrectionDestination[] {
   const destinations: CorrectionDestination[] = [];
-  for (const status of [connections.status, connections.openaiCorrections]) {
+  for (const status of [connections.status, connections.openaiCorrections, connections.openrouter]) {
     if (!status?.ready) continue;
     const model = status.models.find((candidate) => candidate.id === status.selectedModel);
     if (!model) continue;
@@ -44,6 +44,17 @@ export function correctionDestinations(
         finish: (id, count) => api.finishOpenaiCorrections(id, count),
         cancel: () => api.cancelOpenaiRequest(),
         refresh: connections.refreshOpenaiCorrections,
+      });
+    } else if (provider === 'openrouter') {
+      destinations.push({
+        provider,
+        model,
+        name: 'OpenRouter',
+        account: 'OpenRouter',
+        send: (request) => api.requestOpenrouterCorrections(request),
+        finish: (id, count) => api.finishOpenrouterCorrections(id, count),
+        cancel: () => api.cancelOpenrouterRequest(),
+        refresh: connections.refreshOpenrouter,
       });
     }
   }
